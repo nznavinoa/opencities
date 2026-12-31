@@ -301,7 +301,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   if (gone()) { city.dispose(); disposeRenderer(); life.signal.throwIfAborted(); }
   type Held = { rows: Rows; mounted: Mounted; solids?: Solid[]; walls?: Solid[] };
   const held = new Map<string, Held>();
-  let roofVersion=-1, heldVersion = 0, mapVersion = -1, mapSolids: Solid[] = [];
+  let solarVersion = -1, roofVersion=-1, heldVersion = 0, mapVersion = -1, mapSolids: Solid[] = [];
   const residentWalls = (square: Held) => (square.walls ??= solidIn(square.rows, true));
   const mapWalls = () => {
     if (heldVersion !== mapVersion) { mapVersion = heldVersion; mapSolids = Array.from(held.values()).flatMap(residentWalls); }
@@ -907,6 +907,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     city.settle(settle);
     city.pictures.update(renderer, dt, place.center[0], still, wake);
     city.breathe(city.pictures.uniforms);
+    if (streaming && solarVersion !== heldVersion && city.showSolar((key) => held.has(key))) solarVersion = heldVersion;
     if(streaming && !shadeAfter && roofVersion!==heldVersion){
       roofTiles.length=0
       styled.length = 0;
@@ -1380,6 +1381,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   if (place.piers) void get<import("./piers.ts").PierFile>("piers.json").then((file) => city.addPiers(file, place.center, breath, prepare)).then(async () => { wake(); if (place.boats) await city.addBoats(await get<import("./boats.ts").BoatFile>("boats.json"), prepare); }).then(wake, () => {});
   // Splash pools too, with the water that moves around people's feet.
   if (place.pools) void get<import("./pools.ts").PoolFile>("pools.json").then((file) => city.addPools(file, (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; }, still, prepare)).then(wake, () => {});
+  // Solar panels wait for all of the roofs that they lie on.
+  if (place.solar) void Promise.resolve(streaming ? null : coming?.whole).then(() => get<import("./solar-sheets.ts").SolarFile>("solar.json")).then((solar) => city.addSolar(solar, streaming, prepare)).then(() => { solarVersion = -1; wake(); }, () => {});
   if (streaming) window.addEventListener("online", () => {
     // A failed key can be outside current demand but still blocked on the next visit.
     const buildingsRetried = buildingStream?.retry();

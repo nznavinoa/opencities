@@ -18,6 +18,8 @@ import { buildingSurfaces } from "./surfaces.ts";
 import type { Piece } from "./explore/roofs.ts";
 import type { ShopSpace } from "./explore/shops.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
+import type { buildSolar } from "./solar.ts";
+import type { SolarFile } from "./solar-sheets.ts";
 import { furnishRoofs, holds, plantOf, type Stood } from "./rooftops.ts";
 import { roofTones } from "./styles.ts";
 import { Stage } from "./stage.ts";
@@ -332,7 +334,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let paveWalks: (is: ((road: number[]) => boolean) | null) => void = () => {};
   /** Tells which streets are only for walking, once the footpaths are there. */
   const walkways = new Promise<((road: number[]) => boolean) | null>((done) => { paveWalks = done; });
-  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, piers: Awaited<ReturnType<typeof buildPiers>> | null = null, boats: ReturnType<typeof buildBoats> | null = null, footpaths: Awaited<ReturnType<typeof buildFootpaths>> | null = null, pools: Pools | null = null;
+  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, piers: Awaited<ReturnType<typeof buildPiers>> | null = null, boats: ReturnType<typeof buildBoats> | null = null, footpaths: Awaited<ReturnType<typeof buildFootpaths>> | null = null, pools: Pools | null = null, solar: ReturnType<typeof buildSolar> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms }, dark = darkens(light.uniforms);
@@ -842,6 +844,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       gates = made.cross(Array.from(streets, (s) => s ?? { points: [] }));
       if (gates) lanes = lanesOf(cars);
     },
+    /** Adds the solar panels of a place that has them. They come after the first view too. */
+    async addSolar(data: SolarFile, bySquare: boolean, ready: (what: THREE.Object3D) => Promise<void>) {
+      const { buildSolar } = await import("./solar.ts"), made = buildSolar(data, this.skin, bySquare);
+      if (!closed) await ready(made.group);
+      if (closed || solar) return made.dispose();
+      solar = made;
+      scene.add(made.group);
+      // Roofs with panels get nothing else, so the small things near the camera are laid out again.
+      roofRevision = -2;
+    },
+    /** Shows only the panels whose buildings are up, where the map comes in squares. */
+    showSolar(has: (square: string) => boolean) { solar?.show(has); return !!solar; },
     /** Adds the piers and floating docks of a place that has them, after the first view, like the trains. */
     async addPiers(file: PierFile, center: [number, number], rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
       const { buildPiers } = await import("./piers.ts"), made = await buildPiers(file, center, ground, this.skin, rest);
@@ -973,7 +987,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         for(const {box:b,rows:r} of roofTiles){
           if(b[0]<=2*x+400 && b[2]>=2*x-400 && b[1]<=-2*z+400 && b[3]>=-2*z-400)rows.push(r)
         }
-        pendingRoof=dressRoofs(rows,ground,x,z,district,look,walking,usual)
+        pendingRoof=dressRoofs(rows,ground,x,z,district,look,walking,usual,solar?.on)
       }
       if(!pendingRoof)return
       const start=performance.now()
@@ -1185,6 +1199,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       rails?.dispose();
       footpaths?.dispose();
       pools?.dispose();
+      solar?.dispose();
       piers?.dispose();
       boats?.dispose();
       for (const unload of mounted) unload();
@@ -1211,11 +1226,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   };
 }
 // Local camera study. Decorative pieces do not become walking surfaces.
-function* dressRoofs(rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean, usual?:(id:string|0)=>boolean) {
+function* dressRoofs(rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean, usual?:(id:string|0)=>boolean, panels?:Set<number>) {
  const mesh=cornersOf({position:3,normal:3,aWall:2,aBuild:4,aPaint:3})
  const stood:Stood=new Map()
  const dressed=district>=0 && (yield* dressDistrict(mesh,rows,ground,x,z,district,look,walking,stood))
- return (yield* furnishRoofs(mesh,rows,ground,x,z,look,usual,stood)) || dressed ? mesh.done() : null
+ return (yield* furnishRoofs(mesh,rows,ground,x,z,look,usual,stood,panels)) || dressed ? mesh.done() : null
 }
 function* dressDistrict(mesh:ReturnType<typeof cornersOf>, rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean, stood:Stood) {
  const near:{p:Part,d:number,all:Part[]}[]=[]
