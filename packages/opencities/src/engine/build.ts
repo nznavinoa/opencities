@@ -298,6 +298,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   sky.renderOrder = -10;
   scene.add(sky);
 
+  const { uHigh } = light.uniforms;
   const sun = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uRain: falling, uBloom: bloom, ...(extras.christmas && { uFestive: merry, uTime: time, uMiddle: { value: new THREE.Vector3(0, 0, 0) } }) };
   // The stencil lets each patch of ground darken only once, however many shadows cross it.
   const makeShadow = (vertexShader: string, geometry: THREE.BufferGeometry, uGrown = { value: 1 }) => {
@@ -398,6 +399,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   await rest();
 
   const past = data.beyond && data.hills ? buildBeyond(data.beyond, data.hills, ground, look.wild ?? look.green, sun, coastal, faded, { rock: look.rock, stone: look.stone, small: detail.small }) : null;
+  let peaks: ReturnType<typeof import("./skyline.ts").buildSkyline> | null = null;
   if (past) scene.add(past.mesh);
   if (past && hills && look.stone && !extras.photos) past.lend(hills.material);
   if (data.falls?.length) scene.add(buildFalls(data.falls, ground, sun, time, scale));
@@ -835,6 +837,22 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       boats?.follow(distance, eye);
     },
     terrainStatus: () => hills?.status() ?? null,
+    /** Adds the mountains that stand far past the map. They come after the first view, in files of their own. */
+    async addSkyline(base: string, done: () => void, rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
+      const [{ buildSkyline, readSkyline }, { unpack }, r] = await Promise.all([import("./skyline.ts"), import("./near.ts"), fetch(`${base}/skyline.bin`)]);
+      if (!r.ok) throw new Error(`Far mountains: ${r.status}`);
+      const file = await unpack(r);
+      await rest();
+      if (closed || peaks) return;
+      const made = buildSkyline(readSkyline(file), sun, look.wild ?? look.green, data.beyond ? null : ground, detail.small);
+      await made.load(`${base}/skyline${detail.small ? "-small" : ""}.webp`);
+      if (!closed) await ready(made.mesh);
+      if (closed || peaks) return made.dispose();
+      peaks = made;
+      scene.add(made.mesh);
+      scene.onBeforeRender = (_r, _s, camera) => made.aim(camera);
+      done();
+    },
     /** Adds the tracks, trains and aerial lifts of a place that has them. They come after the first view, in a file of their own. */
     async addRails(data: Rails | null, lifts: Lifts | null, center: [lat: number, lon: number], rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
       const { buildRails, withLifts } = await import("./rails.ts"), made = await buildRails(withLifts(data, lifts, center), ground, this.skin, rest, extras.country, { color: look.ground, paint: hills?.paint });
@@ -1141,6 +1159,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       const toward = (u: { value: number }, goal: number) => (u.value += (goal - u.value) * step);
       detail.settle(step);
       past?.settle(step);
+      // Far mountains come out of the haze instead of standing there at once.
+      if (peaks) uHigh.value.set(peaks.base, uHigh.value.y + (1 - uHigh.value.y) * step, storm.value);
       toward(helping, help);
       toward(storm, gray);
       toward(falling, weather ? 1 : 0);
@@ -1218,6 +1238,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       spill.dispose();
       hills?.dispose();
       past?.dispose();
+      peaks?.dispose();
       famous?.dispose();
       garlands?.dispose();
       openNow?.dispose();

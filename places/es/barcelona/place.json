@@ -161,7 +161,19 @@
       "url": "https://github.com/enmarc4/opencities/blob/2f530a244242fbed77a118c6e12262efb129a7aa/site/scripts/art/paral-lel.mjs",
       "used": "Torres Venecianes, Xemeneies de la Fecsa and Teatre Grec"
     },
-    {"name":"andyszy","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/barcelona-passeig-de-gracia.mjs","used":"Hexagonal tiles of the Passeig de Gràcia"}
+    {"name":"andyszy","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/barcelona-passeig-de-gracia.mjs","used":"Hexagonal tiles of the Passeig de Gràcia"},
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Heights of the mountains far beyond the map"
+    }
   ],
   "view": {
     "at": [

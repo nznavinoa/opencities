@@ -49,6 +49,8 @@ export function buildLight() {
   const start = HOURS.afternoon, tunnels = tunnelLight();
   const uniforms = {
     uSky: { value: color(start.sky) }, uMid: { value: color(start.mid) }, uHorizon: { value: color(start.horizon) },
+    /** How high the city lies, how far the mountains on the horizon have come out, and how stormy it is. See `haze`. */
+    uHigh: { value: new THREE.Vector3() },
     uSun: { value: at(start.sun).normalize() }, uDisc: { value: at(start.disc).normalize() }, uLamp: { value: at(start.disc).normalize().negate() },
     uBeam: { value: at(start.beam) }, uShade: { value: at(start.shade) }, uGround: { value: at(start.ground) }, uGlare: { value: at(start.glare) },
     uDark: { value: start.dark }, uNight: { value: start.night },
