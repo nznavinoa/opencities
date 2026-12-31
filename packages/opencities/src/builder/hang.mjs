@@ -102,6 +102,7 @@ export function hang(scene, bridges, center) {
   if (scene.banks) scene.banks = again(scene.banks);
   if (scene.oneWay?.decks) scene.oneWay.decks = again(scene.oneWay.decks);
   if (scene.deckPaths) scene.deckPaths = Object.fromEntries(Object.entries(scene.deckPaths).flatMap(([i, kind]) => (moved.has(Number(i)) ? [[moved.get(Number(i)), kind]] : [])));
+  if (scene.drives) scene.drives = scene.drives.map((d) => d.flatMap(([list, i]) => (list !== "decks" ? [[list, i]] : moved.has(i) ? [[list, moved.get(i)]] : [])));
   scene.decks = scene.decks.filter((_, i) => keep[i]);
   scene.deckColors = colors.filter((_, i) => keep[i]);
   scene.beams = (scene.beams ?? []).filter((r) => !mine([[r[2], r[3]], [r[5], r[6]]]));

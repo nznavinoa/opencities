@@ -155,12 +155,11 @@ test("a restaurant's room follows what it cooks, then its name", () => {
   assert.equal(room("cafe", "sushi"), WARES.cafe);
 });
 
-test("every room that a shop can get is drawn", () => {
+test("every room that a shop can get is drawn, in the shader of its trade", () => {
   const source = readFileSync(new URL("../src/engine/explore/rooms.ts", import.meta.url), "utf8");
   for (const [name, room] of Object.entries(WARES)) if (room > 11) for (const part of ["trade_", "backs_"]) {
     const body = source.slice(source.indexOf(`${part}(`), part === "trade_" ? source.indexOf("backs_(vec2") : undefined);
-    // The hotel is what is left at the end of each.
-    if (room !== WARES.lobby) assert.match(body, new RegExp(`kind == ${room}\\.`), `${name} in ${part}`);
+    assert.match(body, new RegExp(`#if [^\\n]*KIND == ${room === WARES.drugstore ? WARES.pharmacy : room}\\b`), `${name} in ${part}`);
   }
 });
 
@@ -189,9 +188,8 @@ test("the windows wait for the signs and refits when a neighboring sign arrives 
   const scene = new THREE.Scene(), a = sign(), b = sign(3, "n3"), shown = [a], taken = new Map([["0,0", [a]]]);
   const fronts = frontsOf(scene, world, roads, {}, false, shown, taken, () => "#6b4128");
   t.after(() => fronts.dispose());
-  // The older rooms and the new trades are drawn by a shader each, from the same corners.
-  assert.equal(scene.children.length, 2);
-  assert.equal(scene.children[0].geometry, scene.children[1].geometry);
+  // No shop here has a room of its own trade, so there is only the shader of the older rooms.
+  assert.equal(scene.children.length, 1);
   const mesh = scene.children[0], p = mesh.geometry.attributes.position;
   fronts.replace(0);
   fronts.follow(false);
@@ -212,6 +210,44 @@ test("the windows wait for the signs and refits when a neighboring sign arrives 
   close(p.getX(1), end);
   fronts.clear(0);
   assert.ok(p.array.every((x) => x === 0));
+});
+
+test("each trade's shader is asked for only when such a shop is near, one at a time, and its shop waits for it", (t) => {
+  t.mock.method(performance, "now", () => 0);
+  // Like the stage, this keeps a mesh in a group until the graphics chip is ready.
+  const scene = new THREE.Scene(), waits = [], add = scene.add.bind(scene);
+  scene.add = (mesh) => { const group = new THREE.Group(); group.add(mesh); add(group); waits.push(mesh); return scene; };
+  const ready = (mesh) => { const group = mesh.parent; add(mesh); group.removeFromParent(); };
+  const at = (x, id, kind) => { const s = sign(x, id); return { ...s, shop: { ...s.shop, kind } }; };
+  const shown = [at(0, "n1", "bakery"), at(8, "n2", "chemist"), at(16, "n3", "pharmacy")], taken = new Map([["0,0", shown]]);
+  const fronts = frontsOf(scene, worldOf([block(-6, 30)], level, []), roads, {}, false, shown, taken, () => "#6b4128");
+  t.after(() => fronts.dispose());
+  shown.forEach((_, i) => fronts.replace(i));
+  const drawn = (i) => { const p = waits[0].geometry.attributes.position, n = p.count / shown.length; return Array.from({ length: n }, (_, k) => p.getX(i * n + k)).some(Boolean); };
+  for (let i = 0; i < 5; i++) fronts.follow(true);
+  assert.deepEqual(waits.map((m) => m.material.defines.KIND), [undefined, WARES.bakery]);
+  assert.ok(!drawn(0));
+  ready(waits[1]);
+  fronts.follow(true);
+  assert.ok(drawn(0) && !drawn(1));
+  assert.ok(waits[1].visible);
+  fronts.follow(true);
+  assert.deepEqual(waits.map((m) => m.material.defines.KIND), [undefined, WARES.bakery, WARES.pharmacy]);
+  ready(waits[2]);
+  fronts.follow(true); fronts.follow(true);
+  // A drugstore and a pharmacy share theirs.
+  assert.ok(drawn(1) && drawn(2));
+  assert.equal(waits.length, 3);
+  // Nobody pays for a room that is out of sight.
+  fronts.clear(0); fronts.follow(true);
+  assert.ok(!waits[1].visible && waits[2].visible);
+});
+
+test("hotels are looked for a few walls at a time, and none is missed", () => {
+  const many = Array.from({ length: 200 }, (_, i) => ({ ...block(i * 300, i * 300 + 6), id: `w${i}` })), of = (id) => ({ name: id }), known = new Map(), walls = many[Symbol.iterator](), rest = { [Symbol.iterator]: () => ({ next: () => walls.next() }) };
+  const counts = [];
+  for (let i = 0; i < 8; i++) counts.push(hotelsIn(rest, of, known, () => true).length);
+  assert.deepEqual(counts, [32, 32, 32, 32, 32, 32, 8, 0]);
 });
 
 test("every San Francisco window has an outside wall and misses the other windows", () => {

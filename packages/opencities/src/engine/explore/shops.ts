@@ -153,18 +153,25 @@ export async function sortShops(file: ShopFile, spot: (at: [number, number]) => 
 /** The name of a building that is a hotel, or nothing for any other building. */
 export type HotelOf = (id: string) => { name: string; website?: string } | null;
 /** The map knows a hotel as a building, not as a shop, so its sign and its lobby come from these walls. Its spot is the middle of them, from where `hang` finds the wall on the street.
- * `known` keeps what was looked at before. The wings of one hotel often carry the same name, and only the first gets a sign. */
-export function hotelsIn(solids: Iterable<Solid>, hotel: HotelOf, known: Map<string, { shop: Shop; x: number; z: number } | null>) {
+ * `known` keeps what was looked at before. The wings of one hotel often carry the same name, and only the first gets a sign.
+ * A large city has over 50,000 walls, so it stops when it is `late`. Given an iterator, the next call goes on from there. */
+export function hotelsIn(solids: Iterable<Solid>, hotel: HotelOf, known: Map<string, { shop: Shop; x: number; z: number } | null>, late = () => false) {
   const found: { shop: Shop; x: number; z: number }[] = [];
+  let others: typeof found | undefined, n = 0;
   for (const { id, ring, contributed, rough, open, site, front } of solids) {
-    if (contributed || rough || open || site || front || !id || known.has(id)) continue;
-    const about = hotel(id);
-    known.set(id, null);
-    if (!about) continue;
-    const n = ring.length, x = ring.reduce((sum, p) => sum + p.x, 0) / n, z = -ring.reduce((sum, p) => sum + p.y, 0) / n;
-    if ([...known.values()].some((o) => o && o.shop.name === about.name && Math.hypot(o.x - x, o.z - z) < 200)) continue;
-    const one = { shop: { id, kind: "hotel", at: [0, 0] as [number, number], ...about }, x, z };
-    known.set(id, one); found.push(one);
+    if (!contributed && !rough && !open && !site && !front && id && !known.has(id)) {
+      const about = hotel(id);
+      known.set(id, null);
+      if (about) {
+        const x = ring.reduce((sum, p) => sum + p.x, 0) / ring.length, z = -ring.reduce((sum, p) => sum + p.y, 0) / ring.length;
+        others ??= [...known.values()].filter((o) => o !== null);
+        if (!others.some((o) => o.shop.name === about.name && Math.hypot(o.x - x, o.z - z) < 200)) {
+          const one = { shop: { id, kind: "hotel", at: [0, 0] as [number, number], ...about }, x, z };
+          known.set(id, one); found.push(one); others.push(one);
+        }
+      }
+    }
+    if (++n % 32 === 0 && late()) break;
   }
   return found;
 }
@@ -176,7 +183,20 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
   let hotelOf: HotelOf | null = null;
   // A spot on the map is a straight scale, so two of them turn meters back into a latitude and longitude, which a hotel's card links to.
   const [x0, z0] = spot([0, 0]), [x1, z1] = spot([1, 1]), back = (x: number, z: number): Shop["at"] => [Math.round((z - z0) / (z1 - z0) * 1e5) / 1e5, Math.round((x - x0) / (x1 - x0) * 1e5) / 1e5];
-  const checkIn = (solids: Iterable<Solid>) => { if (hotelOf) for (const { shop, x, z } of hotelsIn(solids, hotelOf, looked)) { shop.at = back(x, z); hotels.set(shop, [x, z]); waitForWall(shop); } };
+  // The walls that may still hold a hotel. Looked at a little in each frame.
+  let unchecked: Iterator<Solid> | null = null, anyHotel = false;
+  const checkIn = (solids: Iterable<Solid>) => { if (hotelOf) unchecked = solids[Symbol.iterator](); };
+  /** Whether hotels came in with the walls that are now all looked at. */
+  const checkOn = () => {
+    if (!unchecked || !hotelOf) return false;
+    const until = performance.now() + 1, walls = unchecked;
+    let done = true;
+    for (const { shop, x, z } of hotelsIn({ [Symbol.iterator]: () => ({ next: () => walls.next() }) }, hotelOf, looked, () => performance.now() >= until && !(done = false))) { shop.at = back(x, z); hotels.set(shop, [x, z]); waitForWall(shop); anyHotel = true; }
+    if (!done) return false;
+    const any = anyHotel;
+    unchecked = null; anyHotel = false;
+    return any;
+  };
   if (!sorted) for (const s of file.shops) if (onStreet(s)) waitForWall(s);
   let revision = 0;
   const shown: (Sign | null)[] = Array(slots).fill(null), weeks = new Map<Shop, Week | null>();
@@ -284,7 +304,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
       }] : []);
     },
     /** Gives the hotels among these walls, and among those that stream in later, their signs and lobbies. */
-    hotels(of: HotelOf, solids: Iterable<Solid>) { hotelOf = of; checkIn(solids); lastX = Infinity; },
+    hotels(of: HotelOf, solids: Iterable<Solid>) { hotelOf = of; checkIn(solids); },
     /** Keeps the nearest signs up as someone moves. A little work each frame, so nothing stutters. */
     follow(renderer: THREE.WebGLRenderer, x: number, z: number, solids?: Solid[]) {
       let wallsChanged = false, removed = false, moot = false;
@@ -296,7 +316,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
       }
       const hung = upstairs();
       if (hung !== above) { above = hung; moot = true; if (forget((s) => !hung?.has(s.shop.id))) removed = true; }
-      const moved = Math.hypot(x - lastX, z - lastZ) > 6;
+      const moved = checkOn() || Math.hypot(x - lastX, z - lastZ) > 6;
       if (moved || wallsChanged) {
         lastX = x; lastZ = z;
         const n = Math.ceil((SEEN + 30) / CELL), cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), cells: [number, string][] = [];

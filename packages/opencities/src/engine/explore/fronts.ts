@@ -219,9 +219,9 @@ const vertex = /* glsl */ `
     vAway = distance(cameraPosition, position);
     vec4 mv = modelViewMatrix * vec4(position, 1.);
     vDist = -mv.z; gl_Position = projectionMatrix * mv;
-    // The older rooms and the trades of rooms.ts share these corners, and each shader draws only its own shops.
-    #ifdef TRADES
-    if (aShop.x < 11.5) gl_Position = vec4(2.,2.,2.,1.);
+    // The older rooms and each trade of rooms.ts share these corners, and every shader draws only its own shops.
+    #ifdef KIND
+    if (aShop.x != float(KIND) && !(KIND == 17 && aShop.x == 24.)) gl_Position = vec4(2.,2.,2.,1.);
     #else
     if (aShop.x > 11.5) gl_Position = vec4(2.,2.,2.,1.);
     #endif
@@ -268,7 +268,7 @@ const fragment = /* glsl */ `
     return mix(y < .075 ? vec3(.25,.15,.085) : c, average, fade);
   }
 
-  #ifdef TRADES
+  #ifdef KIND
   #undef PUT
   ${ROOMS}
   #else
@@ -483,7 +483,7 @@ const fragment = /* glsl */ `
       if (to >= t) break;
     #endif
       vec2 at = q + d.xy * to;
-      #ifdef TRADES
+      #ifdef KIND
       vec4 o = trade_(kind, at, rear, r, s, aisle, size.x, wood);
       #else
       vec4 o = stands_(kind, at, rear, r, s, aisle, size.x, wood);
@@ -513,7 +513,7 @@ const fragment = /* glsl */ `
       }
     } else {
       vec2 on = t == tb ? p.xy : vec2(e.x < 0. ? -deep - p.z : size.x + deep + p.z,p.y);
-      #ifdef TRADES
+      #ifdef KIND
       c = backs_(on, kind, r, s, wood);
       #else
       c = panel_(on, kind, r, s, wood);
@@ -639,6 +639,9 @@ function build(data: Float32Array, slot: number, sign: Sign, front: Front, color
   face(4, east, [b, low, OUT], [b, low, 0.06], [b, high, 0.06]);
 }
 
+/** The shader that draws a shop's room. A drugstore is a pharmacy without its cross. */
+const programOf = (shop: Shop) => { const kind = waresOf(shop); return kind === WARES.drugstore ? WARES.pharmacy : kind; };
+
 /** Windows use the same slots as the signs, but wait until all nearby signs have a wall. */
 export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniforms: Record<string, THREE.IUniform>, small: boolean, shown: (Sign | null)[], taken: Map<string, Sign[]>, colorOf: (kind: string) => string, plates?: (x: number, z: number) => Plate[], /** 1 while a shop is open, 0 while it is closed, and a half when nobody knows. */ openAt: (i: number) => number = () => 0.5, /** Told which window fits, once that is known. */ fitted: (i: number, front: Front | null) => void = () => {}) {
   const data = new Float32Array(shown.length * SLOT), buffer = new THREE.InterleavedBuffer(data, STRIDE).setUsage(THREE.DynamicDrawUsage);
@@ -646,16 +649,28 @@ export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniform
   for (const [name, size, offset] of [["position", 3, 0], ["normal", 3, 3], ["aLocal", 4, 6], ["aShop", 4, 10], ["aPaint", 3, 14], ["aOpen", 1, 17]] as const) {
     geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, size, offset));
   }
-  // One shader for all rooms would be slow to get ready, and slower to draw for every shop.
-  const meshes = [{}, { TRADES: 1 }].map((defines) => {
+  const meshOf = (defines: Record<string, number>) => {
     const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, defines: { ...defines, ...(small && { SMALL: 1 }) }, side: THREE.DoubleSide }));
     mesh.frustumCulled = false; mesh.renderOrder = 11;
     scene.add(mesh);
     return mesh;
-  });
+  };
+  // The older rooms share a shader. Every trade has one of its own, which the graphics chip gets only once such a shop is near, and one at a time. So no picture has to wait for many.
+  const older = meshOf({}), trades = new Map<number, ReturnType<typeof meshOf>>(), kinds: number[] = Array(shown.length).fill(-1);
+  let asked: ReturnType<typeof meshOf> | null = null;
+  /** Whether a shop's room can be drawn. If not, it asks for it. A mesh is in the scene itself once the chip is ready for it, and waits in a group until then. */
+  const drawable = (kind: number) => {
+    if (kind < 12) return true;
+    const mesh = trades.get(kind);
+    if (mesh) return mesh.parent === scene;
+    if (!asked) trades.set(kind, (asked = meshOf({ KIND: kind })));
+    return false;
+  };
+  const show = () => { for (const [kind, mesh] of trades) mesh.visible = mesh.parent !== scene || kinds.includes(kind); };
   const update = (i: number) => { buffer.addUpdateRange(i * SLOT, SLOT); buffer.needsUpdate = true; };
   const clear = (i: number) => {
     pending.delete(i);
+    kinds[i] = -1;
     data.fill(0, i * SLOT, (i + 1) * SLOT);
     update(i);
   };
@@ -674,23 +689,28 @@ export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniform
       });
     },
     follow(ready: boolean) {
+      // The first picture with a new room still takes a moment, so the next one is asked for after it.
+      if (asked?.parent === scene) asked = null;
+      show();
       if (!ready || !pending.size) return;
       const until = performance.now() + 1.5;
       let count = 0;
       for (const i of pending) {
+        const s = shown[i]!, kind = programOf(s.shop), neighbors: Sign[] = [];
+        if (!drawable(kind)) continue;
         if (count++ >= 3 || performance.now() >= until) break;
         pending.delete(i);
-        const s = shown[i]!, neighbors: Sign[] = [];
         const cx = Math.floor(s.x / 12), cz = Math.floor(s.z / 12);
         for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) {
           const list = taken.get(`${a},${b}`);
           if (list) neighbors.push(...list);
         }
         const front = fitFront(world, roads, s, neighbors, plates?.(s.x, s.z));
-        if (front) { build(data, i, s, front, colorOf(s.shop.kind), openAt(i)); update(i); }
+        if (front) { build(data, i, s, front, colorOf(s.shop.kind), openAt(i)); kinds[i] = kind; update(i); }
         fitted(i, front);
       }
+      show();
     },
-    dispose() { for (const mesh of meshes) { mesh.removeFromParent(); mesh.material.dispose(); } geometry.dispose(); },
+    dispose() { for (const mesh of [older, ...trades.values()]) { mesh.removeFromParent(); mesh.material.dispose(); } geometry.dispose(); },
   };
 }
