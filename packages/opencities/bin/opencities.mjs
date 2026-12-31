@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // opencities new "Portland, Maine"       build a place
 // opencities measure [folder]             measure its heights with a public laser scan
+// opencities houses [folder]              add the houses that a finished map left out
 // opencities roads [folder]               read its roads again, with overpasses at their right heights
 // opencities road-facts [folder]         read what the map says about its streets again
 // opencities one-way [folder]            find which of its main roads are one-way, and change nothing else
@@ -30,6 +31,7 @@ const HELP = `OpenCities: build our cities in 3D, together.
       --approved "issue link"             Skip the size rule once a maintainer has agreed
   opencities measure places/us/portland  Measure its heights, ground and trees with a public laser scan (US and Turku)
       --extract city.osm.pbf              Read its roads from a downloaded map file instead of asking the free service
+  opencities houses places/us/portland   Add the houses that a finished map left out, joined into blocks ("new" already does this)
   opencities beaches places/us/honolulu  Read its sandy beaches again
       --extract city.osm.pbf              Read them from a downloaded map file instead of asking the free service
   opencities sites places/gb/london      Read construction sites again, optionally with --extract city.osm.pbf
@@ -65,6 +67,7 @@ const HELP = `OpenCities: build our cities in 3D, together.
       --extract city.osm.pbf              Read a downloaded map file instead of asking the free service
   opencities areas places/jp/tokyo        Find the neighborhood of each named building, where streets have no names ("new" already does this)
   opencities guesses places/kr/seoul     Guess the heights that nobody recorded again, and change nothing else
+      --under                             Only lower the guesses that reach through a raised road
   opencities sights places/us/yosemite   Read what each named peak and waterfall in a park says when tapped ("new" already does this)
   opencities tree-shapes places/us/portland  Give each tree the shape of its species, from the city's own list or the map ("new" already does this)
   opencities languages places/us/portland  Add names in the languages it doesn't have yet, and change nothing else
@@ -85,7 +88,7 @@ const HELP = `OpenCities: build our cities in 3D, together.
       --credit "Project name"  --notes "What was estimated"
   opencities check [places/us/portland]   Check one place, or all of them
 `;
-const { values, positionals: [command, target, file] } = parseArgs({ allowPositionals: true, options: { at: { type: "string" }, reach: { type: "string" }, extract: { type: "string" }, approved: { type: "string" }, near: { type: "string" }, mid: { type: "string" }, most: { type: "string" }, "photo-year": { type: "string" }, name: { type: "string" }, ...Object.fromEntries(["building", "by", "source", "license", "turn", "scale", "replaces", "credit", "notes"].map((k) => [k, { type: "string" }])), partly: { type: "boolean" }, hollow: { type: "boolean" }, open: { type: "boolean" }, houses: { type: "boolean" }, areas: { type: "boolean" }, stations: { type: "boolean" }, gate: { type: "string", multiple: true }, help: { type: "boolean", short: "h" } } });
+const { values, positionals: [command, target, file, ...others] } = parseArgs({ allowPositionals: true, options: { at: { type: "string" }, reach: { type: "string" }, extract: { type: "string" }, approved: { type: "string" }, near: { type: "string" }, mid: { type: "string" }, most: { type: "string" }, "photo-year": { type: "string" }, name: { type: "string" }, ...Object.fromEntries(["building", "by", "source", "license", "turn", "scale", "replaces", "credit", "notes"].map((k) => [k, { type: "string" }])), partly: { type: "boolean" }, hollow: { type: "boolean" }, open: { type: "boolean" }, under: { type: "boolean" }, houses: { type: "boolean" }, areas: { type: "boolean" }, stations: { type: "boolean" }, gate: { type: "string", multiple: true }, help: { type: "boolean", short: "h" } } });
 const say = (...m) => console.log(...m);
 
 async function create(query) {
@@ -172,7 +175,7 @@ async function create(query) {
   // After the official records, which can add names of their own.
   if (old?.private) hidePrivate(map, old.private);
   const raised = await cityBridges(center, box, project(center), hills?.low ?? 0, say).catch((e) => (say(`The measured heights of bridges couldn't be read, so they are worked out: ${e.message}`), null));
-  const { scene, half, facts, trees, counts, hung, unhung } = buildScene({ center, reach, kind: place.kind, map, hills, bridges, models, planted: own?.list, dryTrees: own?.whole, neatTrees: own?.neat, treeless: own?.treeless, measured: own?.measured, canopy, beyond, fame, most, looked, treeline: TREELINE[id], leafy: LOCAL[place.code]?.leafy, home: LOCAL[place.code]?.home, towers: LOCAL[place.code]?.towers, more: records?.houses, raised });
+  const { scene, half, facts, trees, counts, hung, unhung } = buildScene({ center, reach, kind: place.kind, map, hills, bridges, models, planted: own?.list, dryTrees: own?.whole, neatTrees: own?.neat, treeless: own?.treeless, measured: own?.measured, canopy, beyond, fame, most, looked, treeline: TREELINE[id], leafy: LOCAL[place.code]?.leafy, home: LOCAL[place.code]?.home, towers: LOCAL[place.code]?.towers, more: records?.houses, raised, own: old?.ownHouses });
   if (hills) {
     // Hills are drawn only where there is land.
     if (!scene.land.length) { const h = half * 2; scene.inland = true; scene.land = [[-h, -h, h, -h, h, h, -h, h]]; }
@@ -190,7 +193,7 @@ async function create(query) {
   const about = {
     id, name: place.name, region: old?.region ?? place.region, country: place.country, ...(names && { names }), kind: place.kind, center, reach, ...(flat && { elevation: elevationOf(flat.up, flat, scene) }), ...(old?.completed && { completed: old.completed }),
     population: place.population, populationSource: place.populationSource, qualifies: rule.ok ? rule.why : `Approved in ${values.approved}`,
-    osm: place.osm, wikidata: place.wikidata, style: old?.style ?? (place.kind === "park" ? "park" : "city"), maintainers: old?.maintainers ?? [], photos, ...(photos && photo.year && { photoYear: photo.year }), ...(looked.length && { photoSpots: spots }), ...(most !== mostFor(reach) && { most }), counts, relief: Math.round(relief), built: today, added: old ? old.added : today, ...(old?.access && { access: old.access }), ...(old?.view && { view: old.view }), ...(old?.walk && { walk: old.walk }), ...(old?.mappedSidewalks && { mappedSidewalks: old.mappedSidewalks }), ...(old?.landmarks && { landmarks: old.landmarks }), ...(old?.named && { named: old.named }), ...(old?.tallGrass && { tallGrass: old.tallGrass }), ...(old?.wildGrass && { wildGrass: old.wildGrass }), ...(old?.unfinished && { unfinished: old.unfinished }), ...(old?.private && { private: old.private }),
+    osm: place.osm, wikidata: place.wikidata, style: old?.style ?? (place.kind === "park" ? "park" : "city"), maintainers: old?.maintainers ?? [], photos, ...(photos && photo.year && { photoYear: photo.year }), ...(looked.length && { photoSpots: spots }), ...(most !== mostFor(reach) && { most }), counts, relief: Math.round(relief), built: today, added: old ? old.added : today, ...(old?.access && { access: old.access }), ...(old?.view && { view: old.view }), ...(old?.walk && { walk: old.walk }), ...(old?.mappedSidewalks && { mappedSidewalks: old.mappedSidewalks }), ...(old?.landmarks && { landmarks: old.landmarks }), ...(old?.named && { named: old.named }), ...(old?.tallGrass && { tallGrass: old.tallGrass }), ...(old?.wildGrass && { wildGrass: old.wildGrass }), ...(old?.unfinished && { unfinished: old.unfinished }), ...(old?.private && { private: old.private }), ...(old?.ownHouses && { ownHouses: old.ownHouses }),
     sources: [
       { name: "OpenStreetMap contributors", license: "ODbL-1.0", url: "https://www.openstreetmap.org/copyright", used: "Buildings, streets, water, parks" },
       // A city whose own ground covers the whole map uses none of these, unless mountains stand around it.
@@ -276,8 +279,8 @@ try {
   else if (command === "one-way" && target) await (await import("../src/builder/one-way.mjs")).addOneWay(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "trains" && target) await (await import("../src/builder/trains.mjs")).addTrains(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "viaducts" && target) (await import("../src/builder/trains.mjs")).addViaducts(target.replace(/\/$/, ""), say);
-  else if (command === "guesses" && target) await (await import("../src/builder/guesses.mjs")).addGuesses(target.replace(/\/$/, ""), say);
-  else if (command === "bridges" && target) (await import("../src/builder/hang.mjs")).hangBridges(target.replace(/\/$/, ""), say);
+  else if (command === "guesses" && target) await (await import("../src/builder/guesses.mjs")).addGuesses(target.replace(/\/$/, ""), say, { under: values.under });
+  else if (command === "bridges" && target) (await import("../src/builder/hang.mjs")).hangBridges(target.replace(/\/$/, ""), say, file ? [file, ...others] : []);
   else if (command === "beaches" && target) {
     const { beachesIn, refreshBeaches } = await import("../src/builder/refresh.mjs");
     await refreshBeaches(target.replace(/\/$/, ""), say, values.extract && beachesIn(values.extract));
@@ -285,6 +288,7 @@ try {
   else if (command === "border" && target) await addBorder(target.replace(/\/$/, ""));
   else if (command === "elevation" && target) await (await import("../src/builder/elevation.mjs")).addElevation(target.replace(/\/$/, ""), say);
   else if (command === "street" && target) await (await import("../src/builder/street.mjs")).addStreet(target.replace(/\/$/, ""), say, { extract: values.extract });
+  else if (command === "houses" && target) await (await import("../src/builder/houses.mjs")).addHouses(target.replace(/\/$/, ""), say);
   else if (command === "gardens" && target) await (await import("../src/builder/gardens.mjs")).addGardens(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "stairs" && target) await (await import("../src/builder/stairs.mjs")).addStairs(target.replace(/\/$/, ""), say);
   else if (command === "fences" && target) await (await import("../src/builder/fences.mjs")).addFences(target.replace(/\/$/, ""), say, { extract: values.extract });

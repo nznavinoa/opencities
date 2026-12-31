@@ -27,14 +27,15 @@ import { withLook } from "../../packages/opencities/src/look.mjs";
 import { STREAMED } from "../../packages/opencities/src/streamed.mjs";
 import { sizeOf } from "../../packages/opencities/src/weight.mjs";
 import { shopList } from "../src/lib/shops.ts";
+import { spotsOf } from "./parts.mjs";
 import { shareDecks } from "./shared-decks.mjs";
 
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const integrity = (data) => `sha256-${createHash("sha256").update(data).digest("base64")}`;
 
 /** The files that a place adds to its own folder, by name, and what the other places and lists need to know about it.
- *  `near` are the contributed buildings of the maps it touches, `spans` the decks it shares, and `touches` says whether another map is close. */
-export async function makePlace({ id, folder, near, spans, touches, preview, sharp, makeScenery }) {
+ *  `near` are the contributed buildings of the maps it touches, `spans` the decks it shares, and `touches` says whether another map is close, and `shared` whether its city has two maps. */
+export async function makePlace({ id, folder, shared: whole, near, spans, touches, preview, sharp, makeScenery }) {
   const files = new Map(), place = withLook(folder, json(join(folder, "place.json")));
   const read = (kind) => (existsSync(join(folder, kind)) ? readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json")).map((f) => json(join(folder, kind, f))) : []);
   const edits = { buildings: Object.fromEntries(read("buildings").map((b) => [b.id, b])), businesses: read("businesses") };
@@ -112,6 +113,9 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   if (lights) files.set("hours.json", JSON.stringify(lights));
   // On the site, trees and photos still load whole. By tiles, Philadelphia lost its distant woods and sharp ground.
   const scenery = await makeScenery?.();
+  // The viewer draws as much of its neighbors as fits into its memory limit, so it has to know how large they and their squares are before it loads them.
+  const mb = new Map(), size = touches && await sizeOf(drawn, place.center, lookOf(place), stream, housesOf(folder, place), (key, bytes) => mb.set(key, Math.round(bytes / 1e5) / 10));
+  for (const spot of spots) if (mb.has(spot.key)) spot.mb = mb.get(spot.key);
   const squares = { made, spots, ...(!stream && { packed: true }), ...(stream && { stream, baseIntegrity: integrity(baseText), sceneIntegrity: integrity(scene), scenery }) };
   const landmarks = placeLandmarks(place, drawn, existsSync(join(folder, "sights.json")) ? json(join(folder, "sights.json")).sights : {});
   // Only what the search needs: roaming still reads the whole street.json.
@@ -125,6 +129,5 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   files.set("place.json", JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "lights.json")) && { lit: true }), ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "lifts.json")) && { lifts: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), ...(existsSync(join(folder, "gardens.json")) && { gardens: true }), ...(existsSync(join(folder, "stairs.json")) && { stairs: true }), ...(existsSync(join(folder, "fences.json")) && { fences: true }), ...(existsSync(join(folder, "piers.json")) && { piers: true }), ...(boats.length && { boats: true }), ...(port && { ports: true }), ...(existsSync(join(folder, "furniture.json")) && { furniture: true }), ...(existsSync(join(folder, "signs.json")) && { signs: true }), ...(lights && { clock: lights.zone }) }));
   // The building panel downloads one small piece of what is known, and never the whole file.
   piecesOf(folder).forEach((p, i) => files.set(`about/${i}.json`, JSON.stringify(p)));
-  // The viewer draws as many neighbors as fit into its memory limit, so it has to know their sizes before it loads them.
-  return { files, facts: { landmarks, spots: spots.length, ...(touches && { size: await sizeOf(drawn, place.center, lookOf(place), stream, housesOf(folder, place)) }) } };
+  return { files, facts: { landmarks, spots: spots.length, ...(whole && { where: spotsOf(original, place.center, facts) }), ...(touches && { size }) } };
 }

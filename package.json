@@ -7,6 +7,7 @@
     "new": "node packages/opencities/bin/opencities.mjs new",
     "measure": "node packages/opencities/bin/opencities.mjs measure",
     "guesses": "node packages/opencities/bin/opencities.mjs guesses",
+    "houses": "node packages/opencities/bin/opencities.mjs houses",
     "roads": "node packages/opencities/bin/opencities.mjs roads",
     "road-facts": "node packages/opencities/bin/opencities.mjs road-facts",
     "one-way": "node packages/opencities/bin/opencities.mjs one-way",

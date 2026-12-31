@@ -66,9 +66,9 @@ function aboutSight(it: string, where: string, sight: Wild, language: string) {
 const SHORT: Record<string, string> = { street: "st", avenue: "ave", road: "rd", boulevard: "blvd", drive: "dr", place: "pl", square: "sq", lane: "ln", court: "ct", west: "w", east: "e", north: "n", south: "s", northwest: "nw", northeast: "ne", southwest: "sw", southeast: "se", saint: "st" };
 /** Words only, with "West 65th Street" and "W. 65th St." the same. */
 const plain = (s: string) => ` ${s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").map((w) => SHORT[w] ?? w.replace(/stra(ß|ss)e$/, "str")).join(" ")} `;
-/** "10-14 Main Street" and "10, 12 Main Street" are found by any of their numbers, and so is one that people there write as "Hauptstraße 10-14". */
+/** "10-14 Main Street" and "10, 12 Main Street" are found by any of their numbers, and so is one that people there write as "Hauptstraße 10-14". In Korea "24-4" is one house, not 24 to 4. */
 const addressesOf = (address: string, local = address) => {
-  const m = address.match(/^(\d+[a-z]?(?:\s*[,;–-]\s*\d+[a-z]?)*)\s+(.+)$/i), all = m ? m[1].split(/\s*[,;–-]\s*/).map((n) => [n, m[2].split(";")[0]]) : [];
+  const m = address.match(/^(\d+[a-z]?(?:\s*[,;–-]\s*\d+[a-z]?)*)\s+(.+)$/i), all = m ? m[1].split(/\p{Script=Hangul}/u.test(m[2]) ? /\s*[,;]\s*/ : /\s*[,;–-]\s*/).map((n) => [n, m[2].split(";")[0]]) : [];
   return (m ? all.flatMap(([n, street]) => [`${n} ${street}`, ...(local === address ? [] : [`${street} ${n}`])]) : [address, local]).map(plain);
 };
 /** "Elizabeth Tower (Big Ben)" is known by either name, and so is a place such as "Sagarmatha (Everest)". */

@@ -45,8 +45,8 @@ export async function GET(request: Request) {
   const answer = (found: Found) => Response.json(found, { headers: { "Cache-Control": `public, max-age=3600, s-maxage=${keep(found)}` } });
   const country = place.slice(0, 2), about: Asked = { name, address, local: addressAs(address, place), near, area, city: [listed.name, listed.region, listed.country].filter(Boolean).join(", "), town: listed.names?.[SPOKEN[country]]?.name, language, known: Boolean(point || fact?.wikidata || fact?.website || piece[building]?.website), sight: wild?.kind };
   if (!canTell(about)) return answer({ inside: [] });
-  // Places with two names, such as "Sagarmatha (Everest)", kept empty answers until December 24, 2026, so theirs start again with a "b".
-  const kept = getCache({ namespace: "exa" }), id = `${VERSION}${listed.name.includes("(") ? "b" : ""}-${place}-${building}-${language}`, before = await kept.get(id).catch(() => null) as Found | null;
+  // Places with two names, such as "Sagarmatha (Everest)", kept empty answers until December 24, 2026, so theirs start again with a "b". Korean houses such as "24-4" could get a neighbor's story until December 30, 2026, so theirs start again with a "k".
+  const kept = getCache({ namespace: "exa" }), id = `${VERSION}${listed.name.includes("(") ? "b" : ""}${country === "kr" && /^\d[^\s]*-\d/.test(address ?? "") ? "k" : ""}-${place}-${building}-${language}`, before = await kept.get(id).catch(() => null) as Found | null;
   if (before) return answer(before);
   const day = `asked-${new Date().toISOString().slice(0, 10)}`, asked = Number((await kept.get(day).catch(() => 0)) ?? 0);
   if (asked >= DAILY) return no(429);

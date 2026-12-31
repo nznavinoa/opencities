@@ -52,6 +52,11 @@ test("an address is found the way people there write it", () => {
   // Where the number comes first, the other order is someone else's.
   assert.equal(checked(reply({ about: "It was a bakery." }, "Down Main Street 12 shops in Boston closed."), { address: "12 Main Street", local: "12 Main Street", city: "Boston, MA", language: "en" }).about, undefined);
 });
+test("a Korean house number with a hyphen is one house", () => {
+  const house = { address: "24-4 퇴계로", local: "퇴계로 24-4", city: "Seoul, South Korea", language: "en", town: "서울" }, says = (page) => checked(reply({ about: "It was a bakery." }, page), house).about;
+  for (const page of ["서울 중구 퇴계로 24-4 빵집.", "The bakery at 24-4 퇴계로 in Seoul."]) assert.ok(says(page), page);
+  for (const page of ["서울 중구 퇴계로 24 빵집.", "서울 중구 퇴계로 4 빵집.", "서울 중구 퇴계로 24-7 빵집."]) assert.equal(says(page), undefined, page);
+});
 test("a story and what is inside are checked one by one", () => {
   const got = checked(reply({ story: { title: "A crack", text: "The bell cracked in 1859." }, inside: [{ name: "The bell", text: "It weighs 99 tons." }, { name: "The clock", text: "Its hands are 14 feet long." }] }, "London: Big Ben cracked in 1859. Its hands are 14 feet long."), asked);
   assert.deepEqual(got, { story: { title: "A crack", text: "The bell cracked in 1859.", url: A }, inside: [{ name: "The clock", text: "Its hands are 14 feet long.", url: A }] });

@@ -141,7 +141,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   }, [id, page]);
   /** Another avatar in the same spot, on the same ride. */
   const redress = () => {
-    const p = landed.current === id && !areaNow.current?.link ? city.current?.pass() : null;
+    const p = landed.current === id && !between(areaNow.current) ? city.current?.pass() : null;
     stroll(null);
     if (p) setArrive({ at: p.at, y: p.y, facing: p.yaw });
     setAgain(true); setWalk("pick"); setRoamed((n) => n + 1);
@@ -222,12 +222,15 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
         if (over || layer.current?.node !== node || strolling.current) return stop();
         over = true;
         ahead.current = null;
-        view.adopt(from.gaze());
+        const gaze = from.gaze();
+        view.adopt(gaze);
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         const old = layer.current;
         holder.inert = false;
         holder.style.cssText = "position:absolute;inset:0;z-index:1";
         crossNow.current(to, { node: holder, view, remove } as unknown as Shown);
+        // They were on their way to a building on this map.
+        if (gaze.elsewhere) view.select(gaze.elsewhere);
         setTimeout(() => { old.remove(); old.node.remove(); holder.style.zIndex = ""; }, 60);
       })(),
     });
@@ -299,7 +302,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     onStop: (stop) => { if (layer.current?.node !== node || !city.current || progress.read()[city.current.place.id]?.seen[stop.id] || (!strolling.current && settled.current)) return false; leadNow.current(stop); return true; },
     onPick: (p) => {
       // Buildings between two cities belong to neither, so they have no page.
-      if (layer.current?.node !== node || (p && areaNow.current?.link)) return;
+      if (layer.current?.node !== node || (p && between(areaNow.current))) return;
       // Landing opens the page that has been there since takeoff, so it stays where someone scrolled it.
       const same = Boolean(p) && p!.type !== "business" && p!.id === had.current;
       setPicked(p);
@@ -352,19 +355,21 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     setTour({ id: shown.view.place.id, stops: shown.view.place.landmarks }); setAim(null);
     setPicked(null); had.current = null;
     setArea(to);
-    if (to.link) return;
-    setLoad({ id: to.id, state: "ready", tileError: false });
-    if (to.id === idNow.current) return;
-    passed.current = to.id;
-    changed.current(to.id, { replace: true });
+    if (between(to)) return;
+    const own = to.part ?? to.id;
+    setLoad({ id: own, state: "ready", tileError: false });
+    if (own === idNow.current) return;
+    passed.current = own;
+    changed.current(own, { replace: true });
   }, []);
   crossNow.current = cross; listenNow.current = listen; dressNow.current = dress; strolling.current = walk === "walk";
   useEffect(() => { if (walk === "walk") ahead.current?.stop(); }, [walk]);
   // Between two cities there is no map to come back to, so leaving opens the last city again. On the way to a city, it opens that one.
   useEffect(() => {
     if (walk === "walk") return;
-    if (areaNow.current?.link || (city.current && passed.current === null && landed.current !== idNow.current)) setAttempt((n) => n + 1);
-    setArea(null);
+    if (between(areaNow.current) || (city.current && passed.current === null && landed.current !== idNow.current)) setAttempt((n) => n + 1);
+    // The rest of a city stays on the screen, as the city itself does.
+    if (!areaNow.current?.part) setArea(null);
   }, [walk]);
   // The city waits behind the list of cities and the globe, and whoever rides along stays aboard.
   useEffect(() => {
@@ -374,12 +379,15 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     return () => { if (city.current === c) c.rest(false); };
   }, [away, walk]);
   // The name of the next city shows for a moment, like a new region in a game.
-  const [arrived, setArrived] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<string | null>(null), inCity = useRef(id);
   useEffect(() => {
-    if (!area || walk !== "walk") return setArrived(null);
+    const own = area?.part ?? area?.id ?? id, same = own === inCity.current;
+    inCity.current = own;
+    if (!area || walk !== "walk" || same) return setArrived(null);
     setArrived(places.find((p) => p.id === area.id)?.name ?? area.name);
     const t = setTimeout(() => setArrived(null), 3500);
     return () => clearTimeout(t);
+    // Not again when the address follows, or the name would go at once.
   }, [area, walk, places]);
 
   /** Opens a page, or the city itself. */
@@ -419,6 +427,9 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
       if (walk === "pick" && again && stop.at) return setStop(stop);
       if (!strolling.current) return c.select(to.id);
       setAim(null); setCheer(null);
+      // On the other map of this city.
+      const there = c.facts[to.id]?.at;
+      if (there) return void voyage.current?.to(there).then((here) => { if (here) city.current?.open(stop); });
       if (beside() || !stop.at) c.open(stop); else c.select(null);
       if (stop.at) void fly(stop);
       return;
@@ -500,7 +511,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           {found && !walk && state === "ready" && <Shop key={found.id} shop={found} over onClose={() => { setFound(null); city.current?.select(null); }} />}
           {walk && <Walk key={roamed} snowy={heavens.snowy} onPhoto={setPhoto} places={places} found={found} area={area?.id ?? (walk === "walk" ? load.id : id)} box={box} layer={layer} listen={listen} dress={dress} onCross={cross} city={city} ready={state === "ready"} step={walk} reading={chosen} guided={guide} onJump={() => { if (guideNow.current === "jump") setGuide("click"); }} stop={stop} arrive={arrive} again={again} intoVr={intoVr} mingles={mingles} ridden={ridden} voyage={voyage} paused={away} full={full} onFull={() => fill(false)} onSwap={redress} headset={headset} vrSlot={vrSlot} barSlot={barSlot} onAir={(up) => { flying.current = up; }} onWorn={setWorn} onClose={() => city.current?.select(null)} onStep={(to) => { if (to) stroll(to); else toMap(); }} />}
           {photo && !walk && <PhotoTools take={async () => (await city.current?.snapshot()) ?? null} place={place.name} file={`opencities-${id.split("/").pop()}`} onClose={() => setPhoto(false)} />}
-          {note && !walk && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-10 z-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{note.dull ? t("weather.none") : note.clock ? t(note.live ? "time.here" : "time.open", { time: note.clock }) : note.place ? t("near.found", { place: note.place }) : t("near.failed")}</p>}
+          {note && (!walk || note.dull) && !photo && <p role="status" className={`pointer-events-none absolute inset-x-3 ${walk ? "top-[45%] z-30" : "bottom-10 z-10"} mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug`}>{note.dull ? t("weather.none") : note.clock ? t(note.live ? "time.here" : "time.open", { time: note.clock }) : note.place ? t("near.found", { place: note.place }) : t("near.failed")}</p>}
           {hint === "shown" && !note && !cheer && !tileError && !photo && <p role="note" className="pointer-events-none absolute inset-x-3 bottom-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{t("map.tilt2")}<br />{t("map.twist")}</p>}
           {state !== "ready" && <div className="pointer-events-none absolute inset-x-6 top-1/2 grid justify-items-center gap-2 text-center text-white">
             <p role="status" className="label">{state === "no3d" ? t("map.no3d") : t(state === "loading" ? "map.loading" : "map.failed", { place: place.name })}</p>
@@ -557,6 +568,8 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     </div>
   );
 }
+/** Whether an area is a road between two cities, and belongs to neither. */
+const between = (area: Region | null) => Boolean(area?.link && !area.part);
 /** What someone searched for as a stop to fly to. A tour's landmark brings everything that is known about it. */
 const landmarkOf = (c: CityView, { id, name }: { id: string; name: string }): Landmark => c.place.landmarks?.find((s) => s.id === id) ?? { id, name, at: c.spotOf(id) ?? undefined };
 /** The three main choices. Colors come from the globe: ocean, land and city lights. */

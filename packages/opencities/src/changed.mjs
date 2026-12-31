@@ -57,7 +57,7 @@ export function swellAt(hills, at) {
 
 /** Things to look at in a new or changed place. They never fail the check. */
 export function adviseOn(place, scene, { facts = {}, sights = {}, outlines, shaped }) {
-  const look = [], ideas = [], landmarks = Array.isArray(place.landmarks) ? place.landmarks : [], kx = METERS * Math.cos((place.center[0] * Math.PI) / 180);
+  const look = [], ideas = [], { mapped, drawn } = place.counts ?? {}, landmarks = Array.isArray(place.landmarks) ? place.landmarks : [], kx = METERS * Math.cos((place.center[0] * Math.PI) / 180);
   const spots = landmarks.map((l) => {
     if (l.shape?.[0]) { const [a, b] = l.shape[0].ends; return [((a[1] + b[1]) / 2 - place.center[1]) * kx * 2, ((a[0] + b[0]) / 2 - place.center[0]) * METERS * 2]; }
     const ring = outlines.get(l.id)?.[0];
@@ -72,6 +72,8 @@ export function adviseOn(place, scene, { facts = {}, sights = {}, outlines, shap
     }
     if (!l.id?.startsWith("n") && !l.shape && ![l.id, ...(l.also ?? [])].some((id) => shaped.has(id))) ideas.push(l.name);
   });
+  // Maps built before December 30, 2026 dropped what they had no room for.
+  if (mapped > drawn * 1.25 && !scene.joinedFrom) look.push(`the map knows ${mapped} buildings here and only ${drawn} are drawn, so streets far from the center may stand empty. "npm run houses" adds the rest`);
   if (scene.hills && place.kind === "city") {
     const tall = (scene.buildings ?? []).filter((b) => b[1] > 0).toSorted((a, b) => b[1] - a[1]).slice(0, 30).map(([id, , ...f]) => [facts[id]?.name ?? id, [f[0], f[1]]]);
     const swells = [...landmarks.map((l, i) => [l.name, spots[i]]), ...tall].filter(([, at]) => at).map(([name, at]) => [name, swellAt(scene.hills, at)]).filter(([, m]) => m > 8).toSorted((a, b) => b[1] - a[1]);
