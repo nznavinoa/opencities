@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findingsIn, reportOf } from "../scripts/scene-check.mjs";
+import { findingsIn, placesToCheck, reportOf } from "../scripts/scene-check.mjs";
 
 // Small maps on flat ground, in meters from the center. The map itself counts in half meters, and in decimeters for models.
 const CENTER = [50, 10], M = 1 / 111320;
@@ -311,4 +311,9 @@ test("the report keeps control characters in a name away from the terminal", () 
   const f = { kind: "floating", severity: "error", id: "w1", name: "a\u001b[2Jb\nc", numbers: {}, text: "hangs", at: [1, 2] };
   const said = reportOf({ pr: 5, head: "a", main: "b", places: [{ place: "places/fi/turku", new: true, findings: [f], problem: null }] });
   assert.match(said, /floating {2}a\?\[2Jb\?c \(w1\) {2}1, 2 {2}hangs/);
+});
+test("a pull request that changes hundreds of places and adds one can be asked about the new one alone", () => {
+  const changed = ["places/aa/old", "places/bb/new"], onMain = (p) => p.endsWith("old");
+  assert.deepEqual(placesToCheck(changed, true, onMain), ["places/bb/new"]);
+  assert.deepEqual(placesToCheck(changed, false, onMain), changed);
 });
