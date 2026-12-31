@@ -416,3 +416,18 @@ test("no tree shader declares more inputs than WebGL has room for", () => {
   assert.equal(inputs(treeVertex), 6);
   for (const kind of [["TWIGS"], ["TWIGS", "MIDDLE"]]) assert.ok(inputs(vertexShader, kind) <= 16, `${kind.join(" and ")}: ${inputs(vertexShader, kind)}`);
 });
+
+test("low bushes on a dry hill are simpler up close and from far away, and trees there aren't", () => {
+  const corners = (tall, cushions) => treeShapes(false, cushions).sort(new Float32Array([0, 0, 100 + tall, 0.5]), new Float32Array(3)).map(([g]) => g.model.attributes.position.count);
+  const [near, far] = corners(1.5, true), [treeNear, treeFar] = corners(1.5, false);
+  assert.ok(near * 2.5 < treeNear);
+  assert.ok(far * 3 < treeFar);
+  assert.deepEqual(corners(8, true), corners(8, false));
+});
+
+test("bushes keep out of the sea", async () => {
+  const { dryOf } = await import("../src/builder/woods.mjs"), square = [0, 0, 100, 0, 100, 100, 0, 100], isle = [200, 0, 220, 0, 220, 20, 200, 20];
+  const dry = dryOf({ land: [square], islands: [isle] });
+  assert.deepEqual([[50, 50], [210, 10], [150, 50]].map(([x, y]) => dry(x, y)), [true, true, false]);
+  assert.ok(dryOf({ land: [square], inland: true })(150, 50));
+});

@@ -336,7 +336,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const walkways = new Promise<((road: number[]) => boolean) | null>((done) => { paveWalks = done; });
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, piers: Awaited<ReturnType<typeof buildPiers>> | null = null, boats: ReturnType<typeof buildBoats> | null = null, footpaths: Awaited<ReturnType<typeof buildFootpaths>> | null = null, pools: Pools | null = null, solar: ReturnType<typeof buildSolar> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
-  const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
+  const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers, scrub: look.scrub || look.stone === "tuff", cushions: look.scrub }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms }, dark = darkens(light.uniforms);
 
   // Flat layers are painted in order without depth, so they never flicker against each other.
@@ -373,7 +373,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     await rest();
     // The sharper picture of the middle also has sidewalks, as wide as those that someone sees on foot.
     const WALK = "#b9b1a2", close = look.close ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true, data.walks), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
-    hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) }, uGroundColor: { value: new THREE.Color(look.ground) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small);
+    // Bare rock is drawn without a photo too, in the map's own colors.
+    const bare = Boolean(look.stone) && !extras.photos;
+    hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) }, uGroundColor: { value: new THREE.Color(look.ground) } }, Boolean(data.beyond || look.stone), Boolean(look.country), extras.stream, look.rock, close, detail.small, look.stone, bare);
     scene.add(hills.mesh);
     // From low down, a rim of the flat land shows between the hills and the water. On a beach it is sand too.
     if (shore && hills.beaches) { shore.defines.SHORE = 1; Object.assign(shore.uniforms, hills.beaches); }
@@ -393,8 +395,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   }
   await rest();
 
-  const past = data.beyond && data.hills ? buildBeyond(data.beyond, data.hills, ground, look.wild ?? look.green, sun, coastal, faded) : null;
+  const past = data.beyond && data.hills ? buildBeyond(data.beyond, data.hills, ground, look.wild ?? look.green, sun, coastal, faded, { rock: look.rock, stone: look.stone, small: detail.small }) : null;
   if (past) scene.add(past.mesh);
+  if (past && hills && look.stone && !extras.photos) past.lend(hills.material);
   if (data.falls?.length) scene.add(buildFalls(data.falls, ground, sun, time, scale));
 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });

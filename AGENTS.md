@@ -76,6 +76,8 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run one-way -- places/us/boston` | Find which of a place's main roads are one-way, so its cars drive the right way. It changes nothing else. `npm run new` and `npm run roads` already do this |
 | `npm run road-facts -- places/us/boston` | Read what the map says about a place's streets again: names, one-way streets, lanes, speed limits, sidewalks and bike lanes. It changes nothing else. `npm run new` and `npm run roads` already do this |
 | `npm run trains -- places/us/boston` | Lay a place's railways again, with their platforms, lines and trains. It changes only `rails.json`. `npm run new` already does this. Run it again after `npm run roads` or a change of the ground. See "Tracks and trains" |
+| `npm run backdrop -- places/kr/seoul` | Draw the mountains behind a city whose map ends before them, as `backdrop` in its file in `builder/cities/` describes them. It changes only the country past the edge. `npm run new` already does this. See "Mountains" |
+| `npm run woods -- places/kr/seoul` | Give a mountain's woods the plants that `woods` in `place.json` names. Run it again after `npm run new`, `npm run measure` or `npm run tree-shapes`. See "Mountains" |
 | `npm run lifts -- places/us/portland` | Read a place's cable cars and gondolas again. It changes only `lifts.json`. `npm run new` already does this |
 | `npm run viaducts -- places/fr/paris` | Put a place's metro viaducts at the right height again after its ground has changed. `npm run trains` already does this. See "Tracks and trains" |
 | `npm run houses -- places/us/daly-city` | Add the houses that a map built before December 30, 2026 left out, when it had more than it could draw. They are joined into blocks. It changes nothing else, except that trees inside them go. `npm run new` already does this |
@@ -321,6 +323,19 @@ So a city can have many detailed landmarks and still open quickly. `places/gb/lo
 - `gates` lets people walk through a model that is solid otherwise, such as under the arch of a city gate. Each has a `width` and a `height` above the model's street in meters, and two `ends`, each about 1 m outside the wall: `"gates": [{ "width": 3.9, "height": 4.6, "ends": [[52.250633, 21.01005], [52.250656, 21.009989]] }]`. Or add `--gate "3.9, 4.6, 52.250633, 21.01005, 52.250656, 21.009989"` to the command. Then walk through it both ways.
 - `source`, `license` and `notes` are required. The license must be an open one. Credit the project in `sources` in `place.json`, and keep its notice in `SOURCES.md` in the place's folder.
 - `near` is true when the model has a detailed version. One light model can be at most 600 KB.
+
+## Mountains
+
+Granite, sandstone and limestone look nothing alike, so a place says which its mountains are, in `place.json`:
+
+```json
+"rock": { "kind": "domes", "color": "#cbc1b2", "source": "https://example.org/the-exact-page", "checked": "2026-12-30" }
+```
+
+- **`kind`** is `granite` (sheer walls with cracks and streaks, as on El Capitan), `domes` (rounded granite, as in Rio), `tuff` (volcanic ash cut by rills, as on Diamond Head), `beds` (level sandstone, as on Table Mountain) or `karst` (pitted limestone, as at Krabi). `color` is optional. `open` shows all of the photo above that many meters over the map's zero.
+- **With an aerial photo,** walls are drawn as rock, and gentler ground keeps the photo's colors. Without one, rock shows on the steepest ground, or where the satellite's picture of a `backdrop` sees no leaves.
+- **Mountains just past the edge** go in `backdrop` in the city's file in `builder/cities/`: how far to `reach`, the `step` between heights, the `peaks` whose summits the world's heights cut off, and `photo`, the name of a Sentinel-2 picture without clouds. `kr-seoul.mjs` is the example. Then run `npm run backdrop`.
+- **Which trees grow wild there** goes in `woods` in `place.json`, a list with a `mix` of plants from the catalog and their shares, and the page that names them. `ridges` names the plant that likes ridges. `above`, `slope` and `area` say where it holds, `bare` takes trees off bare rock, and `scrub` plants bushes where the aerial photo shows leaves. The shares are usually an estimate, so say so in the pull request. Then run `npm run woods`. It never changes a tree whose kind is known.
 
 ## Tracks and trains
 

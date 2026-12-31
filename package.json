@@ -56,6 +56,8 @@
     "live": "npm run dev -w opencities-live",
     "build": "npm run build -w site",
     "test": "npm test -w opencities && npm test -w opencities-live && npm test -w site",
-    "solar": "node packages/opencities/bin/opencities.mjs solar"
+    "solar": "node packages/opencities/bin/opencities.mjs solar",
+    "backdrop": "node packages/opencities/bin/opencities.mjs backdrop",
+    "woods": "node packages/opencities/bin/opencities.mjs woods"
   }
 }

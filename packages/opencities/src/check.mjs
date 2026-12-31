@@ -1,5 +1,6 @@
 // Checks every place, building and business before a pull request. The same checks run on GitHub.
 import { SORTS } from "./engine/rail-kinds.mjs";
+import { checkWoods } from "./builder/woods.mjs";
 import { trianglesOf } from "./engine/heavy.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -62,6 +63,14 @@ const day = (v) => (DAY.test(v ?? "") && !Number.isNaN(Date.parse(v)) && Date.pa
 export const checkBlossoms = (b) => [
   ...["from", "to"].filter((k) => !/^\d\d-\d\d$/.test(b?.[k] ?? "") || Number.isNaN(Date.parse(`2024-${b[k]}`)) || new Date(`2024-${b[k]}`).getUTCDate() !== Number(b[k].slice(3))).map((k) => `"blossoms" needs "${k}", a day such as "03-22"`),
   ...[link(b?.source, "the source of \"blossoms\""), day(b?.checked) && `"blossoms" ${day(b?.checked)}`].filter(Boolean),
+];
+const ROCKS = ["granite", "domes", "tuff", "beds", "karst"];
+/** What is wrong with the kind of rock that a place's mountains are made of. */
+export const checkRock = (r) => [
+  ...(ROCKS.includes(r?.kind) ? [] : [`"rock" needs a "kind": ${ROCKS.join(", ")}`]),
+  ...(r?.color === undefined || /^#[0-9a-f]{6}$/i.test(r.color) ? [] : ['the "color" of "rock" must look like "#a4694f"']),
+  ...(r?.open === undefined || Number.isFinite(r.open) ? [] : ['"open" of "rock" must be a height in meters']),
+  ...[link(r?.source, "the source of \"rock\""), day(r?.checked) && `"rock" ${day(r?.checked)}`].filter(Boolean),
 ];
 const spot = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180;
 const text = (v, most) => typeof v === "string" && v.trim().length > 0 && v.length <= most;
@@ -970,6 +979,8 @@ export function checkPlace(folder) {
   if (place.wildGrass) for (const m of checkWildGrass(place.wildGrass, place.center[0], existsSync(join(folder, "gardens.json")) ? read("gardens.json") : null, place.sources)) say("place.json", m);
   for (const m of checkMosaics(place.mosaics, existsSync(join(folder, "stairs.json")) ? read("stairs.json") : null)) say("place.json", m);
   if (place.blossoms) for (const m of checkBlossoms(place.blossoms)) say("place.json", m);
+  if (place.rock) for (const m of checkRock(place.rock)) say("place.json", m);
+  if (place.woods) for (const m of checkWoods(place.woods)) say("place.json", m);
   if (place.named) for (const m of checkNamed(place.named)) say("place.json", m);
   if (place.cobbles !== undefined) for (const m of checkCobbles(place.cobbles)) say("place.json", m);
   if (place.mappedSidewalks !== undefined) for (const m of checkMappedSidewalks(place.mappedSidewalks)) say("place.json", m);
