@@ -408,7 +408,7 @@ const SPOTS = ["camp", "icefall"];
 export const checkNamed = (named) => (Array.isArray(named) ? named : [{}]).filter((n) => !/^n\d+$/.test(n.id ?? "") || !SPOTS.includes(n.kind) || !text(n.name, 60)).map((n) => `"named" ${n.id ?? ""} needs an OpenStreetMap node as "id", a "name", and a "kind": ${SPOTS.join(" or ")}`);
 const LANDMARK = ["id", "name", "names", "also", "wikidata", "shape", "facing"], BLOCK = ["ends", "width", "low", "high"];
 /** The blocks that make a landmark clickable when the map has no building for it, such as a bridge. */
-const checkBlocks = (shape) => (Array.isArray(shape) && shape.length > 0 && shape.length <= 20 && shape.every((b) => b && Object.keys(b).every((k) => BLOCK.includes(k)) && Array.isArray(b.ends) && b.ends.length === 2 && b.ends.every(spot) && String(b.ends[0]) !== String(b.ends[1]) && b.width > 0 && b.width <= 300 && b.low >= -20 && b.high > b.low && b.high <= 900) ? null : "needs a \"shape\" of 1 to 20 blocks, each with two \"ends\", a \"width\", and \"low\" and \"high\" in meters above the map's zero");
+const checkBlocks = (shape) => (Array.isArray(shape) && shape.length > 0 && shape.length <= 20 && shape.every((b) => b && Object.keys(b).every((k) => BLOCK.includes(k)) && Array.isArray(b.ends) && b.ends.length === 2 && b.ends.every(spot) && String(b.ends[0]) !== String(b.ends[1]) && b.width > 0 && b.width <= 300 && b.low >= -20 && b.high > b.low && b.high - b.low <= 900 && b.high <= 9000) ? null : "needs a \"shape\" of 1 to 20 blocks, each with two \"ends\", a \"width\", and \"low\" and \"high\" in meters above the map's zero");
 /** Neighborhoods where every house keeps its own outline, though the rest of a crowded map is joined into blocks. */
 export function checkOwnHouses(spots) {
   const right = Array.isArray(spots) && spots.length && spots.every((s) => Array.isArray(s?.at) && s.at.length === 2 && s.at.every(Number.isFinite) && Math.abs(s.at[0]) <= 90 && Math.abs(s.at[1]) <= 180 && s.reach > 0 && s.reach <= 3000);
@@ -449,6 +449,14 @@ export function checkLandmarks(landmarks, known) {
     }
   });
   return bad;
+}
+/** Landmarks whose `shape` lies wholly under the ground, so that nobody can click them or see their pin. Its heights count from the map's zero, and are easily given from the street instead. */
+export function checkBuried(shapes, center, hills) {
+  const ground = groundOf(hills), { to } = project(center), spots = ({ ends: [a, b] }) => [0.1, 0.3, 0.5, 0.7, 0.9].map((t) => to({ lat: a[0] + (b[0] - a[0]) * t, lon: a[1] + (b[1] - a[1]) * t }));
+  return shapes.flatMap((l) => {
+    const over = l.shape.flatMap((b) => spots(b).map(([x, y]) => { const up = ground(x / 2, -y / 2); return { up, clear: b.high - up }; })), best = over.reduce((a, b) => (b.clear > a.clear ? b : a));
+    return best.clear < 0 ? [`landmark ${l.name} (${l.id}) is ${Math.ceil(-best.clear)} m under the ground, so nobody can click it. "low" and "high" count from the map's zero, and the street there is ${best.up.toFixed(1)} m above it. Add that to both`] : [];
+  });
 }
 /** `sights.json` holds the pages of a park's peaks, waterfalls and other named spots. */
 export function checkSights({ license, read, sights }) {
@@ -1068,6 +1076,7 @@ export function checkPlace(folder) {
   try { sights = Object.keys(read("sights.json").sights); } catch { /* a city has none */ }
   const known = new Set([...(scene.buildings ?? []).map((b) => b[0]), ...(scene.parts ?? []).map((p) => p[9]), ...(scene.models ?? []).flatMap((m) => [m.id, ...(m.houses ?? []).map((h) => h[0])]), ...shaped, ...sights, ...shapes.map((l) => l.id)].filter(Boolean));
   for (const m of checkLandmarks(place.landmarks, known)) say("place.json", m);
+  for (const m of checkBuried(shapes, place.center, scene.hills)) say("place.json", m);
   const names = existsSync(join(folder, "facts.json")) ? read("facts.json") : {};
   if (place.ownHouses !== undefined) for (const m of checkOwnHouses(place.ownHouses)) say("place.json", m);
   if (place.private !== undefined) {
