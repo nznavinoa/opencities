@@ -344,7 +344,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   const cells = new Set<Cell>();
   /** What the shadows are drawn with. It is kept, because making it again waits for everything the graphics chip still has to do. */
   const plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), sending = sender(plain), owned: { dispose: () => void }[] = [blank, plain, sending];
-  const grove = { cells, change: 0, usual: conifers ? CONE : ROUND, uWalker: { value: new THREE.Vector4(0, 0, 0, 0) }, uGrown: trees };
+  const grove = { cells, change: 0, usual: conifers ? CONE : ROUND, uWalker: { value: new THREE.Vector4(0, 0, 0, 0) }, uBacked: { value: 0 }, uGrown: trees };
   let loaded = false, grown = false, gone = false, planted: Int16Array | null = null;
 
   const maps = new Map<string, THREE.WebGLRenderTarget>();
@@ -417,7 +417,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   const treeStyle = conifers ? "#define CONIFERS\n" : "";
   /** How trees are drawn close by and far away. Made at the first use, when everything the photos need is there. */
   let bark: THREE.ShaderMaterial[] | undefined;
-  const barkOf = () => { if (!bark) owned.push(...(bark = [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } } })))); return bark; };
+  const barkOf = () => { if (!bark) owned.push(...(bark = [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uBacked: grove.uBacked, uSimple: { value: simple } } })))); return bark; };
   const brushOf = () => { const shapes = treeShapes(conifers, cushions); owned.push(shapes); return { shapes, materials: barkOf() }; };
   let brush: ReturnType<typeof brushOf> | undefined;
   /** Plants a list of trees in short steps, and says how to take them away again. */

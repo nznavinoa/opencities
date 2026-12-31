@@ -44,6 +44,8 @@ import type { wear } from "./explore/vr.ts";
 import { highestOf } from "./hills.ts";
 import { besides, type Neighbor } from "./beside.ts";
 import { sidewalksOf } from "./sidewalk-kinds.mjs";
+import { BACKED, BUDGET, FAR, canopyAt, canopyWanted } from "./canopy.ts";
+import type { leavesOf } from "./explore/leaves.ts";
 
 /** Someone who roams, as others see them: a spot on Earth in degrees, meters above the sea, and which way they face. */
 export type Presence = { lat: number; lon: number; y: number; turn: number; /** Off the ground. */ air: boolean; /** Held up, instead of falling. */ hover: boolean; way: Seen; coat: PaintName };
@@ -900,6 +902,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     }
     else if (vehicle?.frame) chase(vehicle.frame);
     else { aim(); city.far.value = Math.max(hazeAt(cam.distance), seen()); city.follow(camera.position, look, cam.distance); }
+    const growing = canopyStep(dt);
     updateDemand();
     checkLanding();
     if (changedSquares) {
@@ -951,7 +954,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     // A picture of the city, without names over it.
     if (bare || person?.view() === "orbit") for (const t of tags) t.node.style.visibility = "hidden";
     else placeTags();
-    if ((!still || person) && visible && !resting && !worn && !frame && !gone()) frame = requestAnimationFrame(draw);
+    if (growing !== view.hasAttribute("data-growing")) view.toggleAttribute("data-growing", growing);
+    if ((!still || person || growing) && visible && !resting && !worn && !frame && !gone()) frame = requestAnimationFrame(draw);
   };
   /** Takes the headset off. The page goes on once the session has really ended. */
   const takeOff = () => {
@@ -967,6 +971,29 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   let opened = false, resting = false, resized = false, askedForSurfaces = false;
   const wake = () => { if (!opened || resting || !visible || worn || gone() || frame) return; before = performance.now(); frame = requestAnimationFrame(draw); };
   const nudge = () => { limit(); if (still) wake(); };
+  /** The leafy trees near the camera in map view. Walking brings its own, and they share the hand-over in the plain trees' shader, so only one set is ever there. */
+  let canopy: ReturnType<typeof leavesOf> | null = null, makeCanopy: typeof leavesOf | null = null, canopyLoading = false, canopyFailed = false;
+  const canopyCenter = new THREE.Vector3();
+  const dropCanopy = () => { canopy?.dispose(); canopy = null; };
+  /** Moves the leafy trees with the camera. Says whether they still change, so a picture waits for them. */
+  const canopyStep = (dt: number) => {
+    const walking = Boolean(person || enteringStreet), wanted = canopyWanted({ trees: city.grove.cells.size, revealed, walking, riding: Boolean(vehicle?.frame), headset: Boolean(headset), inside: Boolean(inside) });
+    if (!wanted) { if (walking || headset) dropCanopy(); else canopy?.rest(); return false; }
+    const near = canopyAt(camera.position, look, canopyCenter, groundAt, THREE.MathUtils.degToRad(camera.fov) / 2);
+    // Nothing loads until the camera first comes close.
+    if (!near && !canopy) return false;
+    if (!makeCanopy) {
+      if (!canopyLoading) {
+        canopyLoading = true;
+        import("./explore/leaves.ts").then((m) => { makeCanopy = m.leavesOf; wake(); }, (error) => { canopyFailed = true; console.warn("Trees keep their plain crowns:", error); });
+      }
+      return still && !canopyFailed;
+    }
+    canopy ??= makeCanopy(city, renderer, undefined, { far: FAR, sparse: false, backed: BACKED });
+    if (near) canopy.follow(canopyCenter, still ? 10 : dt, still ? BUDGET.still : BUDGET.moving);
+    else canopy.rest();
+    return canopy.busy();
+  };
 
   const squareByKey = new Map(streaming ? spots!.map((spot) => [spot.key, spot]) : []), demand = prepareDemand(streaming ? spots! : [], data.hills && streaming ? data.hills : undefined);
   const nextFocus = new THREE.Vector3();
@@ -1251,6 +1278,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   resize();
   let disposed = false;
   const dispose = () => {
+    dropCanopy();
     if (disposed) return;
     disposed = true;
     clearTimeout(deadline);
@@ -1700,6 +1728,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         const own = !at && place.walk && Math.hypot(goal.x - home.x, goal.z - home.z) < 1 ? place.walk : null, start = at ?? own?.at, spot = start && flat(start), way = own?.facing ?? facing;
         select(null);
         const high = stop && approach(stop);
+        dropCanopy();
         const version = wallVersion, next = await explorer({ under: seenGround, sidewalks: sidewalksOf(place), mappedSidewalks: place.mappedSidewalks, cobbles: place.cobbles, fineGround: !!data.hills?.fine, furniture, wildlife: data, fonts: `${base}/../viewer/`, signs, tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), useOf: (b) => facts[b]?.use, hotels: factsLoaded().then(() => (b: string) => { const { name, use, website } = facts[b] ?? {}; return name && /(^|;)\s*hotel\s*(;|$)/.test(use ?? "") && !landmarks.has(b) && !edits.buildings[b]?.sections ? { name, website } : null; }), landmarks, prepare, street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, oneWay: data.oneWay?.roads, walks: data.walks, oneWayDecks: data.oneWay?.decks, ownLines: data.ownLines ?? boxesOf(data.models), reach: place.reach, lie: data, highest: highestOf(data.hills), left: drivesLeft(place.id), urban: place.kind === "city", id: place.id, roadFacts, shops: shopsLoaded(), postboxes: place.postboxes ? (postboxes ??= get<BoxFile | null>("postboxes.json", null).catch(() => null)) : undefined, gardens: place.gardens ? (gardens ??= get<GardenFile | null>("gardens.json", null).catch(() => null)) : undefined, stairs: place.stairs ? (stairs ??= get<StairFile | null>("stairs.json", null).catch(() => null)) : undefined, mosaics: place.mosaics, fences: place.fences ? (fences ??= get<FenceFile | null>("fences.json", null).catch(() => null)) : undefined, region: place.region ?? undefined, spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing ?? 0, exact: true, ...(where.y !== undefined && { high: where.y - zeroOf(data.hills, place) }), hold: true, beside: where.facing !== undefined } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
         if (cancelled()) { next?.leave(); return null; }
         if (!next) return null;

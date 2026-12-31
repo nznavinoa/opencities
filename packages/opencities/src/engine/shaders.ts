@@ -1669,8 +1669,10 @@ export const treeLight = /* glsl */ `
 
 export const treeFragment = /* glsl */ `
   ${treeLight}
+  uniform float uBacked; // in map view, how far from the camera a simple crown stays behind its leafy one, so it shows no ground between the leaves
   void main() {
-    if (twigsHere()) discard;
+    float backed = uBacked > 0.0 && vLeaf > 0.5 ? smoothstep(uBacked, uBacked * 2.0, vDist) : 0.0;
+    if (twigsHere() && fract(treeGrain() * 7.31 + 0.5) >= backed) discard;
     gl_FragColor = vec4(treeColor(vec3(1.0), 0.0, normalize(vNormal2)), 1.0);
   }
 `;
