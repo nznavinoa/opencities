@@ -740,7 +740,6 @@
   "dev.check.places": "場所",
   "dev.check.tests": "テスト",
   "dev.check.build": "ビルド",
-  "dev.check.sizes": "サイズ",
   "dev.claude": "Claude：",
   "dev.claude.pass": "問題なさそう",
   "dev.claude.unsure": "判断がつかないので、人が決めます",

@@ -740,7 +740,6 @@
   "dev.check.places": "places",
   "dev.check.tests": "tests",
   "dev.check.build": "build",
-  "dev.check.sizes": "sizes",
   "dev.claude": "Claude:",
   "dev.claude.pass": "looks good",
   "dev.claude.unsure": "not sure, a person decides",

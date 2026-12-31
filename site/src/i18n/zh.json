@@ -740,7 +740,6 @@
   "dev.check.places": "地点",
   "dev.check.tests": "测试",
   "dev.check.build": "构建",
-  "dev.check.sizes": "大小",
   "dev.claude": "Claude：",
   "dev.claude.pass": "看起来不错",
   "dev.claude.unsure": "不确定，由人来决定",

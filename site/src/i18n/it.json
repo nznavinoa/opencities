@@ -740,7 +740,6 @@
   "dev.check.places": "luoghi",
   "dev.check.tests": "test",
   "dev.check.build": "compilazione",
-  "dev.check.sizes": "dimensioni",
   "dev.claude": "Claude:",
   "dev.claude.pass": "sembra a posto",
   "dev.claude.unsure": "non sicuro, decide una persona",

@@ -57,8 +57,7 @@ The order matters: when two of them pull against each other, the higher one wins
 - [ ] A city that changes nothing shared needs no speed test of your own, however big it is. Take the contributor's own numbers as they are. A slow city slows nobody else down, and anyone can make it faster later
   - If the numbers are missing, or one is over a limit, ask the contributor to measure or to make the place lighter
   - If it also changes something shared, such as the engine or the builder, the next point counts
-  - Find the sizes under **Sizes** in the pull request's checks. They only inform you and never block a merge. GitHub's computers have no graphics card, so they can't say how fast a place opens or whether it freezes
-  - If GitHub measured nothing, for example because the place is too big for it or the check still waits for an approval, the contributor's table is enough
+  - The check `places` says how large each changed place is, how much of that the change adds, and what is allowed. It fails when a place is over a limit. GitHub's computers have no graphics card, so they can't say how fast a place opens or whether it freezes. That comes from the contributor's table
 - [ ] **The check "Speed test needed?" says whether a speed test of our own is needed, and in which places.** Test only those, on a Mac. Paris and London are among them only when the change can be seen everywhere. The contributor's numbers aren't enough there. When it says "No speed test needed", skip this point
   - GitHub counts what each version draws. The counts are the same every time, but they can't see a slower shader, so a change to the drawing code always needs the test. `site/scripts/speed-plan.mjs` has the rules, and where each part of the viewer can be seen
   - It says "on foot" or "after dark" when that is where the change shows. Then also run `node site/scripts/frames.mjs` with `WALK=1` or `NIGHT=1`

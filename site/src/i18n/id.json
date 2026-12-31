@@ -740,7 +740,6 @@
   "dev.check.places": "tempat",
   "dev.check.tests": "pengujian",
   "dev.check.build": "build",
-  "dev.check.sizes": "ukuran",
   "dev.claude": "Claude:",
   "dev.claude.pass": "tampak bagus",
   "dev.claude.unsure": "tidak yakin, manusia yang memutuskan",

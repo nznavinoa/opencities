@@ -15,8 +15,7 @@ test("each check gets the places that it needs, and all of them when shared code
   assert.deepEqual(need("places", ["docs/a.md"]), []);
   for (const shared of ["packages/opencities/src/check.mjs", "package-lock.json", "examples/links.json", ".github/workflows/check.yml", "site/scripts/check-neighbors.mjs", "site/scripts/lean.mjs"]) assert.equal(need("places", [...city, shared]), null, shared);
   assert.deepEqual(need("build", city), ["it/rome", "th/nan", ...SAMPLE.filter((id) => id !== "it/rome")]);
-  assert.deepEqual(need("sizes", city), ["th/nan"]);
-  for (const kind of ["places", "build", "sizes"]) for (const odd of ["places/th/Nan/scene.json", "places/th/a\nB=1/scene.json", "places/x$(id)/y/scene.json"]) assert.equal(need(kind, [...city, odd]), null, odd);
+  for (const kind of ["places", "build"]) for (const odd of ["places/th/Nan/scene.json", "places/th/a\nB=1/scene.json", "places/x$(id)/y/scene.json"]) assert.equal(need(kind, [...city, odd]), null, odd);
 });
 
 test("the sample has every kind of file and setting that five places or more have", () => {

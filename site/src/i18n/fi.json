@@ -740,7 +740,6 @@
   "dev.check.places": "paikat",
   "dev.check.tests": "testit",
   "dev.check.build": "koonti",
-  "dev.check.sizes": "koot",
   "dev.claude": "Claude:",
   "dev.claude.pass": "näyttää hyvältä",
   "dev.claude.unsure": "ei ole varma, ihminen päättää",

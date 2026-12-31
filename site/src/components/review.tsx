@@ -83,7 +83,7 @@ function Status({ i }: { i: Item }) {
   if (i.state === "author") return <Dot tone="bad">{i.why.map((w, n) => <span key={n}>{n > 0 && " · "}<WhyIs why={w} /></span>)}</Dot>;
   if (i.state === "train") return <Dot tone="go">{i.why.map((w, n) => <span key={n}>{n > 0 && " · "}<WhyIs why={w} /></span>)}</Dot>;
   if (i.slow) return <Dot tone="unsure">{t("dev.status.slow")}</Dot>;
-  if (i.checks.some((c) => c.name !== "sizes" && c.result !== "pass")) return <Dot tone="go">{t("dev.status.checks")}</Dot>;
+  if (i.checks.some((c) => c.result !== "pass")) return <Dot tone="go">{t("dev.status.checks")}</Dot>;
   if (i.claude === "unsure") return <Dot tone="unsure">{t("dev.status.unsure")}</Dot>;
   return i.claude === "pass" ? <Dot tone="good">{t("dev.status.ready")}</Dot> : <Dot tone="go">{t("dev.status.claude")}</Dot>;
 }

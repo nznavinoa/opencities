@@ -540,7 +540,7 @@ Every place must stay within these limits, measured by `npm run speed -- fr/pari
 | Page memory | 150 MB | 384 MB | 29 MB |
 | Map data before it opens | 2.5 MB | 3.5 MB | 1.6 MB |
 
-The longest freeze stays within its limit on someone's first visit too, which `FIRST=1` in front of the command measures. The numbers for Paris are from a normal visit. Times depend on the computer, so compare with Paris on the same one. The other three don't. `npm run check` also works out the graphics memory without a browser, so a new place that is too heavy can't be merged by accident. For a pull request that changes a place, `site/scripts/sizes.mjs` measures these three on GitHub in a real browser and shows them under **Sizes**. It never blocks a merge, and very big cities don't finish there.
+The longest freeze stays within its limit on someone's first visit too, which `FIRST=1` in front of the command measures. The numbers for Paris are from a normal visit. Times depend on the computer, so compare with Paris on the same one. The other three don't. `npm run check` also works out the graphics memory without a browser, so a new place that is too heavy can't be merged by accident. For a pull request that changes a place, it also says how much larger or smaller the place got. Page memory and the map data before it opens need a browser, so only `npm run speed` measures them.
 
 Every place loads by squares, and a new one does too without any extra work. On the same test, London went from 3.0 to 1.0 s, New York to 1.0 s and Tokyo to 1.1 s. The smaller cities open in about half a second.
 
