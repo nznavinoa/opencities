@@ -76,7 +76,12 @@
   "relief": 1010,
   "built": "2026-12-26",
   "added": "2026-12-26",
-  "private": ["w480798212", "w553957175", "w736401233", "w1356699300"],
+  "private": [
+    "w480798212",
+    "w553957175",
+    "w736401233",
+    "w1356699300"
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -88,7 +93,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenStreetMap contributors",
@@ -131,6 +136,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ],
   "view": {
@@ -143,11 +154,82 @@
     "rise": 0.2
   },
   "landmarks": [
-    {"id":"w323784892","name":"Wat Phra That Doi Suthep","wikidata":"Q1517698","names":{"zh":"双龙寺","fr":"Wat Phrathat Doi Suthep","ja":"ワット・プラタートドーイステープ","de":"Wat Phra That Doi Suthep","pt":"Wat Phra That Doi Suthep","it":"Wat Phrathat Doi Suthep","ru":"Ват Пратхат-Дой-Сутхеп","he":"ואט פרה טאט דוי סוטפ","fi":"Wat Phrathat Doi Suthep","id":"Wat Phra That Doi Suthep","vi":"Wat Phrathat Doi Suthep","th":"วัดพระธาตุดอยสุเทพราชวรวิหาร"}},
-    {"id":"w93413945","name":"Wat Chedi Luang","wikidata":"Q1454288","names":{"zh":"契迪龙寺","fr":"Wat Chedi Luang","ja":"ワット・チェーディールワン","de":"Wat Chedi Luang","pt":"Wat Chedi Luang","it":"Wat Chedi Luang","ru":"Ват Чеди Луанг","he":"ואט צ'די לואנג","id":"Wat Chedi Luang","vi":"Wat Chedi Luang","th":"วัดเจดีย์หลวงวรวิหาร"}},
-    {"id":"w26766049","name":"Tha Phae Gate","wikidata":"Q13016585","names":{"zh":"塔佩门","ru":"Тапхае","id":"Gerbang Tha Phae","th":"ประตูท่าแพ"}},
-    {"id":"w378271855","name":"Wat Phra Singh","wikidata":"Q1657130","names":{"zh":"帕邢寺","fr":"Wat Phra Sing","ja":"ワット・プラシン","de":"Wat Phra Sing","it":"Wat Phra Singh","fi":"Wat Phra Singh","vi":"Wat Phra Singh","th":"วัดพระสิงห์วรมหาวิหาร"}},
-    {"id":"w692140725","name":"Wat Suan Dok","wikidata":"Q2552404","names":{"zh":"松德寺","fr":"Wat Suan Dok","ja":"ワット・スワンドーク","de":"Wat Suan Dok","id":"Wat Suan Dok","th":"วัดสวนดอก"}}
+    {
+      "id": "w323784892",
+      "name": "Wat Phra That Doi Suthep",
+      "wikidata": "Q1517698",
+      "names": {
+        "zh": "双龙寺",
+        "fr": "Wat Phrathat Doi Suthep",
+        "ja": "ワット・プラタートドーイステープ",
+        "de": "Wat Phra That Doi Suthep",
+        "pt": "Wat Phra That Doi Suthep",
+        "it": "Wat Phrathat Doi Suthep",
+        "ru": "Ват Пратхат-Дой-Сутхеп",
+        "he": "ואט פרה טאט דוי סוטפ",
+        "fi": "Wat Phrathat Doi Suthep",
+        "id": "Wat Phra That Doi Suthep",
+        "vi": "Wat Phrathat Doi Suthep",
+        "th": "วัดพระธาตุดอยสุเทพราชวรวิหาร"
+      }
+    },
+    {
+      "id": "w93413945",
+      "name": "Wat Chedi Luang",
+      "wikidata": "Q1454288",
+      "names": {
+        "zh": "契迪龙寺",
+        "fr": "Wat Chedi Luang",
+        "ja": "ワット・チェーディールワン",
+        "de": "Wat Chedi Luang",
+        "pt": "Wat Chedi Luang",
+        "it": "Wat Chedi Luang",
+        "ru": "Ват Чеди Луанг",
+        "he": "ואט צ'די לואנג",
+        "id": "Wat Chedi Luang",
+        "vi": "Wat Chedi Luang",
+        "th": "วัดเจดีย์หลวงวรวิหาร"
+      }
+    },
+    {
+      "id": "w26766049",
+      "name": "Tha Phae Gate",
+      "wikidata": "Q13016585",
+      "names": {
+        "zh": "塔佩门",
+        "ru": "Тапхае",
+        "id": "Gerbang Tha Phae",
+        "th": "ประตูท่าแพ"
+      }
+    },
+    {
+      "id": "w378271855",
+      "name": "Wat Phra Singh",
+      "wikidata": "Q1657130",
+      "names": {
+        "zh": "帕邢寺",
+        "fr": "Wat Phra Sing",
+        "ja": "ワット・プラシン",
+        "de": "Wat Phra Sing",
+        "it": "Wat Phra Singh",
+        "fi": "Wat Phra Singh",
+        "vi": "Wat Phra Singh",
+        "th": "วัดพระสิงห์วรมหาวิหาร"
+      }
+    },
+    {
+      "id": "w692140725",
+      "name": "Wat Suan Dok",
+      "wikidata": "Q2552404",
+      "names": {
+        "zh": "松德寺",
+        "fr": "Wat Suan Dok",
+        "ja": "ワット・スワンドーク",
+        "de": "Wat Suan Dok",
+        "id": "Wat Suan Dok",
+        "th": "วัดสวนดอก"
+      }
+    }
   ],
   "walk": {
     "at": [
@@ -157,6 +239,16 @@
     "facing": 270
   },
   "famousTrees": [
-    {"species": "Dipterocarpus alatus", "streets": ["Chiangmai-Lamphun Road"], "rows": true, "apart": 19, "tall": 32, "source": "https://www.bangkokpost.com/thailand/general/2277963/famous-trees-get-protection", "checked": "2026-12-30"}
+    {
+      "species": "Dipterocarpus alatus",
+      "streets": [
+        "Chiangmai-Lamphun Road"
+      ],
+      "rows": true,
+      "apart": 19,
+      "tall": 32,
+      "source": "https://www.bangkokpost.com/thailand/general/2277963/famous-trees-get-protection",
+      "checked": "2026-12-30"
+    }
   ]
 }

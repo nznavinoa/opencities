@@ -134,13 +134,89 @@
     ],
     "facing": 98
   },
-  "rock": {"kind": "domes", "color": "#a39d95", "source": "https://en.wikipedia.org/wiki/Sugarloaf_Mountain", "checked": "2026-12-30"},
+  "rock": {
+    "kind": "domes",
+    "color": "#a39d95",
+    "source": "https://en.wikipedia.org/wiki/Sugarloaf_Mountain",
+    "checked": "2026-12-30"
+  },
   "landmarks": [
-    {"id":"w273632542","name":"Sugarloaf Cable Car","also":["w94053123"],"wikidata":"Q1134683","names":{"zh":"糖面包山缆车","es":"Bondinho del Pan de Azúcar","fr":"Téléphérique du Pain de Sucre","de":"Seilbahn auf den Zuckerhut","pt":"Bondinho do Pão de Açucar"}},
-    {"id":"w154966398","name":"Arcos da Lapa","names":{"zh":"卡里奥卡高架渠","es":"Acueducto Carioca","fr":"Aqueduc de Carioca","ja":"カリオカ水道橋","pt":"Aqueduto da Carioca","it":"Archi di Lapa","ru":"Акведук Кариока"}},
-    {"id":"w107748847","name":"Theatro Municipal","names":{"zh":"里约热内卢市立剧院","es":"Teatro Municipal de Río de Janeiro","fr":"Théâtre municipal de Rio de Janeiro","ja":"リオデジャネイロ市立劇場","de":"Theatro Municipal do Rio de Janeiro","pt":"Theatro Municipal do Rio de Janeiro","it":"Theatro Municipal","ru":"Городской театр Рио-де-Жанейро"}},
-    {"id":"r22756127","name":"Copacabana Palace","wikidata":"Q2637352","names":{"zh":"科帕卡瓦纳宫","es":"Copacabana Palace","fr":"Copacabana Palace","ja":"コパカバーナ・パラス","de":"Copacabana Palace","pt":"Copacabana Palace","it":"Copacabana Palace","pl":"Copacabana Palace","ru":"Копакабана Пэлэс","he":"קופקבנה פאלאס","fi":"Copacabana Palace","id":"Copacabana Palace","tr":"Copacabana Palace"}},
-    {"id":"w372720167","name":"Museum of Tomorrow","names":{"zh":"明日博物馆","es":"Museu do Amanhã","fr":"Musée de Demain","de":"Museum von Morgen","pt":"Museu do Amanhã","it":"Museo del Domani","ru":"Музей завтрашнего дня","ar":"متحف الغد"}}
+    {
+      "id": "w273632542",
+      "name": "Sugarloaf Cable Car",
+      "also": [
+        "w94053123"
+      ],
+      "wikidata": "Q1134683",
+      "names": {
+        "zh": "糖面包山缆车",
+        "es": "Bondinho del Pan de Azúcar",
+        "fr": "Téléphérique du Pain de Sucre",
+        "de": "Seilbahn auf den Zuckerhut",
+        "pt": "Bondinho do Pão de Açucar"
+      }
+    },
+    {
+      "id": "w154966398",
+      "name": "Arcos da Lapa",
+      "names": {
+        "zh": "卡里奥卡高架渠",
+        "es": "Acueducto Carioca",
+        "fr": "Aqueduc de Carioca",
+        "ja": "カリオカ水道橋",
+        "pt": "Aqueduto da Carioca",
+        "it": "Archi di Lapa",
+        "ru": "Акведук Кариока"
+      }
+    },
+    {
+      "id": "w107748847",
+      "name": "Theatro Municipal",
+      "names": {
+        "zh": "里约热内卢市立剧院",
+        "es": "Teatro Municipal de Río de Janeiro",
+        "fr": "Théâtre municipal de Rio de Janeiro",
+        "ja": "リオデジャネイロ市立劇場",
+        "de": "Theatro Municipal do Rio de Janeiro",
+        "pt": "Theatro Municipal do Rio de Janeiro",
+        "it": "Theatro Municipal",
+        "ru": "Городской театр Рио-де-Жанейро"
+      }
+    },
+    {
+      "id": "r22756127",
+      "name": "Copacabana Palace",
+      "wikidata": "Q2637352",
+      "names": {
+        "zh": "科帕卡瓦纳宫",
+        "es": "Copacabana Palace",
+        "fr": "Copacabana Palace",
+        "ja": "コパカバーナ・パラス",
+        "de": "Copacabana Palace",
+        "pt": "Copacabana Palace",
+        "it": "Copacabana Palace",
+        "pl": "Copacabana Palace",
+        "ru": "Копакабана Пэлэс",
+        "he": "קופקבנה פאלאס",
+        "fi": "Copacabana Palace",
+        "id": "Copacabana Palace",
+        "tr": "Copacabana Palace"
+      }
+    },
+    {
+      "id": "w372720167",
+      "name": "Museum of Tomorrow",
+      "names": {
+        "zh": "明日博物馆",
+        "es": "Museu do Amanhã",
+        "fr": "Musée de Demain",
+        "de": "Museum von Morgen",
+        "pt": "Museu do Amanhã",
+        "it": "Museo del Domani",
+        "ru": "Музей завтрашнего дня",
+        "ar": "متحف الغد"
+      }
+    }
   ],
   "sources": [
     {
@@ -153,7 +229,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "Instituto Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, edited by OpenCities",
@@ -173,6 +249,17 @@
       "url": "https://www.arcgis.com/home/item.html?id=64ca106e893945ce9657af09cc7c34f5",
       "used": "Aerial photos"
     },
-    {"name":"OpenCities contributors","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/rio-copacabana-promenade.mjs","used":"Shape of the Copacabana Promenade"}
+    {
+      "name": "OpenCities contributors",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/rio-copacabana-promenade.mjs",
+      "used": "Shape of the Copacabana Promenade"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
+    }
   ]
 }

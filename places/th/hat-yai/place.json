@@ -57,14 +57,61 @@
   "relief": 229,
   "built": "2026-12-26",
   "added": "2026-12-26",
-  "view": { "at": [7.005877, 100.471633], "facing": 125, "distance": 390, "rise": 0.2, "lookUp": 52 },
-  "walk": { "at": [7.00665, 100.47175], "facing": 188, "rise": -0.35 },
+  "view": {
+    "at": [
+      7.005877,
+      100.471633
+    ],
+    "facing": 125,
+    "distance": 390,
+    "rise": 0.2,
+    "lookUp": 52
+  },
+  "walk": {
+    "at": [
+      7.00665,
+      100.47175
+    ],
+    "facing": 188,
+    "rise": -0.35
+  },
   "landmarks": [
-    {"id":"w384529910","name":"Lee Gardens Plaza"},
-    {"id":"w1454473202","name":"Phra Maha Chedi Tripob Trimongkol","wikidata":"Q66792888","names":{"th":"พระมหาธาตุเจดีย์ไตรภพไตรมงคล"}},
-    {"id":"w980656121","name":"Songkhla Central Mosque","wikidata":"Q56223477","names":{"th":"มัสยิดกลางสงขลา"}},
-    {"id":"n12976128304","name":"Phra Phutthamongkol Maharat","wikidata":"Q66779062","names":{"th":"พระพุทธมงคลมหาราช"}},
-    {"id":"w1156247873","name":"Guan Yin of Hat Yai","names":{"zh":"合艾市菩萨观音","th":"พระโพธิสัตว์กวนอิมนครหาดใหญ่"}}
+    {
+      "id": "w384529910",
+      "name": "Lee Gardens Plaza"
+    },
+    {
+      "id": "w1454473202",
+      "name": "Phra Maha Chedi Tripob Trimongkol",
+      "wikidata": "Q66792888",
+      "names": {
+        "th": "พระมหาธาตุเจดีย์ไตรภพไตรมงคล"
+      }
+    },
+    {
+      "id": "w980656121",
+      "name": "Songkhla Central Mosque",
+      "wikidata": "Q56223477",
+      "names": {
+        "th": "มัสยิดกลางสงขลา"
+      }
+    },
+    {
+      "id": "n12976128304",
+      "name": "Phra Phutthamongkol Maharat",
+      "wikidata": "Q66779062",
+      "names": {
+        "th": "พระพุทธมงคลมหาราช"
+      }
+    },
+    {
+      "id": "w1156247873",
+      "name": "Guan Yin of Hat Yai",
+      "names": {
+        "zh": "合艾市菩萨观音",
+        "th": "พระโพธิสัตว์กวนอิมนครหาดใหญ่"
+      }
+    }
   ],
   "sources": [
     {
@@ -77,7 +124,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights along the water"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
@@ -126,6 +173,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }

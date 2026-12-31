@@ -131,11 +131,72 @@
     "rise": -0.15
   },
   "landmarks": [
-    {"id":"w634270768","name":"Gedung Sate","wikidata":"Q2147972","names":{"zh":"沙爹大樓","ja":"グドゥンサテ","ar":"غدونغ ساتيه","id":"Gedung sate","vi":"Gedung Sate","th":"เกอดุงซาเต"}},
-    {"id":"w157838266","name":"Grand Mosque of Bandung","wikidata":"Q13094993","names":{"ar":"مسجد باندونغ الكبير","id":"Masjid Raya Bandung"}},
-    {"id":"w166968558","name":"Gedung Merdeka","also":["w166968559"],"wikidata":"Q2622475","names":{"zh":"独立大厦","ja":"ムルデカ会館","ar":"مبنى ميرديكا","id":"Gedung Merdeka","th":"อาคารเมอร์เดกา"}},
-    {"id":"w119414694","name":"Bandung Institute of Technology","also":["w119419739"],"wikidata":"Q1191295","names":{"zh":"2009年西班牙摩托車大獎賽","es":"Gran Premio de España de motociclismo de 2009","fr":"Grand Prix moto d'Espagne 2009","ja":"2009年のスペイングランプリ","pt":"Grande Prêmio da Espanha de 2009","it":"Gran Premio motociclistico di Spagna 2009","pl":"Motocyklowe Grand Prix Hiszpanii 2009","ru":"Мото Гран-при Испании 2009","fi":"Espanjan Grand Prix 2009","ar":"جائزة إسبانيا الكبرى للدراجات النارية 2009"}},
-    {"id":"w125174070","name":"Geological Museum","wikidata":"Q7475825","names":{"es":"Museo Geológico de Bandung","id":"Museum Geologi Bandung"}}
+    {
+      "id": "w634270768",
+      "name": "Gedung Sate",
+      "wikidata": "Q2147972",
+      "names": {
+        "zh": "沙爹大樓",
+        "ja": "グドゥンサテ",
+        "ar": "غدونغ ساتيه",
+        "id": "Gedung sate",
+        "vi": "Gedung Sate",
+        "th": "เกอดุงซาเต"
+      }
+    },
+    {
+      "id": "w157838266",
+      "name": "Grand Mosque of Bandung",
+      "wikidata": "Q13094993",
+      "names": {
+        "ar": "مسجد باندونغ الكبير",
+        "id": "Masjid Raya Bandung"
+      }
+    },
+    {
+      "id": "w166968558",
+      "name": "Gedung Merdeka",
+      "also": [
+        "w166968559"
+      ],
+      "wikidata": "Q2622475",
+      "names": {
+        "zh": "独立大厦",
+        "ja": "ムルデカ会館",
+        "ar": "مبنى ميرديكا",
+        "id": "Gedung Merdeka",
+        "th": "อาคารเมอร์เดกา"
+      }
+    },
+    {
+      "id": "w119414694",
+      "name": "Bandung Institute of Technology",
+      "also": [
+        "w119419739"
+      ],
+      "wikidata": "Q1191295",
+      "names": {
+        "zh": "2009年西班牙摩托車大獎賽",
+        "es": "Gran Premio de España de motociclismo de 2009",
+        "fr": "Grand Prix moto d'Espagne 2009",
+        "ja": "2009年のスペイングランプリ",
+        "pt": "Grande Prêmio da Espanha de 2009",
+        "it": "Gran Premio motociclistico di Spagna 2009",
+        "pl": "Motocyklowe Grand Prix Hiszpanii 2009",
+        "ru": "Мото Гран-при Испании 2009",
+        "fi": "Espanjan Grand Prix 2009",
+        "ar": "جائزة إسبانيا الكبرى للدراجات النارية 2009"
+      }
+    },
+    {
+      "id": "w125174070",
+      "name": "Geological Museum",
+      "wikidata": "Q7475825",
+      "names": {
+        "es": "Museo Geológico de Bandung",
+        "id": "Museum Geologi Bandung"
+      }
+    }
   ],
   "private": [
     "w463567993",
@@ -153,13 +214,19 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "Google Research, Open Buildings 2.5D Temporal (2023)",
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }
