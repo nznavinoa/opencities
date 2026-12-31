@@ -84,6 +84,8 @@ export async function wildFrom(elements, { center, reach, tallGrass = [], wildGr
   const known = named.filter((e) => e.tags.natural === "grassland" && !isMown(e.tags) && !listed.has(idOf(e))).map((e) => [idOf(e), "wild", outlineOf(e, p, reach * 2), wildGrass.high]).filter(([, , line]) => line).sort(([a], [b]) => (a < b ? -1 : 1));
   const rings = (some) => some.flatMap((e) => { const line = outlineOf(e, p); return line ? [unpack(line).map(([lat, lon]) => to({ lat, lon }))] : []; });
   const mown = within(rings(named.filter((e) => isMown(e.tags) || listed.has(idOf(e)) || (e.tags.leisure === "park" && !wildGrass.parks?.includes(idOf(e)))))), home = within(homes);
+  // Satellites take the low bushes of a hill such as Twin Peaks for trees. Where the map says that an unmown park is scrub, grass grows between them.
+  const scrub = within(rings(named.filter((e) => e.tags.natural === "scrub" && wildGrass.parks?.includes(idOf(e)))));
   const around = (test, [x, y], far) => test([x, y]) || [0, 1, 2, 3, 4, 5, 6, 7].some((i) => test([x + 2 * far * Math.cos((i * Math.PI) / 4), y + 2 * far * Math.sin((i * Math.PI) / 4)]));
   const keep = (at) => {
     const q = to(at), [x, y] = q, d = 40;
@@ -92,7 +94,7 @@ export async function wildFrom(elements, { center, reach, tallGrass = [], wildGr
     return slope >= HILLY && !around(mown, q, HEM) && !around(home, q, YARD);
   };
   const dLat = reach / 111320, dLon = dLat / Math.cos((center[0] * Math.PI) / 180);
-  const seen = await grassFrom([center[0] - dLat, center[1] - dLon, center[0] + dLat, center[1] + dLon], keep, cover);
+  const seen = await grassFrom([center[0] - dLat, center[1] - dLon, center[0] + dLat, center[1] + dLon], keep, cover, (at) => scrub(to(at)));
   return [...known, ...seen.map((r) => { const ring = r.map((q) => to(q)), kept = clip(ring.map((q) => q.map(Math.round)), reach * 2); return kept && pack(kept.map((q) => { const s = p.from(q); return [s.lat, s.lon]; })); }).filter(Boolean).map((line, i) => [`s${i + 1}`, "wild", line, wildGrass.high])];
 }
 
