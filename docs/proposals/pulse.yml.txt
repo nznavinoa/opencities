@@ -1,0 +1,69 @@
+name: Daily pulse
+# PROPOSAL ONLY, never run. To use it: move it to .github/workflows/pulse.yml, and set Settings > Pages > Source to "GitHub Actions".
+# Needs site/scripts/pulse.mjs and coverage.mjs on main. Runs only main's code.
+# WhatsApp needs no secret: a person opens the page, or a phone shortcut reads snippet.txt, and taps send.
+# Optional, instead or as well: the secret PULSE_WEBHOOK (a Slack or Discord incoming webhook) posts by itself.
+on:
+  schedule:
+    - cron: "17 0 * * *" # UTC. GitHub often starts a schedule late
+  workflow_dispatch:
+permissions:
+  contents: write # Only to push the pulse branch, which keeps the history
+  pull-requests: read
+  pages: write
+  id-token: write
+concurrency: pulse
+jobs:
+  pulse:
+    if: github.repository == 'william-wei-zhu/opencities' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get yesterday's history
+        run: |
+          mkdir -p pulse
+          if git fetch -q --depth=1 origin pulse; then git show FETCH_HEAD:history.jsonl > pulse/history.jsonl; fi
+      - name: Count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node site/scripts/coverage.mjs --json "$RUNNER_TEMP/coverage.json" > /dev/null
+          node site/scripts/pulse.mjs --coverage "$RUNNER_TEMP/coverage.json" --out pulse --url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pulse
+      - uses: actions/deploy-pages@v4
+        id: pages
+      - name: Keep the history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd pulse
+          git init -q -b pulse
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth=1 origin pulse; then git reset -q --soft FETCH_HEAD; fi
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Pulse of $(date -u +%F)" || exit 0
+          git push -q origin pulse
+      - name: Show the message to send
+        run: |
+          { echo '```'; cat pulse/snippet.txt; echo '```'; echo "[Send to WhatsApp](https://wa.me/?text=$(jq -sRr @uri pulse/snippet.txt))"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Post to Slack or Discord
+        env:
+          WEBHOOK: ${{ secrets.PULSE_WEBHOOK }}
+        run: |
+          [ -n "$WEBHOOK" ] || exit 0
+          case "$WEBHOOK" in
+            https://discord.com/*) field=content ;;
+            *) field=text ;;
+          esac
+          jq -Rs --arg f "$field" '{($f): .}' pulse/snippet.txt | curl -fsS -H 'Content-Type: application/json' --data @- "$WEBHOOK"

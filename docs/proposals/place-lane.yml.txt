@@ -1,0 +1,72 @@
+# Proposal only. Pin actions to reviewed commit IDs before enabling.
+# Takes pictures of a changed place and flies its tour, without a graphics card. It only informs, and never merges or comments.
+# It runs code from pull requests, so it gets no secrets, no shared cache and no self-hosted runner. Never change it to pull_request_target.
+# A pull request that changes code can fake its own pictures. So the trusted job on main uses them only when its own reading of the
+# file list says that nothing but the place's files changed: then this workflow and every script in it are the ones on main.
+name: Place pictures
+on:
+  pull_request:
+    paths: ["places/**"]
+permissions: {}
+concurrency:
+  group: place-pictures-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      # Only the names of the files at first. All places together take minutes to fetch and prepare.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # Main and the pull request
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/places/*
+      - id: place
+        run: |
+          places=$(git -c core.quotePath=true diff --name-only HEAD^1 HEAD -- places | cut -d/ -f2,3 | sort -u)
+          if [[ "$places" =~ ^[a-z]{2}/[a-z0-9-]+$ ]]; then echo "id=$places" >> "$GITHUB_OUTPUT"; else echo "Not one place, so a person looks"; fi
+      - if: steps.place.outputs.id
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Links and shared bridges name places that aren't here. A later version should fetch the neighbors too, to see the seams.
+      - if: steps.place.outputs.id
+        env:
+          PLACE: ${{ steps.place.outputs.id }}
+        run: |
+          git sparse-checkout add "/places/$PLACE/*"
+          echo '{}' > examples/links.json
+          echo '[]' > examples/shared-decks.json
+          npm ci
+          npm run prepare-data -w site
+          node_modules/.bin/playwright-core install --with-deps chromium
+      # Still to write: a small script around pictures(), tour() and sheet() in pull-request.mjs, which starts `next dev`, takes the
+      # graphics backend from ANGLE and multiplies the waits by SLOWER. The spike's dry run did this in a scratch copy.
+      # Two changes come first. pictures() waits a fixed 4.5 seconds, and without a graphics card that gave the wrong view for three of
+      # five landmarks while saying all was well. It must wait until the picture stops changing, fail after 90 seconds, and open the
+      # browser with reducedMotion. One browser and one place at a time, always: never pictures and the tour side by side.
+      # Without a graphics card: 81 to 85 seconds for the pictures and 366 for the tour on a fast M4, 244 and 1,193 on its slow cores.
+      # Not yet timed on GitHub.
+      - if: steps.place.outputs.id
+        env:
+          ANGLE: swiftshader
+          SLOWER: "4"
+          PLACE: ${{ steps.place.outputs.id }}
+        run: node site/scripts/place-pictures.mjs "$PLACE" out
+      # The trusted job checks the size and type of each file, reads run.json as plain data, and never runs or unpacks anything else.
+      - if: always() && steps.place.outputs.id
+        uses: actions/upload-artifact@v4
+        with:
+          name: place-pictures
+          path: |
+            out/*.jpg
+            out/run.json
+          retention-days: 14
+          if-no-files-found: error
