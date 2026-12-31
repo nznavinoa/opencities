@@ -131,6 +131,12 @@
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
       "used": "Ground heights"
+    },
+    {
+      "name": "Astana 3D by Talentless Studio",
+      "license": "MIT",
+      "url": "https://github.com/Talentless-Studio/astana-3d",
+      "used": "Shape of Ak Orda Presidential Palace"
     }
   ],
   "view": {
