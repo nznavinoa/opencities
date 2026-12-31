@@ -286,6 +286,19 @@ export function meadowOf(scene: THREE.Scene, roads: Roads, world: World, { defin
       steps = null;
       pages[shown].mesh.visible = false; shown = 1 - shown; pages[shown].show();
     },
+    /** How high the grass stands over a spot, in meters. */
+    tall(x: number, z: number) { const m = meadows.find((m) => within(m, x, z)); return m ? m.high * Math.min(1, 0.45 + 0.55 * fromEdge(m, x, z)) : 0; },
+    /** The top of the nearest tuft that is drawn, no more than `far` meters away, for a small bird to sit on. */
+    stem(x: number, z: number, far: number) {
+      const out = pages?.[shown].mesh.visible ? pages[shown].out : null;
+      let best = -1, least = far * far;
+      // Only tufts that stay when someone walks away.
+      if (out) for (let i = 0; i < out.count * 4; i += 4) { const d = (out.root[i] - x) ** 2 + (out.root[i + 2] - z) ** 2; if (d < least && out.root[i + 3] > 0.3 && out.look[i + 2] < 40) { least = d; best = i; } }
+      if (!out || best < 0) return null;
+      // The wind bends it over.
+      const [px, y, pz, high] = out.root.subarray(best, best + 4), up = high * 0.9 * (1 - 0.55 * uniforms.uSnow.value);
+      return { x: px + up * 0.13, y: y + up, z: pz + up * 0.05 };
+    },
     dispose() { steps = null; for (const { mesh } of pages ?? []) { mesh.removeFromParent(); mesh.geometry.dispose(); } material.dispose(); },
   };
 }
