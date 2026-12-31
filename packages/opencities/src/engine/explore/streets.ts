@@ -587,7 +587,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       if (now - lastLights >= 250) { lastLights = now; fixed = [...sources, ...shops()]; }
       return fixed;
     },
-    dispose() { cells.clear(); mirror.dispose(); for (const m of beds ? [...layers, beds] : layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
+    dispose() { next = undefined; cells = []; mirror.dispose(); for (const m of beds ? [...layers, beds] : layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
     /** Chooses the lights to mirror around a spot. Cars move, so this runs every frame. */
     lights(signs: readonly NightSource[], cars: readonly VehicleSpot[], x: number, z: number) { mirror.lights(nearbyLights(signs, cars, x, z)); },
   };

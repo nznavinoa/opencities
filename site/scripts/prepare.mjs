@@ -58,7 +58,7 @@ mkdirSync(to, { recursive: true });
 cpSync(join(root, "packages/opencities/src/engine/surfaces.webp"), join(to, "surfaces.webp"));
 // What makes one place, in one piece with the viewer's own code that it uses, so the site and the viewer always agree. Its text is also part of what a saved place is known by.
 const { outputFiles: [maker] } = await build({ entryPoints: [join(site, "scripts/place.mjs")], bundle: true, minify: true, format: "esm", platform: "node", write: false });
-const { makePlace } = await import(`data:text/javascript;base64,${Buffer.from(maker.contents).toString("base64")}`);
+const { makePlace, merryOf } = await import(`data:text/javascript;base64,${Buffer.from(maker.contents).toString("base64")}`);
 const list = [], credits = {}, works = {}, slim = slimOf(root), came = slim ? slim.joined : joined(root), known = [];
 // GitHub usernames ignore capitals, so the same person always lands on one line.
 const credit = (user, place, kind) => { const u = (credits[user.toLowerCase()] ??= { user, places: {} }), p = (u.places[place] ??= {}); p[kind] = (p[kind] ?? 0) + 1; return p; };
@@ -138,7 +138,8 @@ for (const [id, folder] of here) {
   for (const m of read("models")) { const p = credit(m.by, city, "buildings"), sections = m.faces.reduce((n, f) => n + f.length, 0); if (sections > (p.best?.sections ?? 0)) p.best = { id: m.building, name: m.name, sections }; }
   if (isLink(id)) continue;
   known.push({ id: place.id, name: place.name, center: place.center, wikidata: place.wikidata, walk: place.walk });
-  list.push({ id: place.id, name: place.name, population: place.population, region: place.region, country: place.country, names: place.names, within: place.within ?? undefined, kind: place.kind, picture: existsSync(join(folder, "preview-small.webp")), center: place.center, added: place.added, joined: came[place.id], blossoms: place.blossoms, buildings: place.counts?.drawn ?? null, edits: new Set(read("buildings").map((b) => b.id)).size + read("businesses").length, ...(existsSync(join(folder, "interiors")) && { insides: read("interiors").map((x) => x.id) }) });
+  const merry = merryOf(folder);
+  list.push({ id: place.id, name: place.name, population: place.population, region: place.region, country: place.country, names: place.names, within: place.within ?? undefined, kind: place.kind, picture: existsSync(join(folder, "preview-small.webp")), center: place.center, added: place.added, joined: came[place.id], blossoms: place.blossoms, merry: merry && { from: merry.from, to: merry.to }, buildings: place.counts?.drawn ?? null, edits: new Set(read("buildings").map((b) => b.id)).size + read("businesses").length, ...(existsSync(join(folder, "interiors")) && { insides: read("interiors").map((x) => x.id) }) });
 }
 // A part of a city finds it by its Wikidata item, so a city that comes later adopts the parts that are here already.
 const cityOf = new Map(known.filter((p) => p.wikidata).map((p) => [p.wikidata, p.id])), listed = new Map(list.map((p) => [p.id, p]));
