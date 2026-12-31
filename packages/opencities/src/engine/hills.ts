@@ -80,7 +80,7 @@ export function footing(ground: Ground, ring: THREE.Vector2[]) {
 }
 
 /** Flat layers in the order they are painted. One that is `over` keeps to the land. */
-export type Paint = { geometry: THREE.BufferGeometry; color: string; over?: boolean }[];
+export type Paint = { geometry: THREE.BufferGeometry; color: string; over?: boolean; /** Wild grass, whose color stays when the photo arrives. */ wild?: boolean }[];
 /** Whether any of it is a beach. Only such a map asks the ground to look for sand, so every other one is drawn as before. */
 export const hasSand = (paint: Paint) => paint.some((p) => p.color === LIGHT.sand);
 /** Paints flat layers into one picture of a box: west, north, east and south in the scene. Where nothing is painted, it stays clear. */
@@ -128,12 +128,15 @@ export function paintFlat(renderer: THREE.WebGLRenderer, paint: Paint, [west, no
 /** What the ground's shader has to know about the rock. Phones leave out the treetops, which cost the most. */
 const stoneDefines = (stone?: Stone, small = false) => (stone ? { STONE: STONES[stone].kind, SHOWS: `vec2(${STONES[stone].shows.map((v) => v.toFixed(3)).join(", ")})`, ...(!small && { CANOPY: 1 }) } : {});
 
+/** How many pixels show where wild grass grows: 8 to 16 meters each, so its edge is about as wide. */
+export const softSize = (half: number) => Math.min(2048, 2 ** Math.ceil(Math.log2((2 * half) / 16)));
+
 /** The hills, wearing the map's own colors until the photos arrive. `paint` holds the flat layers in the order they are painted. */
 export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }, small = false, stone?: Stone, bare = false) {
   const { half, across } = hills, grid = terrainGrid(hills, heightsOf(hills), hills.fine && finerFor(hills));
-  const map = { value: null as THREE.Texture | null }, middle = { value: null as THREE.Texture | null };
+  const straw = paint.find((p) => p.wild), grown = { value: null as THREE.Texture | null }, map = { value: null as THREE.Texture | null }, middle = { value: null as THREE.Texture | null };
   const cliff = stone ? sheerPicture(heightsOf(hills), across, half) : null;
-  const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(cliffs && { CLIFFS: 1, ...grains().defines }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1, ...(!stone && { SNOWY: 1 }) }), ...stoneDefines(stone, small), ...(bare && { BARE: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }), ...(close && { CLOSE: close.half.toFixed(1) }), ...(small && { FEW_WAVES: 1 }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, ...(cliffs && grains().uniforms), uPaint: map, uPaintClose: middle, ...(cliff && { uSheer: { value: cliff } }), uWalkColor: { value: new THREE.Color(close?.walk) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(bare && { uBeyond: { value: null }, uSeen: { value: 0 }, uBeyondHalf: { value: 1 } }), ...((rock || stone) && { uRock: { value: new THREE.Color(rock ?? STONES[stone!].color) } }) }, side: THREE.DoubleSide });
+  const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(cliffs && { CLIFFS: 1, ...grains().defines }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1, ...(!stone && { SNOWY: 1 }) }), ...stoneDefines(stone, small), ...(bare && { BARE: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(straw && { STRAW: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }), ...(close && { CLOSE: close.half.toFixed(1) }), ...(small && { FEW_WAVES: 1 }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, ...(cliffs && grains().uniforms), uPaint: map, uPaintClose: middle, ...(cliff && { uSheer: { value: cliff } }), uWalkColor: { value: new THREE.Color(close?.walk) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(straw && { uWildColor: { value: new THREE.Color(straw.color) }, uStraw: grown }), ...(bare && { uBeyond: { value: null }, uSeen: { value: 0 }, uBeyondHalf: { value: 1 } }), ...((rock || stone) && { uRock: { value: new THREE.Color(rock ?? STONES[stone!].color) } }) }, side: THREE.DoubleSide });
   if (hills.tunnels) portals(material, hills.tunnels);
   const below = hills.pits?.length ? pitsOf(hills, hills.pits, material) : null;
   const patches = stream && across > PATCH_CELLS + 1 ? terrainPatches(hills, grid, groundOf(hills), material) : null;
@@ -143,7 +146,7 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
     mesh.frustumCulled = false;
   }
   if (below) mesh.add(below);
-  let target: THREE.WebGLRenderTarget | null = null, sharper: THREE.WebGLRenderTarget | null = null;
+  let target: THREE.WebGLRenderTarget | null = null, sharper: THREE.WebGLRenderTarget | null = null, meadows: THREE.WebGLRenderTarget | null = null;
   let closed = false;
   return {
     mesh,
@@ -158,6 +161,11 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
     draw(renderer: THREE.WebGLRenderer, small: boolean) {
       if (closed) return;
       const size = Math.min(small ? 2048 : 4096, renderer.capabilities.maxTextureSize);
+      if (straw) {
+        meadows?.dispose();
+        meadows = paintFlat(renderer, [{ geometry: straw.geometry.clone(), color: "#ffffff" }], [-half, -half, half, half], softSize(half));
+        grown.value = meadows.texture;
+      }
       target?.dispose();
       target = paintFlat(renderer, paint, [-half, -half, half, half], size);
       map.value = target.texture;
@@ -175,8 +183,9 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
       below?.material.dispose();
       target?.dispose();
       sharper?.dispose();
-      target = sharper = null;
-      map.value = middle.value = null;
+      meadows?.dispose();
+      target = sharper = meadows = null;
+      map.value = middle.value = grown.value = null;
     },
   };
 }
