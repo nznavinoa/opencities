@@ -471,7 +471,9 @@ export function checkWild({ hills, beyond, falls, reach }) {
 }
 
 /** The most a visitor downloads to open a place. */
-const DOWNLOAD = 10 * MB;
+export const DOWNLOAD = 10 * MB;
+/** Files that load once someone needs them, so they are no part of what opening a place downloads. */
+export const comesLater = (f) => f === "street.json" || f === "furniture.json" || f === "signs.json" || f === "road-facts.json" || f === "about.json" || f === "sights.json" || f === "border.json" || f === "christmas.json" || f === "rails.json" || f === "postboxes.json" || f === "gardens.json" || f === "lifts.json" || f === "stairs.json" || f === "fences.json" || f === "piers.json" || f === "lights.json" || f.startsWith("lights-");
 /** How much of a file a visitor downloads. Data travels compressed, a phone gets the small photos instead of the full ones, and preview pictures aren't part of the map. */
 export const downloadOf = (name, bytes) => (/-small\.webp$|^preview\./.test(name) ? 0 : /\.webp$/.test(name) ? bytes.length : gzipSync(bytes).length);
 
@@ -980,7 +982,7 @@ export function checkPlace(folder) {
     if (f === "sites.json") continue; // Count the generated models below, not the source outlines.
     if (!FILES.test(f)) say(f, "isn't a file we use. Places hold data only, never code");
     // These load later: the shops when someone walks the streets, what the map says about a street when something asks for it, and the rest in small pieces, one building at a time.
-    else if (f === "street.json" || f === "furniture.json" || f === "signs.json" || f === "road-facts.json" || f === "about.json" || f === "years.json" || f === "sights.json" || f === "border.json" || f === "christmas.json" || f === "rails.json" || f === "lifts.json" || f === "postboxes.json" || f === "gardens.json" || f === "pools.json" || f === "windowless.json" || f === "stairs.json" || f === "footpaths.json" || f === "fences.json" || f === "solar.json" || f === "piers.json" || f === "ports.json" || f === "lights.json" || f.startsWith("lights-")) { const { size: big } = statSync(join(folder, f)); if (big > 6 * MB) say("size", `${f} is ${(big / MB).toFixed(1)} MB, over its 6 MB limit`); }
+    else if (["years.json", "pools.json", "windowless.json", "footpaths.json", "solar.json", "ports.json"].includes(f) || comesLater(f)) { const { size: big } = statSync(join(folder, f)); if (big > 6 * MB) say("size", `${f} is ${(big / MB).toFixed(1)} MB, over its 6 MB limit`); }
     else size += downloadOf(f, readFileSync(join(folder, f)));
   }
   try { place = read("place.json"); scene = read("scene.json"); if (existsSync(join(folder, "facts.json"))) read("facts.json"); } catch (e) { return { bad: [`${folder}: ${e.message}`], edits: 0 }; }
