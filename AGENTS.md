@@ -533,6 +533,7 @@ npm run new -- "Kyoto, Japan" --reach 3000
 ```
 
 - **What qualifies:** towns of 5,000 people or more, college towns, and national or major protected parks, anywhere in the world. For anything else, open an issue first. If a maintainer agrees, add `--approved "issue link"`.
+- **Build the town, not its district.** In some countries, such as Nepal, both have the same name. If the command says that it found a whole district, search for the town or municipality itself, such as `"Siraha Municipality"`. Otherwise the site shows the district's people and names.
 - `--at` centers the map on a landmark or on `"lat, lon"`. Parks usually need it. South of the equator, join it with an equals sign, as in `--at="-33.861,151.2153"`.
 - **National parks** also get their mountains beyond the edge, waterfalls and the names of peaks. Tapping a name opens its page, like a building's, and `?building=n6256710614` links to it. `places/us/yosemite` is the example, and `BUILDING.md` has what it taught us.
 - **Name a camp or an icefall in a park** with `"named": [{ "id": "n5225912921", "kind": "camp", "name": "Everest Base Camp" }]` in `place.json`, the most important first. `kind` is `camp` or `icefall`, and `id` is its OpenStreetMap node. Then run `npm run sights`, which reads where it is and how high. `places/np/sagarmatha-everest` has six.
