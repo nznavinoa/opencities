@@ -5,7 +5,7 @@ import { OPEN, shapeIn, PALM, SPREADING, tallOf } from "../tree-shapes.mjs";
 import type { Roads } from "./roads.ts";
 
 /** An upright post: a trunk, a lamp, a traffic light, a postbox or a street sign. */
-export type Post = { x: number; z: number; r: number; tall: number; to?: { x: number; z: number } };
+export type Post = { x: number; z: number; r: number; tall: number; to?: { x: number; z: number }; /** A tree's whole height, the shape of its crown, and which way it is turned. */ high?: number; shape?: number; turn?: number };
 /** A hydrant, bin, bench or planter. Before it turns, its front faces -z. */
 export type Furnishing = { kind: "hydrant" | "bin" | "bench" | "planter"; x: number; y: number; z: number; turn: number; posts: Post[] };
 /** A car in traffic. `sin` and `cos` point where it goes. */
@@ -45,7 +45,7 @@ export function thingsOf(ground: Ground, roads: Roads) {
         // Match the tree vertex shader's fract after multiplying the stored float.
         const grain = streamed ? Math.fround(treeVariation(east, north) * Math.fround(17.3)) : ((i * 0.137) % 1) * 17.3;
         const radius = height * (shape === PALM ? 0.019 : 0.028) * (0.85 + 0.4 * (grain % 1));
-        put(trees, { x: east / 2, z: -north / 2, r: radius, tall: height * (shape === PALM ? 0.87 : shape === SPREADING || shape === OPEN ? 0.56 : 0.45) });
+        put(trees, { x: east / 2, z: -north / 2, r: radius, tall: height * (shape === PALM ? 0.87 : shape === SPREADING || shape === OPEN ? 0.56 : 0.45), high: height, shape, turn: (grain / 17.3) * 43 });
       }
     },
     /** The lamps, traffic lights and street plate posts that stand now, or with `names` the street signs. Those change more often, and neither replaces the other. */
