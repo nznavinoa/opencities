@@ -69,7 +69,7 @@ export const checkBlossoms = (b) => [
   ...["from", "to"].filter((k) => !/^\d\d-\d\d$/.test(b?.[k] ?? "") || Number.isNaN(Date.parse(`2024-${b[k]}`)) || new Date(`2024-${b[k]}`).getUTCDate() !== Number(b[k].slice(3))).map((k) => `"blossoms" needs "${k}", a day such as "03-22"`),
   ...[link(b?.source, "the source of \"blossoms\""), day(b?.checked) && `"blossoms" ${day(b?.checked)}`].filter(Boolean),
 ];
-const ROCKS = ["granite", "domes", "tuff", "beds", "karst"];
+const ROCKS = ["granite", "domes", "tuff", "beds", "karst", "caldera"];
 /** What is wrong with the kind of rock that a place's mountains are made of. */
 export const checkRock = (r) => [
   ...(ROCKS.includes(r?.kind) ? [] : [`"rock" needs a "kind": ${ROCKS.join(", ")}`]),
