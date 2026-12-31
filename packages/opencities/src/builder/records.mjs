@@ -38,6 +38,9 @@ export const raisesPeaks = (center) => Boolean(cityAt(center)?.peaks);
 /** Whether this city's waterfalls are drawn, as a park's are. */
 export const drawsFalls = (center) => Boolean(cityAt(center)?.falls);
 
+/** Grounds whose walls have a small tiled roof, as lists of [latitude, longitude] corners. */
+export const tiledWallsIn = (center) => cityAt(center)?.tiledWalls ?? [];
+
 /** How far apart this city's ground heights are, in meters, where a cliff needs them closer than usual. */
 export const groundStep = (center) => cityAt(center)?.step ?? null;
 
