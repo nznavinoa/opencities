@@ -3,7 +3,7 @@ import { curvesOf } from "./bends.ts";
 import { pairs } from "../facades.ts";
 import type { Place } from "../data.ts";
 import type { Ground } from "../hills.ts";
-import { UNPAVED } from "../paved.ts";
+import { UNOPENED, UNPAVED } from "../paved.ts";
 import { inPit, type Pit } from "../pit.ts";
 import { drape } from "./drape.ts";
 import type { Solid } from "../pick.ts";
@@ -84,7 +84,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
   const tone = (hex?: string) => { const n = parseInt(hex?.slice(1) ?? "0", 16); return new THREE.Vector4((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, hex ? 1 : 0); };
   const own = style?.curb || style?.median ? { uCurb: { value: tone(style.curb) }, uMedian: { value: tone(style.median) } } : null;
   const mesh = (order: number, walk: number) => {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: { ...skin.defines, ...darkens(skin.uniforms), ...(small && { SMALL: 1 }), ...(concrete && { CONCRETE: 1 }), ...(own && walk === 1 && { LOCAL_STREET: 1 }) }, vertexShader: streetVertex, fragmentShader: streetFragmentOf(walk === 1 ? sidewalkGlsl(paving) : ""), uniforms: { ...skin.uniforms, ...mirror.uniforms, ...painted, ...stones, ...(own && walk === 1 && own), uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8, ...(walk !== 1 && UNPAVED) }));
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: { ...skin.defines, ...darkens(skin.uniforms), ...(small && { SMALL: 1 }), ...(concrete && { CONCRETE: 1 }), ...(own && walk === 1 && { LOCAL_STREET: 1 }) }, vertexShader: streetVertex, fragmentShader: streetFragmentOf(walk === 1 ? sidewalkGlsl(paving) : ""), uniforms: { ...skin.uniforms, ...mirror.uniforms, ...painted, ...stones, ...(own && walk === 1 && own), uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8, ...(walk === 1 ? UNOPENED : UNPAVED) }));
     m.renderOrder = order; m.frustumCulled = false;
     scene.add(m);
     return m;
