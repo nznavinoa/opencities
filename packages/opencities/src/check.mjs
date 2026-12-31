@@ -698,18 +698,22 @@ export function checkSolar({ source, license, read, panels, old, ...more }, { ce
   }
   return bad;
 }
-/** `stairs.json` is made by a command: [map id, kind, line, width]. The line is in steps of millionths of a degree, and the width is only there when the map has one. */
-export function checkStairs({ source, license, read, flights, ...more }, { center, reach }) {
+/** `stairs.json` is made by a command: [map id, kind, line, width]. The line is in steps of millionths of a degree. The width is only there when the map has one, or one for each corner. `terraces` are the level places between wide stairs: [map id, outline]. */
+export function checkStairs({ source, license, read, flights, terraces = [], ...more }, { center, reach }) {
   // Nobody reads these long files line by line, so no words of someone's own can stand in one.
-  if (source !== STAIRS_FROM.source || license !== STAIRS_FROM.license || Object.keys(more).length || !DAY.test(read ?? "") || !Array.isArray(flights)) return ["must be made with npm run stairs"];
-  const bad = [], ids = new Set(), { exact } = project(center);
+  if (source !== STAIRS_FROM.source || license !== STAIRS_FROM.license || Object.keys(more).length || !DAY.test(read ?? "") || !Array.isArray(flights) || !Array.isArray(terraces)) return ["must be made with npm run stairs"];
+  const bad = [], ids = new Set(), { exact } = project(center), fits = (w, most = WIDE.most) => w >= WIDE.least && w <= most, outside = (line) => unpack(line).some(([lat, lon]) => !(Math.max(...exact({ lat, lon }).map(Math.abs)) / 2 <= reach + 5));
   for (const [id, kind, line, wide, ...rest] of flights) {
     const say = (m) => bad.push(`${id}: ${m}`);
     if (!/^w\d{1,15}(-\d{1,4})?$/.test(id ?? "") || ids.has(id)) say("needs its own map id");
     ids.add(id);
-    if (!STAIRS.includes(kind) || rest.length || (wide !== undefined && !(wide >= WIDE.least && wide <= WIDE.most))) { say("has a kind or a width we don't use"); continue; }
+    if (!STAIRS.includes(kind) || rest.length || (wide !== undefined && !(Array.isArray(wide) ? wide.length === line?.length / 2 && wide.every((w) => fits(w, WIDE.grand)) : fits(wide)))) { say("has a kind or a width we don't use"); continue; }
     if (!Array.isArray(line) || line.length % 2 || line.length < 4 || !line.every(Number.isInteger)) { say("needs a line of 2 or more corners"); continue; }
-    if (unpack(line).some(([lat, lon]) => !(Math.max(...exact({ lat, lon }).map(Math.abs)) / 2 <= reach + 5))) say("is outside this map");
+    if (outside(line)) say("is outside this map");
+  }
+  for (const [id, ring, ...rest] of terraces) {
+    if (!/^[wr]\d{1,15}$/.test(id ?? "") || rest.length || !Array.isArray(ring) || ring.length % 2 || ring.length < 6 || !ring.every(Number.isInteger)) bad.push(`${id}: a terrace needs its map id and an outline`);
+    else if (outside(ring)) bad.push(`${id}: is outside this map`);
   }
   return bad;
 }

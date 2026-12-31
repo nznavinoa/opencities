@@ -112,7 +112,7 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
       return roam || skis ? paved : atop.floor(x, y, z, paved);
     },
     /** On top of a train or a car, people pass through whatever it passes through. */
-    push(p: { x: number; y: number; z: number }, radius: number, tall: number) { if (atop.riding) return false; const a = things.push(p, radius, tall), b = walls.push(p, radius, tall); return a || b; } };
+    push(p: { x: number; y: number; z: number }, radius: number, tall: number) { if (atop.riding) return false; const a = things.push(p, radius, tall), b = walls.push(p, radius, tall), c = climbs?.push(p, radius) ?? false; return a || b || c; } };
   if (await pauseEntry()) return null;
   // Prepare traffic and sidewalk crossings before adding anything to the scene.
   const met = net.crossings(net.pieces), long = new Map(net.pieces.map((p) => [p.road, p.from + p.long]));
