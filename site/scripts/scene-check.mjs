@@ -4,6 +4,7 @@
 //   node site/scripts/scene-check.mjs 996                 a pull request, against main as it is now
 //   node site/scripts/scene-check.mjs 996 --json out.json  the same, and everything it found as JSON. "-" prints only the JSON
 //   node site/scripts/scene-check.mjs --head <commit> --main <commit> [--place in/kovalam]
+// With --new it looks only at places that main doesn't have yet.
 //
 // It reads files from git as data. It never runs or checks out anything from the pull request, and it changes nothing on GitHub or in your files.
 // A shallow copy gets only the commits it asks for, without what came before them, so run `git fetch --unshallow` there before you merge main.
@@ -450,8 +451,11 @@ async function leftAt(main, head) {
   return base;
 }
 
-/** Checks every place that a pull request changes, and returns what the JSON holds. */
-export async function sceneCheck({ pr = null, head, main, place }) {
+/** The places to look at: all that changed, or with `fresh` only those that main lacks. A pull request that joined many others changed 250 places beside one new city, and looking at all of them took too long. */
+export const placesToCheck = (changed, fresh, onMain) => (fresh ? changed.filter((p) => !onMain(p)) : changed);
+
+/** Checks every place that a pull request changes, or with `fresh` only those that main lacks, and returns what the JSON holds. */
+export async function sceneCheck({ pr = null, head, main, place, fresh = false }) {
   const full = (c) => say("rev-parse", "--verify", "--end-of-options", `${c}^{commit}`);
   if (pr) {
     const { mainRemote } = await import("./pull-request.mjs"), remote = await mainRemote(ROOT);
@@ -466,7 +470,7 @@ export async function sceneCheck({ pr = null, head, main, place }) {
   if (base === head && !place) throw new Error("Main has everything of this pull request already. To check it as it was, add --main with the commit before its merge.");
   const changed = place ? [place] : [...new Set(say("diff", "--name-only", "--no-renames", "-z", base, head).split("\0").flatMap((f) => /^places\/[^/]+\/[^/]+(?=\/(place|scene|rails)\.json$|\/(buildings|bridges|models)\/)/.exec(f)?.[0] ?? []))].sort();
   const places = [];
-  for (const p of changed) {
+  for (const p of placesToCheck(changed, fresh, (p) => quiet(() => say("cat-file", "-e", `${main}:${p}/place.json`)) !== null)) {
     const about = { place: p, new: false, findings: [], problem: null };
     places.push(about);
     try {
@@ -502,9 +506,10 @@ export function reportOf({ pr, head, main, places }, few = 3) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), take = (name) => { const i = args.indexOf(`--${name}`); if (i < 0) return undefined; const [, v] = args.splice(i, 2); if (!v) throw new Error(`--${name} needs a value`); return v; };
   try {
+    const fresh = args.includes("--new"); if (fresh) args.splice(args.indexOf("--new"), 1);
     const [head, main, json, where] = ["head", "main", "json", "place"].map(take), pr = args.shift()?.replace(/^#/, ""), place = where && `places/${where.replace(/^places\/|\/$/g, "")}`;
     if (args.length || (pr && !/^\d+$/.test(pr)) || (!pr && !(head && main)) || (place && !PLACE.test(place))) throw new Error("Use it like this: node site/scripts/scene-check.mjs 996 [--json out.json] [--place in/kovalam] [--main <commit>], or with --head and --main instead of a number");
-    const found = await sceneCheck({ pr: pr ? Number(pr) : null, head, main, place });
+    const found = await sceneCheck({ pr: pr ? Number(pr) : null, head, main, place, fresh });
     if (json !== "-") console.log(reportOf(found));
     if (json) (json === "-" ? process.stdout.write.bind(process.stdout) : (s) => writeFileSync(json, s))(`${JSON.stringify(found, null, 2)}\n`);
     if (found.places.some((p) => p.problem !== null)) process.exitCode = 1;
