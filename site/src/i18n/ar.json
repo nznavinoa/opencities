@@ -140,6 +140,8 @@
   "walk.with_many": "مع {count} شخصًا",
   "walk.with_other": "مع {count} شخص",
   "walk.pick": "اختر شخصيتك",
+  "walk.life": "حياة الشارع",
+  "walk.life.note": "أشخاص افتراضيون على الأرصفة. ليسوا زوارًا، وأنت وحدك من يراهم.",
   "walk.avatar": "الشخصية {n}",
   "walk.person": "الشخص",
   "walk.outfit": "الزي",

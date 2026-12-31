@@ -188,3 +188,16 @@ test("someone walks on the paving that a landmark's model draws over the ground"
   assert.equal(paved(20, 0), -20, "beside it");
   assert.equal(pavedOn(slope), slope);
 });
+
+test("whether someone fits beside a wall never asks for its roof, which takes long to work out", () => {
+  const world = worldOf([{ ...box(0, 20), rough: true }], () => 0, [], () => assert.fail("asked for a roof"));
+  assert.ok(world.fits(11.5, 0, 0, 1.4, 1.8));
+  assert.ok(!world.fits(11.3, 0, 0, 1.4, 1.8));
+  assert.ok(!world.fits(0, 0, 0, 0.35, 1.8));
+  // Under a building that starts higher up, and through a gate.
+  assert.ok(worldOf([box(5, 20)], () => 0, []).fits(0, 0, 0, 0.35, 1.8));
+  const gate = { ax: -11, az: 0, bx: 11, bz: 0, half: 2, top: 4 };
+  const wall = worldOf([{ ...box(0, 20), gates: [gate] }], () => 0, []);
+  assert.ok(wall.fits(0, 0, 1, 0.35, 1.8));
+  assert.ok(!wall.fits(0, 0, 1.8, 0.35, 1.8));
+});

@@ -128,6 +128,8 @@
   "walk.with_one": "{count} व्यक्ति के साथ",
   "walk.with_other": "{count} लोगों के साथ",
   "walk.pick": "अपना अवतार चुनें",
+  "walk.life": "सड़क की चहल-पहल",
+  "walk.life.note": "फुटपाथों पर काल्पनिक लोग। वे आगंतुक नहीं हैं, और केवल आपको दिखते हैं।",
   "walk.avatar": "अवतार {n}",
   "walk.person": "व्यक्ति",
   "walk.outfit": "पोशाक",

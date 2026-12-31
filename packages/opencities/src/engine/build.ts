@@ -1135,6 +1135,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       light.set(h);
       pictures.set(h);
     },
+    raining: () => weather === "rain",
     /** `clouds` is how much of the sky they cover, from 0 to 1. Null is an ordinary fair day. */
     setWeather(w: "rain" | "snow" | null, clouds: number | null = null) {
       weather = w;

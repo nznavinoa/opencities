@@ -128,6 +128,8 @@
   "walk.with_one": "{count} ihmisen kanssa",
   "walk.with_other": "{count} ihmisen kanssa",
   "walk.pick": "Valitse hahmosi",
+  "walk.life": "Katuelämä",
+  "walk.life.note": "Simuloituja ihmisiä jalkakäytävillä. He eivät ole kävijöitä, ja vain sinä näet heidät.",
   "walk.avatar": "Hahmo {n}",
   "walk.person": "Henkilö",
   "walk.outfit": "Asu",
