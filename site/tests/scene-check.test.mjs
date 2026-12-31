@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findingsIn, placesToCheck, reportOf } from "../scripts/scene-check.mjs";
+import { findDistricts, findingsIn, placesToCheck, reportOf } from "../scripts/scene-check.mjs";
 
 // Small maps on flat ground, in meters from the center. The map itself counts in half meters, and in decimeters for models.
 const CENTER = [50, 10], M = 1 / 111320;
@@ -316,4 +316,13 @@ test("a pull request that changes hundreds of places and adds one can be asked a
   const changed = ["places/aa/old", "places/bb/new"], onMain = (p) => p.endsWith("old");
   assert.deepEqual(placesToCheck(changed, true, onMain), ["places/bb/new"]);
   assert.deepEqual(placesToCheck(changed, false, onMain), changed);
+});
+
+test("a new town that is a whole district on the map is an error, and a busy map says nothing", async () => {
+  const entries = new Map([["relation/1", { addresstype: "county", address: { country_code: "np" } }], ["node/2", { addresstype: "town" }], ["relation/3", { addresstype: "county", address: { country_code: "gb" } }], ["relation/4", { addresstype: "province", extratags: { linked_place: "city" } }]]);
+  const cities = () => [...entries.keys(), "way/5", "nothing"].map((osm) => [{ findings: [] }, { kind: "city", name: osm, osm }]), look = async (l, ask) => { await findDistricts(l, ask); return l.flatMap(([about]) => about.findings); };
+  const [one, ...more] = await look(cities(), async () => entries);
+  assert.deepEqual([one.kind, one.severity, one.name, more.length], ["district", "error", "relation/1", 0]);
+  assert.deepEqual(await look(cities(), async () => { throw new Error("busy"); }), []);
+  assert.deepEqual(await look([[{ findings: [] }, { kind: "park", osm: "relation/1" }]], () => assert.fail("a park isn't asked about")), []);
 });
