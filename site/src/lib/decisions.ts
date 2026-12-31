@@ -130,9 +130,9 @@ const linkOf = (c: Comment, number: number) => (c.url.startsWith(`${REPO}/pull/$
 const REVIEW = "<!-- claude-review -->", CLAUDE_CARD = "\n<!-- opencities:claude-card v1\n";
 /**
  * What other jobs measured about a commit: how their comment starts, and what a card calls it. The card shows the first bold words of the newest one that has "head `<commit>`" in it.
- * site/scripts/butter-result.mjs writes the first. A new job, such as one that compares pictures with main, needs only a line here.
+ * Nothing writes one yet. A new job, such as one that times a commit or compares pictures with main, needs only a line here if it isn't in it.
  */
-const MEASURED: [start: string, name: string][] = [["<!-- butter-timing -->", "Timing"]];
+const MEASURED: [start: string, name: string][] = [["<!-- speed-test -->", "Speed test"]];
 /** Who the copied JSON names for Claude's cards. No login can look like this, and there is a person with the login "claude". */
 export const CLAUDE = "Claude (AI)";
 /** GitHub's own account for this repository's jobs. A person with that name isn't a Bot. A job that a fork starts can't write comments or checks. */
@@ -283,6 +283,8 @@ export const optionsOf = (i: Item): string[] => i.card?.options ?? [...PLAIN];
 /** At most `most` characters. What is too long ends at a word. */
 const cutAt = (s: string, most: number) => (s.length <= most ? s : `${s.slice(0, most - 1).replace(/\s+\S*$/u, "")}…`);
 const firstOf = (text: string, most: number) => cutAt(text.split(/(?<=[.!?])\s+(?=\p{Lu})/u)[0].trim(), most);
+/** The same words without the sentences about what Claude couldn't open or run. They help nobody to decide, and "More" still has them. */
+const found = (text: string) => text.split(/(?<=[.!?])\s+(?=\p{Lu})/u).filter((s) => !/^I (?:could|can|did|have)(?:not| not|n['’]t)\b/.test(s)).join(" ");
 /** What the front of a card says when somebody has to answer something first. `asks` is empty when Claude isn't sure but its card has no question, and then `fact` says what it is about. */
 export type Front = { asks: string; /** How many questions there are. */ of: number; fact: string };
 /**
@@ -292,7 +294,7 @@ export type Front = { asks: string; /** How many questions there are. */ of: num
 export function frontOf(i: Pick<Item, "card" | "claude">): Front | null {
   const c = i.card, asks = c?.questions[0] ?? "";
   if (!c || !(asks || (c.claude && i.claude === "unsure"))) return null;
-  const fact = c.fact || firstOf(c.risk, 200);
+  const fact = c.fact || (c.risk && firstOf(found(c.risk) || c.glance || c.summary, 200));
   return asks || fact ? { asks, of: c.questions.length, fact } : null;
 }
 /**
