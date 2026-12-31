@@ -38,9 +38,9 @@
   "counts": {
     "mapped": 61034,
     "drawn": 26000,
-    "recorded": 0,
+    "recorded": 21872,
     "floors": 40,
-    "guessed": 25960,
+    "guessed": 4088,
     "sections": 5,
     "bridges": 3,
     "trees": 44250,
@@ -70,6 +70,12 @@
       "license": "MIT",
       "url": "https://streetahari.lowkeybuilds.dev/",
       "used": "Shape of Itahari Chowk"
+    },
+    {
+      "name": "Google Research, Open Buildings 2.5D Temporal (2023)",
+      "license": "CC BY 4.0, also offered under ODbL-1.0",
+      "url": "https://sites.research.google/gr/open-buildings/temporal/",
+      "used": "Heights that nobody recorded"
     }
   ],
   "view": {
