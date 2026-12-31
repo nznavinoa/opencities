@@ -1,4 +1,4 @@
-// Downloads only the places that a check of a pull request needs, because all of them together are over 4 GB. Main and the merge trains still check every place.
+// Downloads only the places that a check of a pull request needs, because all of them together are over 4 GB. The merge trains build every place, and the full check before a release checks them all too.
 //   node site/scripts/lean.mjs places FROM TO   the places that changed, and the maps that they overlap
 //   node site/scripts/lean.mjs build FROM TO    the places that changed, and SAMPLE
 //   node site/scripts/lean.mjs sizes FROM TO    the places that sizes.mjs measures
