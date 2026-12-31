@@ -89,6 +89,10 @@ test("the ground under tall grass has its color, once, and farmland stays", () =
   assert.ok(hill.rain === 583 && hill.fields.length > 1 && hill.fields.slice(1).every(([shade]) => shade === 4));
   assert.deepEqual(paintTall(hill, [], place.center), { green: [], fields: [farm] });
   assert.notEqual(wildColor(300), wildColor(1300));
+  // Dry grass is paler where no aerial photo lightens it, and green grass stays the same.
+  const colorful = (c) => { const v = c.match(/[\da-f]{2}/g).map((x) => parseInt(x, 16)); return Math.max(...v) - Math.min(...v); };
+  assert.ok(colorful(wildColor(591, false, false)) < 0.8 * colorful(wildColor(591)));
+  assert.equal(wildColor(1300, false, false), wildColor(1300));
   // The tropics have a shade of their own, which is greener than elsewhere with as little rain, and never straw.
   const shore = paintTall({ green: [] }, file.plants.map(([id, , ...r]) => [id, "tropic", ...r]), place.center, 361);
   assert.ok(shore.rain === 361 && shore.fields.every(([shade]) => shade === 5));
@@ -184,9 +188,10 @@ test("a trail that is mixed with wild grass in the painted ground still counts a
   const road = rgb("#67676b"), land = rgb("#a19d96"), lawn = rgb("#647b4c");
   const pavedOn = (ground, plain) => { const across = less(road, ground), part = Math.min(1, Math.max(0, dot(less(plain, ground), across) / dot(across, across))); return soft(0.08, 0.4, part) * (1 - soft(0.04, 0.09, Math.hypot(...less(plain, mix(ground, road, part))) / Math.max(part, 0.08))); };
   for (const rain of [200, 583, 900, 1500]) {
-    const wild = rgb(wildColor(rain));
-    assert.ok(pavedOn(wild, mix(wild, road, 0.4)) > 0.9, `${rain}: a trail`);
-    for (const beside of [land, lawn]) for (const t of [0, 0.25, 0.5, 0.75, 1]) assert.ok(pavedOn(wild, mix(wild, beside, t)) < 0.05, `${rain}: no trail along the edge`);
+    for (const wild of [rgb(wildColor(rain)), rgb(wildColor(rain, false, false))]) {
+      assert.ok(pavedOn(wild, mix(wild, road, 0.4)) > 0.9, `${rain}: a trail`);
+      for (const beside of [land, lawn]) for (const t of [0, 0.25, 0.5, 0.75, 1]) assert.ok(pavedOn(wild, mix(wild, beside, t)) < 0.05, `${rain}: no trail along the edge`);
+    }
   }
 });
 

@@ -6,11 +6,11 @@ export const TALL = ["meadow", "prairie", ...WILDS];
 export const MEADOW = "#87854f";
 /** How golden wild grass is, from 0 to 1, by the rain of an average year in millimeters. In the tropics it grows again after every shower, so between green and yellow is the driest it gets. @param {number} [rain] @param {boolean} [tropic] */
 export const golden = (rain = 600, tropic = false) => { const t = Math.min(1, Math.max(0, (rain - 400) / 800)); return (1 - t * t * (3 - 2 * t)) * (tropic ? 0.4 : 1); };
-/** The color of wild grass on the map, from above and from far away. The stems up close in `explore/meadow.ts` go from the same green to the same gold. @param {number} [rain] @param {boolean} [tropic] */
-export function wildColor(rain, tropic = false) {
-  const g = golden(rain, tropic), green = [0.38, 0.46, 0.2], gold = [0.66, 0.55, 0.32], one = green.map((v, i) => v + (gold[i] - v) * g), gray = one[0] * 0.3 + one[1] * 0.59 + one[2] * 0.11, bleached = tropic ? 0.2 : 0.45 * Math.min(1, Math.max(0, (560 - (rain ?? 600)) / 250));
+/** The color of wild grass on the map, from above and from far away. The stems up close in `explore/meadow.ts` go from the same green to the same gold. An aerial photo lightens dry grass where the ground is bright, so a map without one starts paler, or its hills look orange. @param {number} [rain] @param {boolean} [tropic] @param {boolean} [photo] */
+export function wildColor(rain, tropic = false, photo = true) {
+  const g = golden(rain, tropic), green = [0.38, 0.46, 0.2], gold = [0.66, 0.55, 0.32], one = green.map((v, i) => v + (gold[i] - v) * g), gray = one[0] * 0.3 + one[1] * 0.59 + one[2] * 0.11, bleached = tropic ? 0.2 : Math.max(0.45 * Math.min(1, Math.max(0, (560 - (rain ?? 600)) / 250)), photo ? 0 : 0.5 * g), light = photo || tropic ? 0.9 : 0.9 + 0.12 * g;
   // Where it hardly rains, the sun bleaches it, and dry soil shows between the stems.
-  return `#${one.map((v) => Math.round((v + (gray - v) * bleached) * 0.9 * 255).toString(16).padStart(2, "0")).join("")}`;
+  return `#${one.map((v) => Math.round((v + (gray - v) * bleached) * light * 255).toString(16).padStart(2, "0")).join("")}`;
 }
 /** What stands in `gardens.json`. A `hedge` follows its line, and a `block` fills the outline it is given. */
 export const KINDS = ["hedge", "block", "bed", "shrub", ...TALL];
