@@ -966,5 +966,8 @@
   "dev.flow.far": "GitHubista kysytään vain viimeisten {days} päivän tiedot, joten tällä aikavälillä näkyvät alla olevat päivät.",
   "dev.flow.from": "GitHubissa oli liikaa luettavaa yhdellä kertaa, joten osa tapahtumista tähän päivään asti puuttuu: {when}.",
   "dev.open.now": "Avoimia pull requesteja nyt: {n}",
-  "dev.open.more": "Avoimia pull requesteja nyt vähintään {n}"
+  "dev.open.more": "Avoimia pull requesteja nyt vähintään {n}",
+  "christmas": "Jouluvalot",
+  "season": "Vuodenaika",
+  "season.today": "Tänään"
 }

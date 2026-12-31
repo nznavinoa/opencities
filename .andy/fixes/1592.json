@@ -1,7 +1,0 @@
-[
-  {
-    "path": "packages/opencities/src/check.mjs",
-    "find": "export const comesLater = (f) => f === \"street.json\" || f === \"furniture.json\" || f === \"signs.json\" || f === \"road-facts.json\" || f === \"about.json\" || f === \"sights.json\" || f === \"border.json\" || f === \"christmas.json\" || f === \"rails.json\" || f === \"postboxes.json\" || f === \"gardens.json\" || f === \"lifts.json\" || f === \"pools.json\" || f === \"windowless.json\" || f === \"stairs.json\" || f === \"footpaths.json\" || f === \"fences.json\" || f === \"piers.json\" || f === \"lights.json\" || f.startsWith(\"lights-\");",
-    "put": "export const comesLater = (f) => LATER.test(f);"
-  }
-]

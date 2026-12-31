@@ -966,5 +966,8 @@
   "dev.flow.far": "GitHub에는 최근 {days}일만 요청하므로 이 기간에는 아래 날짜만 표시됩니다.",
   "dev.flow.from": "GitHub의 내용이 많아 한 번에 읽을 수 없어서 {when}까지 있었던 일의 일부가 빠져 있습니다.",
   "dev.open.now": "현재 열려 있는 pull request {n}개",
-  "dev.open.more": "지금 열려 있는 풀 리퀘스트 최소 {n}개"
+  "dev.open.more": "지금 열려 있는 풀 리퀘스트 최소 {n}개",
+  "christmas": "크리스마스 조명",
+  "season": "계절",
+  "season.today": "오늘"
 }

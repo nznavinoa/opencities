@@ -1,6 +1,6 @@
 # What is in this build
 
-main: fd6fa5c29
+main: bdb54f9c8
 
 #1541 fa29bf5a9 Take the heights of buildings in 96 places from a satellite, where they were guesses
 #1386 de4830a0e Fill in the blocks around Dolores Park, with Mission High School, Mission Dolores and the Light House
@@ -8,7 +8,7 @@ main: fd6fa5c29
     places/us/san-francisco/scene.json: both changed hills.fine.squares, so the later one counts
     places/us/san-francisco/scene.json: both changed hills.fine.steps, so the later one counts
     places/us/san-francisco/scene.json: took out the plain blocks under 3D models: r3829019
-#1703 786e22090 Give Twin Peaks its real hills, level roads and wild grass
+#1703 d81d7aa9b Give Twin Peaks its real hills, level roads and wild grass
     places/us/san-francisco/scene.json: both changed hills.steps, so the later one counts
     places/us/san-francisco/scene.json: both changed hills.fine.squares, so the later one counts
     places/us/san-francisco/scene.json: both changed hills.fine.steps, so the later one counts
@@ -46,8 +46,6 @@ main: fd6fa5c29
 #1842 92833025f Find addresses in the search box
 #1843 46841340b Draw the layers of Santorini's cliffs
 #1844 f11a4e4f7 Give the houses of Fira doors, windows and stone footings
+#1847 eeb7b5725 Let ducks swim in the sea and hens fly around people
 #1592 066ae56df Show the houses that 53 more wide maps left out
-    packages/opencities/src/check.mjs: a fix in .andy/fixes/1592.json no longer applies
-
-Left out:
-#1417 Add the time of year, with a badge for what is special in view: clashes in site/src/components/weather.tsx
+#1417 6f28373b0 Add the time of year, with a badge for what is special in view

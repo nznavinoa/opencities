@@ -1,0 +1,17 @@
+[
+  {
+    "path": "packages/opencities/src/engine/season.ts",
+    "find": "\"cherry\" | \"jacaranda\" | \"christmas\";",
+    "put": "\"cherry\" | \"jacaranda\" | \"ipe\" | \"christmas\";"
+  },
+  {
+    "path": "site/src/components/season.tsx",
+    "find": "jacaranda: \"jacarandas\", christmas",
+    "put": "jacaranda: \"jacarandas\", ipe: \"ipes\", christmas"
+  },
+  {
+    "path": "site/src/components/season.tsx",
+    "find": "{kind === \"cherry\" && <>",
+    "put": "{(kind === \"cherry\" || kind === \"ipe\") && <>"
+  }
+]
