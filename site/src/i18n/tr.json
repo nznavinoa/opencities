@@ -966,5 +966,8 @@
   "dev.flow.far": "GitHub’dan yalnızca son {days} günün verileri istendiği için bu dönemde aşağıdaki günler gösterilir.",
   "dev.flow.from": "GitHub'da bir seferde okunamayacak kadar çok şey vardı. Bu yüzden şu tarihe kadar olanların bir kısmı burada yok: {when}.",
   "dev.open.now": "Şu anda {n} açık pull request var",
-  "dev.open.more": "Şu anda açık pull request sayısı: en az {n}"
+  "dev.open.more": "Şu anda açık pull request sayısı: en az {n}",
+  "christmas": "Noel ışıkları",
+  "season": "Yılın zamanı",
+  "season.today": "Bugün"
 }
