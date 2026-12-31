@@ -1029,8 +1029,8 @@ export function checkPlace(folder) {
   for (const m of checkStyleName(place, ownStyle, Object.keys(STYLES), placeFolders().filter((f) => existsSync(join(f, "place.json")) && JSON.parse(readFileSync(join(f, "place.json"), "utf8")).style === place.style))) say("place.json", m);
   if (existsSync(join(folder, "houses.json"))) try { for (const m of checkHouses(read("houses.json"), place.center, existsSync(join(folder, "road-facts.json")) ? read("road-facts.json") : undefined, existsSync(join(folder, "years.json")))) say("houses.json", m); } catch (e) { say("houses.json", e.message); }
   if (!["city", "park"].includes(place.kind)) say("place.json", "\"kind\" must be city or park");
-  for (const h of place.hillsInWater ?? []) if (!(Array.isArray(h.at) && h.at.length === 2 && h.at.every(Number.isFinite) && h.radius > 0 && h.radius <= 5000 && h.why)) say("place.json", "each of \"hillsInWater\" needs \"at\", a \"radius\" of at most 5000 m and \"why\"");
   if (place.famousTrees) for (const m of checkFamousTrees(place.famousTrees)) say("place.json", m);
+  for (const h of place.hillsInWater ?? []) if (!(Array.isArray(h.at) && h.at.length === 2 && h.at.every(Number.isFinite) && h.radius > 0 && h.radius <= 5000 && h.why)) say("place.json", "each of \"hillsInWater\" needs \"at\", a \"radius\" of at most 5000 m and \"why\"");
   if (place.tallGrass) for (const m of checkTallGrass(place.tallGrass, existsSync(join(folder, "gardens.json")) ? read("gardens.json").plants : [])) say("place.json", m);
   if (place.wildGrass) for (const m of checkWildGrass(place.wildGrass, place.center[0], existsSync(join(folder, "gardens.json")) ? read("gardens.json") : null, place.sources)) say("place.json", m);
   for (const m of checkMosaics(place.mosaics, existsSync(join(folder, "stairs.json")) ? read("stairs.json") : null)) say("place.json", m);

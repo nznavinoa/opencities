@@ -95,3 +95,13 @@ export function joinFile(path, base, ours, theirs, known) {
   if ([ours, theirs].some((x) => x.subarray(0, 8000).includes(0))) return { bytes: theirs, notes: ["both changed this file and it isn't text, so the later one counts"], open };
   return { bytes: Buffer.from(text([base ?? "", ours, theirs].map(String), known, open)), notes, open };
 }
+
+/** Takes a landmark's plain block off a map, when one pull request drew the landmark and another one the block. As `addToScene` in builder/landmark.mjs does it. */
+export function clearBlocks(scene, models) {
+  const ids = new Set(models.filter((m) => scene.models?.some((q) => q.name === m.id)).flatMap((m) => [...(m.partly ? [] : [m.building]), ...(m.replaces ?? [])])), old = new Set(scene.gone ?? []), gone = [...old], taken = new Set();
+  let at = -1;
+  for (const [id] of scene.buildings) { do at++; while (old.has(at)); if (id && ids.has(id)) { gone.push(at); taken.add(id); } }
+  const parts = scene.parts?.filter((p) => { const own = p[9] && ids.has(p[9]); if (own) taken.add(p[9]); return !own; });
+  if (!taken.size) return null;
+  return { taken: [...taken], scene: { ...scene, buildings: scene.buildings.filter(([id]) => !id || !ids.has(id)), ...(parts && { parts }), ...(gone.length && { gone: gone.sort((a, b) => a - b) }) } };
+}

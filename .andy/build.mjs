@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { joinFile } from "./join.mjs";
+import { clearBlocks, joinFile } from "./join.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), REPO = "william-wei-zhu/opencities", WHO = "andyszy", MARK = "Built-by: .andy/build.mjs", push = process.argv.includes("--push"), local = process.argv.includes("--tools-from-here");
 const TOP = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: HERE, encoding: "utf8" }).trim();
@@ -57,6 +57,13 @@ try {
       if (open.length) {
         mkdirSync(openDir, { recursive: true }); writeFileSync(join(openDir, `${p.number}.json`), JSON.stringify(open, null, 2));
         left.push({ ...p, why: `clashes in ${[...new Set(open.map((o) => o.path))].join(", ")}` }); continue;
+      }
+      tree = git(["write-tree"], { env });
+      for (const path of [...files.keys()].filter((f) => /^places\/[^/]+\/[^/]+\/scene\.json$/.test(f))) {
+        const read = (f) => run(["show", `${tree}:${f}`]).stdout.toString(), names = git(["ls-tree", "--name-only", tree, path.replace("scene.json", "models/")]).split("\n").filter((f) => f.endsWith(".json")), text = read(path);
+        const cleared = names.length && text && clearBlocks(JSON.parse(text), names.map((f) => JSON.parse(read(f)))); if (!cleared) continue;
+        git(["update-index", "--cacheinfo", `100644,${git(["hash-object", "-w", "--no-filters", "--stdin"], { input: JSON.stringify(cleared.scene) + (text.endsWith("\n") ? "\n" : "") })},${path}`], { env });
+        notes.push(`${path}: took out the plain blocks under 3D models: ${cleared.taken.join(", ")}`);
       }
       tree = git(["write-tree"], { env });
     }

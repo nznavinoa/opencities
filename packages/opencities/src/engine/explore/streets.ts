@@ -27,10 +27,10 @@ export type Paths = { walk: Road[]; plazas: number[][]; cycles: Road[]; blue: Ro
 export type Skin = { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> };
 /** How far streets are drawn in detail, how far someone walks before they are drawn again, and how long each piece is. */
 const REACH = 280, AGAIN = 70, STEP = 3;
-/** A finished layer, and where it goes. */
-type Laid = { geometry: THREE.BufferGeometry; at: THREE.Vector3; scale: THREE.Vector3 };
 /** How far from a person trunks have soil around them, and how far someone walks before they are looked up again. */
 const BEDS = { far: 110, phone: 60, again: 20 };
+/** A finished layer, and where it goes. */
+type Laid = { geometry: THREE.BufferGeometry; at: THREE.Vector3; scale: THREE.Vector3 };
 
 /** Added to how far a crossing is, which is at most 99 m, so that one number also says that the street is cobbled. `streetFragment` in `shaders.ts` tells the two apart. */
 const COBBLED = 150;
@@ -587,8 +587,8 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       if (now - lastLights >= 250) { lastLights = now; fixed = [...sources, ...shops()]; }
       return fixed;
     },
-    dispose() { next = undefined; cells = []; mirror.dispose(); for (const m of beds ? [...layers, beds] : layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
     /** Chooses the lights to mirror around a spot. Cars move, so this runs every frame. */
     lights(signs: readonly NightSource[], cars: readonly VehicleSpot[], x: number, z: number) { mirror.lights(nearbyLights(signs, cars, x, z)); },
+    dispose() { next = undefined; cells = []; mirror.dispose(); for (const m of beds ? [...layers, beds] : layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
   };
 }

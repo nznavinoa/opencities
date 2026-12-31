@@ -34,6 +34,7 @@ node .andy/build.mjs --push
 - It moves forward only, so `git pull` always works. A closed pull request disappears from the files.
 - **It stops if somebody committed straight to `andy`,** so nothing is lost. Move that work to a branch.
 - **Clashes:** it joins lists in JSON row by row, trees one by one, and long lines word by word. Where only a person can tell, it leaves that pull request out and writes the clash to `open/NUMBER.json`. Write the right text to `resolutions/KEY.txt`, with the key of the clash, and build again.
+- **A plain block under a 3D model** goes by itself, when one pull request draws the landmark and another one the block.
 - `fixes/NUMBER.json` holds what git joined without a clash and still got wrong.
 - `order.json` says which pull requests go first and last, and which stay out, as in `"leaveOut": { "1540": "why" }`.
 - A pull request in `squash` in `order.json` comes in as files only, because its history holds something that must not travel on.

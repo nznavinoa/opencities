@@ -31,3 +31,13 @@ test("an anchorage with an opening for its lower road blocks nobody", () => {
   assert.deepEqual(blockedRoads(scene, [bridge], center, [solid]), ["Anchorage"]);
   assert.deepEqual(blockedRoads(scene, [bridge], center, [open]), []);
 });
+
+test("a block that the roads cover from end to end is the bridge's own approach, however high the scan says it is", () => {
+  // The road comes down to 4 m, 100 m beyond the end of the bridge, and leaves no room for a house under it.
+  const road = [18, 600, 0, 30, 1000, 0, 8], scene = { decks: [road], buildings: [["w1", 90, ...ring(450, 9)], ["w2", 90, ...ring(450, 40)]] };
+  assert.deepEqual(blockedRoads(scene, [bridge], center), ["w1", "w2"]);
+  assert.equal(clearRoads(scene, [bridge], center), 1);
+  assert.deepEqual(scene.buildings[1][1], 90, "a tower beside the road stays, and the check names it");
+  assert.ok(scene.buildings[0][1] / 2 < 6);
+  assert.deepEqual(blockedRoads(scene, [bridge], center), ["w2"]);
+});
