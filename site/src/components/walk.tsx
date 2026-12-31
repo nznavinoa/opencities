@@ -677,7 +677,7 @@ export function Shop({ shop, over = false, onClose }: { shop: ShopCard; /** Over
     <section aria-label={shop.name} className={`absolute top-3 right-18.5 z-30 max-h-[calc(100%-8rem)] w-80 max-w-[calc(100%-5rem)] max-lg:top-17 ${over ? "max-sm:max-h-[40%]" : "max-sm:max-h-[calc(100%-20rem)]"} overflow-y-auto glass rounded-lg p-4 text-[15px]`}>
       <div className="flex items-start justify-between gap-2"><h2 className="text-xl leading-tight font-semibold wrap-anywhere">{shop.name}</h2>
         <button onClick={onClose} aria-label={t("walk.close")} className="-mt-2.5 -me-2.5 grid size-11 shrink-0 place-items-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
-      <p>{t(KINDS.includes(shop.kind) ? (`shop.kind.${shop.kind}` as Key) : "shop.kind.other")}</p>
+      <p>{t(KINDS.includes(shop.kind) ? (`shop.kind.${shop.kind}` as Key) : shop.kind === "hotel" ? "use.hotel" : "shop.kind.other")}</p>
       {state && <p className={`mt-2 font-semibold ${now.open ? "text-[#8fe0a4]" : "text-[#ffb4a3]"}`}>{state}</p>}
       {shop.address && <p className="mt-2">{shop.address}</p>}
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">

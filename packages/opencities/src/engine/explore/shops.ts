@@ -9,7 +9,7 @@ import { roadsOf, type Roads } from "./roads.ts";
 import { COLORS, LONG, OUT, sortOf } from "../open.ts";
 import { WINDOW } from "./puddles.ts";
 
-export type Shop = { id: string; name: string; kind: string; at: [lat: number, lon: number]; address?: string; website?: string; hours?: string; level?: string; checked?: string };
+export type Shop = { id: string; name: string; kind: string; at: [lat: number, lon: number]; /** What a restaurant cooks, as OpenStreetMap writes it, such as `sushi;ramen`. */ cuisine?: string; address?: string; website?: string; hours?: string; level?: string; checked?: string };
 /** `street.json`, which the builder writes for every place. */
 export type ShopFile = { paths?: Paths; timeZone: string; shops: Shop[] };
 /** What a shop takes of its wall: how far it reaches to each side of `x` and `z`, and how high. `low` is the lower edge of its sign where it has no window of its own. */
@@ -150,10 +150,33 @@ export async function sortShops(file: ShopFile, spot: (at: [number, number]) => 
   return cells;
 }
 
+/** The name of a building that is a hotel, or nothing for any other building. */
+export type HotelOf = (id: string) => { name: string; website?: string } | null;
+/** The map knows a hotel as a building, not as a shop, so its sign and its lobby come from these walls. Its spot is the middle of them, from where `hang` finds the wall on the street.
+ * `known` keeps what was looked at before. The wings of one hotel often carry the same name, and only the first gets a sign. */
+export function hotelsIn(solids: Iterable<Solid>, hotel: HotelOf, known: Map<string, { shop: Shop; x: number; z: number } | null>) {
+  const found: { shop: Shop; x: number; z: number }[] = [];
+  for (const { id, ring, contributed, rough, open, site, front } of solids) {
+    if (contributed || rough || open || site || front || !id || known.has(id)) continue;
+    const about = hotel(id);
+    known.set(id, null);
+    if (!about) continue;
+    const n = ring.length, x = ring.reduce((sum, p) => sum + p.x, 0) / n, z = -ring.reduce((sum, p) => sum + p.y, 0) / n;
+    if ([...known.values()].some((o) => o && o.shop.name === about.name && Math.hypot(o.x - x, o.z - z) < 200)) continue;
+    const one = { shop: { id, kind: "hotel", at: [0, 0] as [number, number], ...about }, x, z };
+    known.set(id, one); found.push(one);
+  }
+  return found;
+}
+
 /** Signs over the shop doors. They go up as someone comes near, and share one picture. */
 export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: ShopFile, spot: (at: [number, number]) => readonly [x: number, z: number], uniforms: Record<string, THREE.IUniform>, small: boolean, plates?: (x: number, z: number) => Plate[], /** The businesses whose names already hang on an upper floor, from lights.json, which can arrive later. They get no sign on the street. */ upstairs: () => ReadonlySet<string> | null = () => null, /** The shops from `sortShops`, when there was time to sort them ahead. */ sorted?: Map<string, Shop[]>) {
   const slots = small ? 48 : 96, rows = slots / COLS, taken = new Map<string, Sign[]>(), up = new Map<string, Sign[]>();
-  const waiting = sorted ?? new Map<string, Shop[]>(), waitForWall = (shop: Shop) => put(waiting, cellOf(...spot(shop.at)), shop);
+  const waiting = sorted ?? new Map<string, Shop[]>(), hotels = new Map<Shop, readonly [x: number, z: number]>(), looked: Parameters<typeof hotelsIn>[2] = new Map(), placeOf = (shop: Shop) => hotels.get(shop) ?? spot(shop.at), waitForWall = (shop: Shop) => put(waiting, cellOf(...placeOf(shop)), shop);
+  let hotelOf: HotelOf | null = null;
+  // A spot on the map is a straight scale, so two of them turn meters back into a latitude and longitude, which a hotel's card links to.
+  const [x0, z0] = spot([0, 0]), [x1, z1] = spot([1, 1]), back = (x: number, z: number): Shop["at"] => [Math.round((z - z0) / (z1 - z0) * 1e5) / 1e5, Math.round((x - x0) / (x1 - x0) * 1e5) / 1e5];
+  const checkIn = (solids: Iterable<Solid>) => { if (hotelOf) for (const { shop, x, z } of hotelsIn(solids, hotelOf, looked)) { shop.at = back(x, z); hotels.set(shop, [x, z]); waitForWall(shop); } };
   if (!sorted) for (const s of file.shops) if (onStreet(s)) waitForWall(s);
   let revision = 0;
   const shown: (Sign | null)[] = Array(slots).fill(null), weeks = new Map<Shop, Week | null>();
@@ -260,6 +283,8 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
         width: Math.min(4, s.wide / 2), color: new THREE.Color().setRGB(...COLORS[sortOf(s.shop.kind)] as [number, number, number]), counts: WINDOW,
       }] : []);
     },
+    /** Gives the hotels among these walls, and among those that stream in later, their signs and lobbies. */
+    hotels(of: HotelOf, solids: Iterable<Solid>) { hotelOf = of; checkIn(solids); lastX = Infinity; },
     /** Keeps the nearest signs up as someone moves. A little work each frame, so nothing stutters. */
     follow(renderer: THREE.WebGLRenderer, x: number, z: number, solids?: Solid[]) {
       let wallsChanged = false, removed = false, moot = false;
@@ -267,7 +292,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
         lastWalls = solids;
         const next = new Set(solids);
         wallsChanged = next.size !== mounted.size || solids.some((s) => !mounted.has(s));
-        if (wallsChanged) { mounted = next; removed = forget((s) => next.has(s.wall)); }
+        if (wallsChanged) { checkIn(solids); mounted = next; removed = forget((s) => next.has(s.wall)); }
       }
       const hung = upstairs();
       if (hung !== above) { above = hung; moot = true; if (forget((s) => !hung?.has(s.shop.id))) removed = true; }
@@ -282,7 +307,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
       while (todo.length && performance.now() < until) {
         const shop = todo.shift()!;
         if (above?.has(shop.id)) continue;
-        const s = hang(world, roads, shop, spot(shop.at), taken, plates);
+        const s = hang(world, roads, shop, placeOf(shop), taken, plates);
         if (s) { put(up, cellOf(s.x, s.z), s); fronts.changed(s); fresh = true; }
         else if (solids) waitForWall(shop);
       }
