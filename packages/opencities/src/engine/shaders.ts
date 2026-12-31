@@ -1062,7 +1062,8 @@ export const terrainFragment = /* glsl */ `
     if (vDist < 3200.0 && wild > 0.0) real *= 1.0 + wild * (0.42 * (rough(vPos.xz / 3.5) - 0.5) + 0.34 * (rough(vPos.xz / 16.0 + 9.0) - 0.5)) * (1.0 - smoothstep(700.0, 3200.0, vDist));
     #ifdef STONE
     // Where the slope is gentler and the photo shows nothing growing, its own colors stay, and only the marks are drawn on them.
-    float leafy = smoothstep(1.02, 1.13, real.g / max(max(real.r, real.b), 0.001)), stony = (1.0 - smoothstep(SHOWS.x, SHOWS.y, steep));
+    // Nearly black ground, such as fresh lava, has no color to tell leaves by: one step of green in a photo would already count.
+    float leafy = smoothstep(1.02, 1.13, real.g / max(max(real.r, real.b), 0.001)) * smoothstep(0.04, 0.09, real.g), stony = (1.0 - smoothstep(SHOWS.x, SHOWS.y, steep));
     #ifdef SAND
     stony *= 1.0 - beach;
     #endif
