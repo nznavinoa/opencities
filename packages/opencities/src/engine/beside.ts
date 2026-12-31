@@ -132,6 +132,13 @@ export function leaveOut(shader: { vertexShader: string; fragmentShader: string 
   if (/attribute\s+vec4\s+aTree\b/.test(shader.vertexShader)) shader.vertexShader = `${shader.vertexShader.replace(MAIN, "void wholeTree() {")}\n${WHOLE}\nvoid main() { if (elsewhere(aTree.xy)) gl_Position = vec4(0.0, 0.0, 2.0, 1.0); else wholeTree(); }`;
   else shader.fragmentShader = shader.fragmentShader.replace(MAIN, `${UNCUT}\nvoid main() { cutOut();`);
 }
+/** Near a border both maps draw a strip of ground, and people see the higher one, so they stand on it. `shares` says how much of a spot belongs to each neighbor, as the mask blends it, and has to match `cutOut` while roaming. */
+export const OVERLAP = 0.175;
+export function standing(own: number, shares: [share: number, height: () => number][]) {
+  let up = Math.max(0, ...shares.map(([share]) => share)) <= 0.85 - OVERLAP ? own : -Infinity;
+  for (const [share, height] of shares) if (share > 0.5 - OVERLAP) up = Math.max(up, height());
+  return Number.isFinite(up) ? up : own;
+}
 const UNCUT = /* glsl */ `
   uniform sampler2D uCutMap; uniform vec4 uCutBox, uCutMine; uniform mat4 uCutView; uniform vec3 uCutEye; uniform vec2 uCutSize; uniform float uCutOn;
   void cutOut() {
@@ -141,7 +148,7 @@ const UNCUT = /* glsl */ `
     vec3 who = at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0 ? vec3(0.0) : texture2D(uCutMap, at).rgb;
     // Keep the 0.35-cell overlap that covers cracks. While roaming, give
     // half to each map so the same roads and towers survive a handoff.
-    float overlap = uCutOn > 1.5 ? 0.175 : 0.0;
+    float overlap = uCutOn > 1.5 ? ${OVERLAP} : 0.0;
     if (uCutMine.a > 0.5 ? max(who.r, max(who.g, who.b)) > 0.85 - overlap : dot(who, uCutMine.rgb) <= 0.5 - overlap) discard;
   }
 `;
@@ -335,6 +342,16 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     ground(x: number, z: number) {
       const who = drawerOf(areas, latLon(x, z)), o = who ? open[who - 1] : null;
       return o ? o.city.ground(x - o.x, z - o.z) + o.y : null;
+    },
+    /** The ground that someone who roams stands on: the one they see, which near a border can be the other map's. `own` is this map's height there. */
+    under(x: number, z: number, own: number) {
+      if (!ready || !open.some(Boolean)) return own;
+      const u = (x - x0) / dx - 0.5, v = (z - z0) / dz - 0.5, i = Math.floor(u), j = Math.floor(v), share = near.map(() => 0);
+      for (const [a, b, part] of [[i, j, (1 - u + i) * (1 - v + j)], [i + 1, j, (u - i) * (1 - v + j)], [i, j + 1, (1 - u + i) * (v - j)], [i + 1, j + 1, (u - i) * (v - j)]]) {
+        const who = whose[Math.max(0, Math.min(rows - 1, b)) * cols + Math.max(0, Math.min(cols - 1, a))];
+        if (who && open[who - 1]) share[who - 1] += part;
+      }
+      return share.some(Boolean) ? standing(own, share.map((s, k) => [s, () => { const o = open[k]!; return o.city.ground(neighborX(x, o.x, place.center[0], near[k].center[0]), z - o.z) + o.y; }])) : own;
     },
     /** Loads the closest neighbors in view, and lets go of others when their place is needed. */
     look(camera: THREE.PerspectiveCamera, at: THREE.Vector3, far: number) {
