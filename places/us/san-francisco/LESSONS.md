@@ -20,3 +20,12 @@
 - **A scan also buries the fronts.** Its ground runs in one slope from the foot of a wall to its top, so dirt stood in peaks against the walls. `bank` in `evened` lets the ground in front rise by only 0.5 m for each meter away from the road, and the walls of both tubes meet, so no dirt squeezes between them.
 - **The rainbow is pastel and has five bands:** rust orange, pale yellow, sage green, sky blue and lavender, from the outside in. It stands a little back in a pale blue wall with pale green panels, and amber lamps run along both sides of the tube. This follows a public domain photo. That the rainbows are only on the south ends, and that the north walls are green, comes from the [Sausalito Historical Society](https://sausalitohistorical.squarespace.com/marin-scope-columns/2014/5/21/the-rainbow-tunnel-shines-on.html) and [KQED](https://kqed.org/news/11629112/why-are-there-rainbows-on-the-tunnel-between-s-f-and-marin-plus-bonus-anniversary-questions).
 - **What is estimated there:** the size of the half-round openings, all shades, and how the north ends look beyond their green walls. The tunnel's name sign is missing.
+# Lessons from San Francisco
+
+- **Walls with many windows show thin cracks up close** when a wall's pieces meet halfway along each other's sides. Cut the wall at the edges of every opening over its whole height. `san-francisco-mission-high.mjs` does this around `k.wall`.
+- **Give a building with hundreds of windows its own plain drawing for far away,** with `plain` in `addLandmark`: flat panes, no depth and no carving. Simplifying the detailed one tore the windows into triangles.
+- **A scan can correct a published height.** The tower of Mission High School is about 7 m taller in the 2023 scan than in the city's landmark ordinance.
+- **The map left out 67,000 houses,** because it was built when a map could hold 13,000 buildings. `san-francisco-houses.mjs` adds them without rebuilding the map: 13,500 keep their own outline, most of them near Dolores Park, and the rest are joined into blocks.
+- **Cloud machines can read OpenStreetMap's buildings from Overture's public files,** even when the free map service is out of reach. The script downloads only the parts that overlap the map.
+- **A flat field needs finer ground.** The map's ground has a point every 32 m, so the field lay on a slope. `hills.fine` in `scene.json` makes a few squares finer and level.
+- **From far away the ground hides a thin surface that lies on it.** Raise the turf in the light drawing by about 1 m.
