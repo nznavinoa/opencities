@@ -1410,6 +1410,14 @@ const tree = /* glsl */ `
     if (shape < 8.5) return vec3(p.x * 1.3, 0.6 + 0.4 * up, p.z * 1.3);
     if (shape < 9.5) return vec3(p.x * 0.85, 0.54 + 0.46 * up, p.z * 0.85);
     if (shape < 10.5) return vec3(p.x, 0.26 + 0.73 * up, p.z);
+    if (shape > 16.5) {
+      if (shape < 17.5) return vec3(p.x * 1.02, 0.2 + 0.8 * up, p.z * 1.02);
+      if (shape < 18.5) return vec3(p.x * 1.1, 0.4 + 0.6 * up, p.z * 1.1);
+      if (shape < 19.5) return vec3(p.x * 1.12, 0.28 + 0.71 * up, p.z * 1.12);
+      if (shape < 20.5) return vec3(p.x * 0.95, 0.25 + 0.74 * up, p.z * 0.95);
+      if (shape < 21.5) return vec3(p.x * 1.08, 0.45 + 0.54 * up, p.z * 1.08);
+      return vec3(p.x * 1.3, 0.6 + 0.4 * up, p.z * 1.3);
+    }
     if (shape > 14.5) return vec3(p.x * 1.35, 0.44 + 0.46 * up, p.z * 1.35);
     if (aLeaf < 0.5) return vec3(p.x, shape < 11.5 ? 0.74 : shape < 12.5 ? 0.91 : 0.6, p.z);
     if (shape < 11.5) return vec3(p.x * 2.65, 0.58 + 0.42 * up * up, p.z * 2.65);
@@ -1417,8 +1425,16 @@ const tree = /* glsl */ `
     if (shape < 13.5) return vec3(p.x * 2.0, 0.26 + 0.74 * up, p.z * 2.0);
     return vec3(p.x * 2.38, 0.23 + 0.77 * up * up, p.z * 2.38);
   }
+  // No two round trees grow alike, and most have no known species. Each gets its own width, and more of its crown low like an egg or high like a vase.
+  vec3 habit(vec3 p) {
+    if (shapeOf() > 1.5 || coniferForm() >= 0.0) return p;
+    // The foot of the trunk stays as wide as things.ts takes it to be.
+    p.xz *= mix(1.0, mix(0.74, 1.26, fract(aTree.w * 23.7)) * (1.0 + mix(-1.0, 1.0, fract(aTree.w * 57.1)) * (p.y - 0.62)), smoothstep(0.1, 0.3, p.y));
+    return p;
+  }
   vec3 stand(vec3 p, out mat2 turn) {
     float a = aTree.w * 43.0, wide = 0.85 + 0.4 * fract(aTree.w * 17.3);
+    p = habit(p);
     turn = mat2(cos(a), sin(a), -sin(a), cos(a));
     if (coniferForm() >= 0.0) p.x += (fract(aTree.w * 7.1) - 0.5) * 0.09 * p.y;
     p.xz = turn * p.xz * wide;
@@ -1506,6 +1522,7 @@ export const treeLight = /* glsl */ `
   flat varying vec2 vScrub;
   #endif
   bool is(float shape) { return abs(vShape - shape) < 0.5; }
+  bool blooms() { return (vShape > 14.5 && vShape < 16.5) || is(22.0); } // cherries and jacarandas
   float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
   float noise(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -1522,7 +1539,7 @@ export const treeLight = /* glsl */ `
     #ifdef TWIGS
     float bloom = flowering;
     #else
-    float bloom = vShape > 14.5 ? uBloom : 0.0;
+    float bloom = blooms() ? uBloom : 0.0;
     #endif
     float spray = bloom > 0.0 ? noise(vPos * 2.1 + 3.0) * 0.55 + noise(vPos * 5.3) * 0.45 : 0.0;
     // Leaves end raggedly, so the outline never looks like a ball.
@@ -1556,18 +1573,30 @@ export const treeLight = /* glsl */ `
       #ifndef TWIGS
       green *= (vForm == 0.0 ? 0.89 : vForm == 2.0 ? 0.82 : 0.77) + 0.32 * vSpray;
       #endif
-    } else if (is(3.0)) { green *= vec3(1.02, 1.08, 0.88); bark = vec3(0.45, 0.40, 0.33); }
+    } else if (vShape < 1.5) green *= mix(vec3(0.70, 0.87, 0.92), vec3(1.05, 1.10, 0.86), fract(vSeed * 7.3)); // from bluish and dark to yellowish and light
+    else if (is(3.0)) { green *= vec3(1.02, 1.08, 0.88); bark = vec3(0.45, 0.40, 0.33); }
     else if (is(4.0)) green *= vec3(0.70, 0.82, 0.80);
     else if (is(5.0)) { green *= vec3(1.22, 1.20, 1.02); bark = mix(vec3(0.80, 0.79, 0.75), vec3(0.20, 0.19, 0.18), close * step(0.70, noise(vPos * vec3(2.0, 9.0, 2.0)))); }
     else if (is(6.0)) { green *= vec3(1.20, 1.16, 0.96); bark = mix(vec3(0.66, 0.64, 0.52), vec3(0.42, 0.40, 0.31), close * smoothstep(0.45, 0.6, noise(vPos * vec3(5.0, 3.0, 5.0)))); }
     else if (is(7.0)) green *= vec3(0.74, 0.92, 0.72);
-    else if (is(8.0)) green *= vec3(1.20, 1.28, 0.88);
+    else if (is(8.0) || is(22.0)) green *= vec3(1.20, 1.28, 0.88);
     else if (is(9.0)) { green = mix(green, vec3(0.37, 0.42, 0.34), 0.75); bark = vec3(0.70, 0.64, 0.56); }
     else if (is(10.0)) green = mix(vec3(0.27, 0.12, 0.14), vec3(0.36, 0.16, 0.18), vSeed);
     else if (is(11.0)) green *= vec3(1.09, 1.23, 0.89);
     else if (is(12.0)) { green *= vec3(0.56, 0.72, 0.69); bark = vec3(0.42, 0.29, 0.22); }
     else if (is(13.0)) { green *= vec3(0.78, 0.99, 0.78); bark = vec3(0.49, 0.44, 0.38); }
     else if (is(14.0)) green *= vec3(0.76, 0.85, 0.73);
+    // Gray-green olives, dark street evergreens, and the red bark of the strawberry tree 'Marina'.
+    else if (is(17.0)) { green *= vec3(0.62, 0.75, 0.66); bark = vec3(0.45, 0.42, 0.38); }
+    else if (is(18.0)) { green = mix(green, vec3(0.43, 0.46, 0.38), 0.75); bark = vec3(0.45, 0.42, 0.37); }
+    else if (is(19.0)) {
+      green *= vec3(0.86, 0.93, 0.92);
+      // Red brushes stand at the ends of the twigs. From far away they are only a tinge.
+      float brush = noise(vPos * 5.2 + 11.0);
+      green = mix(green, vec3(0.62, 0.10, 0.11), mix(0.06, smoothstep(0.60, 0.70, brush) * 0.85, close));
+    }
+    else if (is(20.0)) green *= vec3(1.10, 1.20, 0.92);
+    else if (is(21.0)) { green *= vec3(0.74, 0.88, 0.66); bark = vec3(0.60, 0.27, 0.17); }
     else if (vShape > 14.5) {
       bark = vec3(0.20, 0.16, 0.15);
       #ifdef TWIGS
@@ -1582,9 +1611,10 @@ export const treeLight = /* glsl */ `
     #endif
     vec3 c = (vLeaf > 0.5 ? green * leafShade(clump, close) : bark) * tint;
     if (bloom > 0.0 && vLeaf > 0.5) {
-      // Kanzan is pink, and the others are nearly white. Buds and shade between the flowers are deeper than the petals.
-      bool pink = is(16.0);
+      // Kanzan is pink, a jacaranda violet, and the others are nearly white. Buds and shade between the flowers are deeper than the petals.
+      bool pink = is(16.0), violet = is(22.0);
       vec3 petal = pink ? mix(vec3(0.95, 0.36, 0.55), vec3(0.98, 0.47, 0.64), vSeed) : mix(vec3(0.95, 0.84, 0.88), vec3(1.02, 0.95, 0.96), vSeed);
+      if (violet) petal = mix(vec3(0.51, 0.42, 0.72), vec3(0.64, 0.54, 0.84), vSeed);
       petal *= 1.0 + close * (clump - 0.5) * 0.3;
       petal = mix(petal * (pink ? vec3(0.66, 0.50, 0.54) : vec3(0.78, 0.69, 0.73)), petal, smoothstep(0.40, 0.66, spray));
       #ifdef TWIGS
@@ -1883,8 +1913,18 @@ export const streetFragmentOf = (sidewalks = "") => /* glsl */ `
     float grain = (soft(vPos.xz * 9.0) - 0.5) * close + (soft(vPos.xz * 0.35) - 0.5) * 0.9;
     vec3 c;
     // Where a place says which of its streets have small setts, every stone lies in rows across its street.
-    bool rows = uWalk > 4.5;
-    if (uWalk > 2.5 && !rows) {
+    bool rows = uWalk > 4.5 && uWalk < 5.5;
+    bool soil = uWalk > 5.5;
+    if (soil) {
+      // A bed around a trunk: earth and bits of bark, a few weeds, and a narrow stone rim. "free" and "half_" are half its length and width.
+      float rim = min(half_ - off, free - abs(along)), bits = soft(vPos.xz * 31.0) * 0.6 + soft(vPos.xz * 73.0) * 0.4;
+      c = mix(vec3(0.21, 0.165, 0.12), vec3(0.40, 0.315, 0.225), mix(0.5, bits, close));
+      c = mix(c, vec3(0.30, 0.37, 0.17), 0.75 * close * smoothstep(0.60, 0.74, soft(vPos.xz * 5.0 + 9.0)) * smoothstep(0.35, 0.6, bits));
+      // It lies a little lower than the paving, so the rim shades it.
+      c *= mix(0.62, 1.0, smoothstep(0.07, 0.19, rim));
+      float aa = max(fwidth(rim), 0.001);
+      c = mix(c, vec3(0.66, 0.64, 0.60) * (1.0 + 0.2 * grain), 1.0 - smoothstep(0.07 - aa, 0.07 + aa, rim));
+    } else if (uWalk > 2.5 && !rows) {
       bool crossing = uWalk > 3.5;
       c = (crossing ? vec3(0.18, 0.45, 0.63) : vec3(0.31, 0.326, 0.335)) * (1.0 + 0.14 * grain);
       float rim = within(half_ - off, 0.06, 0.16);
@@ -1980,6 +2020,8 @@ export const streetFragmentOf = (sidewalks = "") => /* glsl */ `
     c = mix(c, vec3(0.90, 0.92, 0.95), frostAt(vPos.y) * (uWalk > 0.5 ? 0.85 : 0.55));
     float rain = uRain * (1.0 - frostAt(vPos.y));
     vec3 water = rain > 0.01 ? rainOn(across, along, half_, rain) : vec3(0.0);
+    // Soil drinks the rain, so no puddle stands on it.
+    if (soil) water.yz = vec2(0.0);
     // What soaks up water turns darker.
     c *= mix(1.0, uWalk > 0.5 ? 0.66 : 0.58, water.x) * mix(1.0, 0.8, water.y);
     #ifdef HILLS

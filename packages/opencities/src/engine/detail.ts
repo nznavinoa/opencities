@@ -7,7 +7,7 @@ import { sender } from "./send.ts";
 import type { Ground } from "./hills.ts";
 import { sceneryStream, type Scenery } from "./scenery.ts";
 import { treeVariation } from "./scenery-format.mjs";
-import { BANYAN, CHERRY, KANZAN, LAYERED, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, UMBRELLA, USUAL } from "./tree-shapes.mjs";
+import { BANYAN, BOTTLEBRUSH, CHERRY, EVERGREEN, JACARANDA, KANZAN, LAYERED, OLIVE, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, STRAWBERRY, UMBRELLA, USUAL, WEEPING } from "./tree-shapes.mjs";
 import { treeFragment, treeShadowVertex, treeVertex } from "./shaders.ts";
 export type { Scenery } from "./scenery.ts";
 
@@ -64,9 +64,14 @@ export function crownOf(shape: number) {
   if (shape === SLENDER) return [[0, 0.83, 0, 0.11, 0.17, 1], [0.06, 0.68, 0.05, 0.14, 0.17, 2], [-0.08, 0.63, 0.04, 0.14, 0.17, 3], [0.01, 0.6, -0.09, 0.14, 0.17, 4], [0.09, 0.47, -0.02, 0.13, 0.14, 5], [-0.05, 0.45, 0.07, 0.14, 0.14, 6]];
   if (shape === SPREADING) return [[0, 0.8, 0, 0.25, 0.2, 1], [0.21, 0.66, 0.06, 0.19, 0.17, 2], [-0.17, 0.69, 0.14, 0.2, 0.17, 3], [0.03, 0.64, -0.22, 0.2, 0.17, 4], [-0.17, 0.57, -0.08, 0.17, 0.14, 5], [0.09, 0.56, 0.2, 0.17, 0.14, 6, 0]];
   if (shape === OVAL) return [[0, 0.75, 0, 0.19, 0.25, 1], [0.04, 0.6, 0.05, 0.22, 0.27, 2], [-0.05, 0.54, -0.03, 0.23, 0.26, 3], [0.03, 0.38, -0.06, 0.22, 0.18, 4], [-0.02, 0.35, 0.07, 0.21, 0.17, 5]];
-  if (shape === LAYERED) return [[0.02, 0.9, 0, 0.24, 0.09, 1], [0.25, 0.77, 0.04, 0.23, 0.085, 2], [-0.23, 0.79, 0.09, 0.24, 0.085, 3], [0.04, 0.73, -0.26, 0.23, 0.08, 4], [-0.04, 0.67, 0.24, 0.22, 0.08, 5]];
+  if (shape === LAYERED || shape === JACARANDA) return [[0.02, 0.9, 0, 0.24, 0.09, 1], [0.25, 0.77, 0.04, 0.23, 0.085, 2], [-0.23, 0.79, 0.09, 0.24, 0.085, 3], [0.04, 0.73, -0.26, 0.23, 0.08, 4], [-0.04, 0.67, 0.24, 0.22, 0.08, 5]];
   if (shape === OPEN) return [[0.01, 0.91, 0, 0.13, 0.09, 1], [0.19, 0.76, -0.05, 0.14, 0.09, 2], [-0.12, 0.77, -0.16, 0.13, 0.08, 3], [-0.1, 0.72, 0.17, 0.14, 0.09, 4], [0.13, 0.64, 0.18, 0.11, 0.07, 5]];
   if (shape === RED) return [[0, 0.75, 0, 0.23, 0.24, 1], [0.16, 0.58, 0.07, 0.2, 0.2, 2], [-0.15, 0.6, 0.1, 0.21, 0.2, 3], [0.01, 0.56, -0.17, 0.21, 0.2, 4], [0, 0.42, 0.04, 0.21, 0.17, 5]];
+  if (shape === EVERGREEN) return [[0, 0.73, 0, 0.25, 0.26, 1], [0.15, 0.55, 0.07, 0.21, 0.26, 2], [-0.15, 0.56, 0.08, 0.21, 0.26, 3], [0.02, 0.53, -0.16, 0.21, 0.26, 4], [0.01, 0.39, 0.03, 0.24, 0.17, 5]];
+  if (shape === OLIVE) return [[0.03, 0.83, 0.01, 0.18, 0.16, 1], [0.21, 0.66, 0.06, 0.17, 0.15, 2], [-0.19, 0.7, 0.1, 0.18, 0.15, 3], [0.03, 0.65, -0.21, 0.18, 0.15, 4], [-0.13, 0.52, -0.1, 0.16, 0.13, 5], [0.07, 0.53, 0.21, 0.16, 0.13, 6, 0]];
+  if (shape === BOTTLEBRUSH) return [[0, 0.77, 0, 0.23, 0.22, 1], [0.2, 0.61, 0.07, 0.2, 0.2, 2], [-0.18, 0.62, 0.13, 0.2, 0.2, 3], [0.03, 0.58, -0.21, 0.2, 0.2, 4], [-0.02, 0.44, 0.04, 0.22, 0.16, 5]];
+  if (shape === WEEPING) return [[0, 0.81, 0, 0.22, 0.18, 1], [0.2, 0.58, 0.03, 0.13, 0.29, 2], [0.03, 0.53, 0.21, 0.13, 0.28, 3], [-0.19, 0.59, 0.08, 0.13, 0.3, 4], [-0.09, 0.52, -0.19, 0.13, 0.28, 5], [0.11, 0.56, -0.18, 0.12, 0.27, 6]];
+  if (shape === STRAWBERRY) return [[0.01, 0.79, 0, 0.22, 0.2, 1], [0.19, 0.67, 0.07, 0.18, 0.17, 2], [-0.18, 0.69, 0.1, 0.18, 0.17, 3], [0.02, 0.66, -0.2, 0.18, 0.17, 4], [0.02, 0.57, 0.13, 0.17, 0.13, 5]];
   if (shape === CHERRY || shape === KANZAN) {
     const wide = shape === CHERRY;
     return cherryLimbs(shape).flatMap(([turn, lean, long, from], i) => [[0.98, 0, 0, 1], [0.74, 0.36, 0.035, 1], [0.68, -0.4, 0, 0.85]].map(([far, side, lift, size]) => {
@@ -93,6 +98,11 @@ export function crownOf(shape: number) {
 export function trunkOf(shape: number) {
   if (shape === CHERRY) return [0.25, 0.034];
   if (shape === KANZAN) return [0.29, 0.034];
+  if (shape === EVERGREEN) return [0.23, 0.027];
+  if (shape === OLIVE) return [0.22, 0.034];
+  if (shape === BOTTLEBRUSH) return [0.26, 0.024];
+  if (shape === WEEPING) return [0.36, 0.026];
+  if (shape === STRAWBERRY) return [0.24, 0.031];
   if (shape === UMBRELLA) return [0.2, 0.043];
   if (shape === PARASOL) return [0.69, 0.023];
   if (shape === BANYAN) return [0.26, 0.061];
@@ -103,7 +113,7 @@ export function trunkOf(shape: number) {
   if (shape === COLUMN) return [0.14, 0.016];
   if (shape === SPREADING) return [0.36, 0.03];
   if (shape === OVAL) return [0.24, 0.026];
-  if (shape === LAYERED || shape === OPEN) return [0.39, 0.024];
+  if (shape === LAYERED || shape === JACARANDA || shape === OPEN) return [0.39, 0.024];
   return [0.31, 0.028];
 }
 
@@ -197,12 +207,22 @@ export function treeGeometry(fine: boolean, shape: number = ROUND, cushion = fal
     branches(0.36, 0.34, [[0.4, 0.55], [2.5, 0.6], [4.5, 0.5]]);
   } else if (fine && shape === OVAL) {
     trunk(0.026, 0.02, 0.3);
-  } else if (fine && shape === LAYERED) {
+  } else if (fine && (shape === LAYERED || shape === JACARANDA)) {
     trunk(0.024, 0.008, 0.86);
     branches(0.34, 0.48, [[-0.15, 0.57], [-2.75, 0.52], [1.43, 0.64], [-1.72, 0.69]]);
   } else if (fine && shape === OPEN) {
     trunk(0.024, 0.01, 0.84);
     branches(0.4, 0.4, [[0.26, 0.5], [2.21, 0.5], [-2.1, 0.55], [-0.96, 0.71]]);
+  } else if (fine && shape === EVERGREEN) {
+    trunk(0.027, 0.02, 0.3);
+  } else if (fine && shape === BOTTLEBRUSH) {
+    trunk(0.024, 0.016, 0.36);
+  } else if (fine && shape === WEEPING) {
+    trunk(0.026, 0.012, 0.7);
+  } else if (fine && (shape === OLIVE || shape === STRAWBERRY)) {
+    // Several limbs show below the crown.
+    trunk(trunkOf(shape)[1], 0.02, 0.26);
+    branches(0.22, 0.4, [[0.3, 0.42], [2.6, 0.4], [4.5, 0.42]]);
   } else if (fine && shape === RED) {
     trunk(0.026, 0.018, 0.34);
   } else if (fine && (shape === CHERRY || shape === KANZAN)) {
@@ -216,7 +236,7 @@ export function treeGeometry(fine: boolean, shape: number = ROUND, cushion = fal
       add(new THREE.CylinderGeometry(tip, foot, long, 3, 1, true).translate(0, long / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, way.normalize())).translate(a.x, a.y, a.z), 0);
     }
     crown(crownOf(shape));
-  } else if (fine && shape >= UMBRELLA) {
+  } else if (fine && shape >= UMBRELLA && shape < CHERRY) {
     const [fork, r] = trunkOf(shape), parts = crownOf(shape);
     const limb = (a: THREE.Vector3, b: THREE.Vector3, foot: number, top: number) => {
       const way = b.clone().sub(a), g = new THREE.CylinderGeometry(top, foot, way.length(), 4, 1, true);
@@ -242,7 +262,7 @@ export function treeGeometry(fine: boolean, shape: number = ROUND, cushion = fal
   } else if (fine) {
     add(new THREE.CylinderGeometry(0.014, 0.028, 0.45, 5, 1, true).translate(0, 0.22, 0), 0);
   } else add(lump(1, 2).scale(0.33, 0.37, 0.33).translate(0, 0.62, 0), 1);
-  if (fine && !cushion && shape !== PALM && shape !== CONE && shape < UMBRELLA) crown(crownOf(shape));
+  if (fine && !cushion && shape !== PALM && shape !== CONE && (shape < UMBRELLA || shape > KANZAN)) crown(crownOf(shape));
   if (!fine && !cushion) add(new THREE.CylinderGeometry(0.014, 0.028, 0.45, 3, 1, true).translate(0, 0.22, 0), 0);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));

@@ -745,6 +745,7 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
       const safe = ready(), before = at.y;
       if (safe) refresh(at.x, at.z);
       streets.follow(at.x, at.z, contact, 3);
+      streets.plant(at.x, at.z, things.planting, net, things.treesNear);
       raised?.follow(at.x, at.z);
       if (streets.shiny()) {
         // The lights ahead count, because nobody sees what a puddle behind them mirrors.

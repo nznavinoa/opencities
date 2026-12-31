@@ -13,7 +13,7 @@ import { addSites } from "./builder/sites.mjs";
 import { groundOf } from "./engine/hills.ts";
 import { systemsIn } from "./builder/stations.mjs";
 import { MIN_PEOPLE } from "./builder/places.mjs";
-import { checkPlants } from "./builder/plants.mjs";
+import { checkPlants, plantOf } from "./builder/plants.mjs";
 import { BUSY } from "./builder/roads.mjs";
 import { LANGUAGES } from "./builder/languages.mjs";
 import { NORTHMOST } from "./engine/grid.ts";
@@ -63,6 +63,7 @@ const link = (v, what) => {
 const day = (v) => (DAY.test(v ?? "") && !Number.isNaN(Date.parse(v)) && Date.parse(v) <= Date.now() + 864e5 ? null : "needs a \"checked\" date such as 2026-12-23, not in the future");
 /** What is wrong with the days a place's cherry trees flower. */
 export const checkBlossoms = (b) => [
+  ...(b?.tree === undefined || ["cherry", "jacaranda"].includes(b.tree) ? [] : ['"blossoms" needs a "tree" that flowers on the map: "cherry" or "jacaranda"']),
   ...["from", "to"].filter((k) => !/^\d\d-\d\d$/.test(b?.[k] ?? "") || Number.isNaN(Date.parse(`2024-${b[k]}`)) || new Date(`2024-${b[k]}`).getUTCDate() !== Number(b[k].slice(3))).map((k) => `"blossoms" needs "${k}", a day such as "03-22"`),
   ...[link(b?.source, "the source of \"blossoms\""), day(b?.checked) && `"blossoms" ${day(b?.checked)}`].filter(Boolean),
 ];
@@ -75,6 +76,20 @@ export const checkRock = (r) => [
   ...[link(r?.source, "the source of \"rock\""), day(r?.checked) && `"rock" ${day(r?.checked)}`].filter(Boolean),
 ];
 const spot = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180;
+/** What is wrong with the trees a place is known for. */
+export const checkFamousTrees = (list) => (!Array.isArray(list) || !list.length ? ['"famousTrees" must be a list of trees'] : list.flatMap((t, i) => {
+  const what = `famous tree ${i + 1}`, spots = (v, least) => Array.isArray(v) && v.length >= least && v.every(spot), over = (v, most) => v !== undefined && !(Number.isFinite(v) && v > 0 && v <= most);
+  return [
+    t?.listed !== true && !plantOf(t?.species) && `${what} needs a "species" that the catalog of plants knows, or "listed": true for every tree on the city's own list`,
+    !(Array.isArray(t?.streets) && t.streets.length && t.streets.every((n) => typeof n === "string" && n)) && !spots(t?.parks, 1) && `${what} needs "streets", a list of names, or "parks", a list of spots inside them such as [[35.7147, 139.7738]]`,
+    t?.rows !== undefined && ![true, "middle"].includes(t.rows) && `${what} has "rows" that is neither true, for both sides, nor "middle"`,
+    t?.rows && !t.streets && `${what} has "rows" but no "streets"`,
+    t?.between !== undefined && !(spots(t.between, 2) && t.between.length === 2) && `${what} needs two spots in "between"`,
+    over(t?.count, 30000) && `${what} has a "count" that is not a number of trees`, over(t?.share, 1) && `${what} has a "share" that is not between 0 and 1`,
+    over(t?.apart, 40) && `${what} has an "apart" that is not in meters`, over(t?.tall, 99) && `${what} has a "tall" that is not in meters`,
+    link(t?.source, `the source of ${what}`), day(t?.checked) && `${what} ${day(t?.checked)}`,
+  ].filter(Boolean);
+}));
 const text = (v, most) => typeof v === "string" && v.trim().length > 0 && v.length <= most;
 
 /** How far a point is from an outline, or 0 inside it. */
@@ -1012,6 +1027,7 @@ export function checkPlace(folder) {
   if (existsSync(join(folder, "houses.json"))) try { for (const m of checkHouses(read("houses.json"), place.center, existsSync(join(folder, "road-facts.json")) ? read("road-facts.json") : undefined, existsSync(join(folder, "years.json")))) say("houses.json", m); } catch (e) { say("houses.json", e.message); }
   if (!["city", "park"].includes(place.kind)) say("place.json", "\"kind\" must be city or park");
   for (const h of place.hillsInWater ?? []) if (!(Array.isArray(h.at) && h.at.length === 2 && h.at.every(Number.isFinite) && h.radius > 0 && h.radius <= 5000 && h.why)) say("place.json", "each of \"hillsInWater\" needs \"at\", a \"radius\" of at most 5000 m and \"why\"");
+  if (place.famousTrees) for (const m of checkFamousTrees(place.famousTrees)) say("place.json", m);
   if (place.tallGrass) for (const m of checkTallGrass(place.tallGrass, existsSync(join(folder, "gardens.json")) ? read("gardens.json").plants : [])) say("place.json", m);
   if (place.wildGrass) for (const m of checkWildGrass(place.wildGrass, place.center[0], existsSync(join(folder, "gardens.json")) ? read("gardens.json") : null, place.sources)) say("place.json", m);
   for (const m of checkMosaics(place.mosaics, existsSync(join(folder, "stairs.json")) ? read("stairs.json") : null)) say("place.json", m);
