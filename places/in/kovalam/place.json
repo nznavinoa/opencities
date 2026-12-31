@@ -92,7 +92,12 @@
   "qualifies": "Vizhinjam, the harbor town on this map, had 20,714 people in 2011.",
   "osm": "node/304916587",
   "wikidata": "Q1785641",
-  "within": { "city": "Trivandrum", "wikidata": "Q167715", "source": "https://en.wikipedia.org/wiki/Kovalam", "checked": "2026-12-30" },
+  "within": {
+    "city": "Trivandrum",
+    "wikidata": "Q167715",
+    "source": "https://en.wikipedia.org/wiki/Kovalam",
+    "checked": "2026-12-30"
+  },
   "style": "kovalam",
   "maintainers": [
     "rajivjc"
@@ -176,7 +181,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights along the water"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
@@ -279,6 +284,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }

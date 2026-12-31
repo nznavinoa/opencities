@@ -78,11 +78,65 @@
     "rise": -0.24
   },
   "landmarks": [
-    {"id":"n12066990087","name":"Khao Ok Thalu","wikidata":"Q6400447","names":{"th":"เขาอกทะลุ"}},
-    {"id":"n1643213557","name":"Wat Khuha Sawan","wikidata":"Q30312858","names":{"de":"Wat Tham Khuha Sawan","th":"วัดคูหาสวรรค์"},"shape":[{"ends":[[7.61996,100.08027],[7.61996,100.08053]],"width":28,"low":0,"high":22}]},
-    {"id":"w953012197","name":"Phatthalung Train Station","wikidata":"Q6633357","names":{"fr":"Phatthalung","ja":"パッタルン駅","hi":"फत्तलुंग रेलवे स्टेशन","th":"สถานีรถไฟพัทลุง"}},
-    {"id":"n12133912376","name":"Phra Si Mum Mueang","names":{"th":"พระพุทธนิรโรคันตรายชัยวัฒน์จตุรทิศ"}},
-    {"id":"n14377459566","name":"Phatthalung City Pillar Shrine","names":{"th":"ศาลหลักเมืองจังหวัดพัทลุง"}}
+    {
+      "id": "n12066990087",
+      "name": "Khao Ok Thalu",
+      "wikidata": "Q6400447",
+      "names": {
+        "th": "เขาอกทะลุ"
+      }
+    },
+    {
+      "id": "n1643213557",
+      "name": "Wat Khuha Sawan",
+      "wikidata": "Q30312858",
+      "names": {
+        "de": "Wat Tham Khuha Sawan",
+        "th": "วัดคูหาสวรรค์"
+      },
+      "shape": [
+        {
+          "ends": [
+            [
+              7.61996,
+              100.08027
+            ],
+            [
+              7.61996,
+              100.08053
+            ]
+          ],
+          "width": 28,
+          "low": 0,
+          "high": 22
+        }
+      ]
+    },
+    {
+      "id": "w953012197",
+      "name": "Phatthalung Train Station",
+      "wikidata": "Q6633357",
+      "names": {
+        "fr": "Phatthalung",
+        "ja": "パッタルン駅",
+        "hi": "फत्तलुंग रेलवे स्टेशन",
+        "th": "สถานีรถไฟพัทลุง"
+      }
+    },
+    {
+      "id": "n12133912376",
+      "name": "Phra Si Mum Mueang",
+      "names": {
+        "th": "พระพุทธนิรโรคันตรายชัยวัฒน์จตุรทิศ"
+      }
+    },
+    {
+      "id": "n14377459566",
+      "name": "Phatthalung City Pillar Shrine",
+      "names": {
+        "th": "ศาลหลักเมืองจังหวัดพัทลุง"
+      }
+    }
   ],
   "sources": [
     {
@@ -95,7 +149,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights along the water"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
@@ -126,6 +180,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }

@@ -75,6 +75,7 @@ try {
         const text = run(["show", `${tree}:${path}`]).stdout.toString();
         if (text.split(find).length !== 2) { notes.push(`${path}: a fix in .andy/fixes/${p.number}.json no longer applies`); continue; }
         git(["update-index", "--cacheinfo", `100644,${git(["hash-object", "-w", "--no-filters", "--stdin"], { input: text.replace(find, () => by) })},${path}`], { env });
+        tree = git(["write-tree"], { env }); // so that the next fix of the same file sees this one
       }
       tree = git(["write-tree"], { env });
     }

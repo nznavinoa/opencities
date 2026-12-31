@@ -71,11 +71,60 @@
     "facing": 279
   },
   "landmarks": [
-    {"id":"w1230262156","name":"Wat Mahathat","wikidata":"Q2552296","names":{"ja":"ワット・マハータート","de":"Wat Mahathat Sukhothai","th":"วัดมหาธาตุ"}},
-    {"id":"w242172353","name":"Wat Si Chum","wikidata":"Q13020832","names":{"zh":"西春寺","ja":"ワット・シーチュム","de":"Wat Si Chum","it":"Wat Si Chum","th":"วัดศรีชุม"}},
-    {"id":"w242171821","name":"Wat Si Sawai","wikidata":"Q1296406","names":{"zh":"西沙瓦寺","ja":"ワット・シーサワーイ","de":"Wat Sri Sawai","th":"วัดศรีสวาย"}},
-    {"id":"w242167791","name":"Wat Sa Si","wikidata":"Q2552377","names":{"zh":"沙西寺","ja":"ワット・サシー","de":"Wat Sa Si","th":"วัดสระศรี"}},
-    {"id":"w242167786","name":"King Ramkhamhaeng Monument","wikidata":"Q29682082","names":{"de":"Ramkhamhaeng-Denkmal","hi":"राम खमहैंग महान की मूर्ति","th":"พระบรมราชานุสาวรีย์พ่อขุนรามคำแหงมหาราช"}}
+    {
+      "id": "w1230262156",
+      "name": "Wat Mahathat",
+      "wikidata": "Q2552296",
+      "names": {
+        "ja": "ワット・マハータート",
+        "de": "Wat Mahathat Sukhothai",
+        "th": "วัดมหาธาตุ"
+      }
+    },
+    {
+      "id": "w242172353",
+      "name": "Wat Si Chum",
+      "wikidata": "Q13020832",
+      "names": {
+        "zh": "西春寺",
+        "ja": "ワット・シーチュム",
+        "de": "Wat Si Chum",
+        "it": "Wat Si Chum",
+        "th": "วัดศรีชุม"
+      }
+    },
+    {
+      "id": "w242171821",
+      "name": "Wat Si Sawai",
+      "wikidata": "Q1296406",
+      "names": {
+        "zh": "西沙瓦寺",
+        "ja": "ワット・シーサワーイ",
+        "de": "Wat Sri Sawai",
+        "th": "วัดศรีสวาย"
+      }
+    },
+    {
+      "id": "w242167791",
+      "name": "Wat Sa Si",
+      "wikidata": "Q2552377",
+      "names": {
+        "zh": "沙西寺",
+        "ja": "ワット・サシー",
+        "de": "Wat Sa Si",
+        "th": "วัดสระศรี"
+      }
+    },
+    {
+      "id": "w242167786",
+      "name": "King Ramkhamhaeng Monument",
+      "wikidata": "Q29682082",
+      "names": {
+        "de": "Ramkhamhaeng-Denkmal",
+        "hi": "राम खमहैंग महान की मूर्ति",
+        "th": "พระบรมราชานุสาวรีย์พ่อขุนรามคำแหงมหาราช"
+      }
+    }
   ],
   "sources": [
     {
@@ -88,7 +137,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
@@ -119,7 +168,19 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ],
-  "private": ["w356165749", "w367790611", "w736403288", "w1564715705", "w1239840008"]
+  "private": [
+    "w356165749",
+    "w367790611",
+    "w736403288",
+    "w1564715705",
+    "w1239840008"
+  ]
 }

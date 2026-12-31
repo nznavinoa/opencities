@@ -10,6 +10,7 @@
 // opencities tracks [folder]             read only what kind of tracks they are again
 // opencities woods [folder]              give its mountain woods the plants that `woods` in place.json names
 // opencities backdrop [folder]           draw the mountains behind a city whose map ends before them, where its file in builder/cities/ describes them
+// opencities skyline [folder]            draw the mountains that people see far past its map, where any stand out
 // opencities viaducts [folder]           put its metro viaducts at the right height again
 // opencities beaches [folder]            read its sandy beaches again
 // opencities street [folder]             read its shops and introductions again, for street level
@@ -53,6 +54,7 @@ const HELP = `OpenCities: build our cities in 3D, together.
   opencities woods places/kr/seoul       Give its mountain woods the plants that "woods" in place.json names
   opencities backdrop places/kr/seoul    Draw the mountains behind a city again, as its file in builder/cities/ describes them
   opencities lifts places/us/portland    Read its cable cars and gondolas again ("new" already does this)
+  opencities skyline places/us/seattle   Draw the mountains far past its map, such as Mount Rainier ("new" already does this)
   opencities viaducts places/fr/paris    Put its metro viaducts at the right height again after the ground changed ("trains" already does this)
       --extract city.osm.pbf              Read a downloaded map file instead of asking the free service
   opencities street places/us/portland   Read its shops and introductions again, for street level ("new" already does this)
@@ -239,6 +241,7 @@ async function create(query) {
   const save = (name, data) => writeFileSync(join(folder, name), data);
   save("place.json", JSON.stringify(about, null, 2) + "\n");
   save("scene.json", JSON.stringify(scene));
+  await (await import("../src/builder/skyline.mjs")).addSkyline(folder, say).catch((e) => say(`The mountains on the horizon couldn't be read (${e.message}). To try again: npm run skyline -- ${folder}`));
   await (await import("../src/builder/sites.mjs")).refreshSites(folder, say, values.extract).catch((e) => say(`Construction sites couldn't be read (${e.message}). To try again: npm run sites -- ${folder}`));
   // A landmark that isn't a building, such as a bridge, isn't in the new map, so its facts are kept.
   const before = old?.landmarks && existsSync(join(folder, "facts.json")) ? JSON.parse(readFileSync(join(folder, "facts.json"), "utf8")) : {};
@@ -316,6 +319,10 @@ try {
     if (!options) throw new Error(`${folder} has no \`backdrop\` in its file in builder/cities/.`);
     const { across } = await (await import("../src/builder/backdrop.mjs")).addBackdrop(folder, options, say);
     say(`Drew the country past the edge from ${across} by ${across} heights.`);
+  }
+  else if (command === "skyline" && target) {
+    const made = await (await import("../src/builder/skyline.mjs")).addSkyline(target.replace(/\/$/, ""), say);
+    say(made ? `Drew the mountains far past the edge from ${made.points} heights.` : "No mountain stands out on this horizon, so there is nothing to draw.");
   }
   else if (command === "viaducts" && target) (await import("../src/builder/trains.mjs")).addViaducts(target.replace(/\/$/, ""), say);
   else if (command === "guesses" && target) await (await import("../src/builder/guesses.mjs")).addGuesses(target.replace(/\/$/, ""), say, { under: values.under });

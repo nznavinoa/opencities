@@ -72,11 +72,43 @@
     "rise": 0.05
   },
   "landmarks": [
-    {"id":"w1427324009","name":"City Pillar Shrine Loei","names":{"th":"ศาลหลักเมืองจังหวัดเลย"}},
-    {"id":"n13977151453","name":"Phu Bo Bit","wikidata":"Q31663633","names":{"th":"ภูบ่อบิด"}},
-    {"id":"w664823500","name":"Wat Si Sutthawat","wikidata":"Q116441493","names":{"th":"วัดศรีสุทธาวาส"}},
-    {"id":"w106747230","name":"Kut Pong Suspension Bridge","names":{"th":"สะพานแขวนกุดป่อง"}},
-    {"id":"w106751937","name":"Loei Palace Hotel","names":{"th":"โรงแรมเลยพาเลซ"}}
+    {
+      "id": "w1427324009",
+      "name": "City Pillar Shrine Loei",
+      "names": {
+        "th": "ศาลหลักเมืองจังหวัดเลย"
+      }
+    },
+    {
+      "id": "n13977151453",
+      "name": "Phu Bo Bit",
+      "wikidata": "Q31663633",
+      "names": {
+        "th": "ภูบ่อบิด"
+      }
+    },
+    {
+      "id": "w664823500",
+      "name": "Wat Si Sutthawat",
+      "wikidata": "Q116441493",
+      "names": {
+        "th": "วัดศรีสุทธาวาส"
+      }
+    },
+    {
+      "id": "w106747230",
+      "name": "Kut Pong Suspension Bridge",
+      "names": {
+        "th": "สะพานแขวนกุดป่อง"
+      }
+    },
+    {
+      "id": "w106751937",
+      "name": "Loei Palace Hotel",
+      "names": {
+        "th": "โรงแรมเลยพาเลซ"
+      }
+    }
   ],
   "sources": [
     {
@@ -89,7 +121,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights along the water"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
@@ -114,6 +146,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }

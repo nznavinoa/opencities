@@ -7,7 +7,7 @@ import { type Key, localeOf } from "@/lib/language";
 import { useText } from "./text";
 import type { Hour, Sky } from "./weather";
 
-const NAMES: Record<Moment, Key> = { cherry: "blossoms", jacaranda: "jacarandas", christmas: "christmas" };
+const NAMES: Record<Moment, Key> = { cherry: "blossoms", jacaranda: "jacarandas", ipe: "ipes", christmas: "christmas" };
 const Bell = ({ at, color }: { at: string; color: string }) => <g transform={at}><path d="M-1.6-4.6C-2-1.5-3.6-.2-4.4 2.6L-2.2 2 0 3.6 2.2 2 4.4 2.6C3.6-.2 2-1.5 1.6-4.6Z" fill={color} /><path d="M-1.7 1.6Q0 2.9 1.7 1.6" stroke="#fff" strokeWidth=".8" fill="none" opacity=".7" /></g>;
 const Bulb = ({ at, color }: { at: string; color: string }) => <g transform={at}><path d="M0-1.6C-4-.4-3.8 4.4 0 8.4 3.8 4.4 4-.4 0-1.6Z" fill={color} /><rect x="-1.3" y="-2.9" width="2.6" height="2" rx=".5" fill="#39573f" /></g>;
 /** A blossom, two jacaranda bells above a third, or three bulbs on a string. */

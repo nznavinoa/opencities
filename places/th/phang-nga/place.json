@@ -84,13 +84,92 @@
     "rise": -0.05
   },
   "landmarks": [
-    {"id":"r20967815","name":"James Bond Island","wikidata":"Q1195730","names":{"zh":"007岛","es":"Ko Tapu","fr":"Khao Phing Kan","ja":"ピンカン島","de":"Khao Phing Kan","pt":"Khao Phing Kan","it":"Khao Phing Kan","ko":"코 타푸","hi":"खाओ फिनग कन्","ru":"Тапу","he":"קו טאפו","fi":"Khow-Ping-Kan","ar":"كو تابو","tr":"Khao Phing Kan","vi":"Đảo James Bond","th":"เขาพิงกัน"}},
-    {"id":"w37840025","name":"Ko Panyi","wikidata":"Q35666803","names":{"th":"เกาะปันหยี"}},
-    {"id":"n14376680662","name":"Wat Suwan Khuha","wikidata":"Q50418332","shape":[{"ends":[[8.4287,98.472],[8.4292,98.4725]],"width":40,"low":5,"high":45}],"names":{"de":"Wat Suwan Khuha","th":"วัดสุวรรณคูหา"}},
-    {"id":"n1641043444","name":"Phung Chang Cave","shape":[{"ends":[[8.4429,98.5155],[8.4429,98.516]],"width":50,"low":20,"high":75}]},
-    {"id":"w1561656796","name":"Phang Nga Museum"}
+    {
+      "id": "r20967815",
+      "name": "James Bond Island",
+      "wikidata": "Q1195730",
+      "names": {
+        "zh": "007岛",
+        "es": "Ko Tapu",
+        "fr": "Khao Phing Kan",
+        "ja": "ピンカン島",
+        "de": "Khao Phing Kan",
+        "pt": "Khao Phing Kan",
+        "it": "Khao Phing Kan",
+        "ko": "코 타푸",
+        "hi": "खाओ फिनग कन्",
+        "ru": "Тапу",
+        "he": "קו טאפו",
+        "fi": "Khow-Ping-Kan",
+        "ar": "كو تابو",
+        "tr": "Khao Phing Kan",
+        "vi": "Đảo James Bond",
+        "th": "เขาพิงกัน"
+      }
+    },
+    {
+      "id": "w37840025",
+      "name": "Ko Panyi",
+      "wikidata": "Q35666803",
+      "names": {
+        "th": "เกาะปันหยี"
+      }
+    },
+    {
+      "id": "n14376680662",
+      "name": "Wat Suwan Khuha",
+      "wikidata": "Q50418332",
+      "shape": [
+        {
+          "ends": [
+            [
+              8.4287,
+              98.472
+            ],
+            [
+              8.4292,
+              98.4725
+            ]
+          ],
+          "width": 40,
+          "low": 5,
+          "high": 45
+        }
+      ],
+      "names": {
+        "de": "Wat Suwan Khuha",
+        "th": "วัดสุวรรณคูหา"
+      }
+    },
+    {
+      "id": "n1641043444",
+      "name": "Phung Chang Cave",
+      "shape": [
+        {
+          "ends": [
+            [
+              8.4429,
+              98.5155
+            ],
+            [
+              8.4429,
+              98.516
+            ]
+          ],
+          "width": 50,
+          "low": 20,
+          "high": 75
+        }
+      ]
+    },
+    {
+      "id": "w1561656796",
+      "name": "Phang Nga Museum"
+    }
   ],
-  "private": ["w665172253"],
+  "private": [
+    "w665172253"
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -102,7 +181,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
@@ -133,9 +212,22 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ],
   "hillsInWater": [
-    { "at": [8.3335, 98.487], "radius": 2200, "why": "OpenStreetMap's coastline leaves out this shore with its mangroves and two limestone hills" }
+    {
+      "at": [
+        8.3335,
+        98.487
+      ],
+      "radius": 2200,
+      "why": "OpenStreetMap's coastline leaves out this shore with its mangroves and two limestone hills"
+    }
   ]
 }

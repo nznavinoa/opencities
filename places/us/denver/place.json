@@ -131,7 +131,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "USDA NAIP through USGS",
@@ -145,7 +145,18 @@
       "url": "https://www.usgs.gov/3d-elevation-program",
       "used": "Building heights and ground heights from the 2020 laser scan"
     },
-    {"name":"OpenCities contributors","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/denver-16th-street.mjs","used":"Paving of 16th Street"}
+    {
+      "name": "OpenCities contributors",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/denver-16th-street.mjs",
+      "used": "Paving of 16th Street"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
+    }
   ],
   "measured": "2026-12-26",
   "heights": "Measured by the 2020 laser scan where possible, otherwise from OpenStreetMap or estimated",
@@ -167,10 +178,74 @@
     "rise": -0.1
   },
   "landmarks": [
-    {"id":"w34008043","name":"Colorado State Capitol","wikidata":"Q1111402","names":{"zh":"科罗拉多州议会大厦","es":"Capitolio del Estado de Colorado","fr":"Capitole de l'État du Colorado","ja":"コロラド州会議事堂","de":"Colorado State Capitol","pt":"Capitólio Estadual do Colorado","it":"Campidoglio","ru":"Капитолий штата Колорадо","fi":"Colorado State Capitol"}},
-    {"id":"w25650822","name":"Union Station","wikidata":"Q3550021","names":{"zh":"聯合車站","es":"Denver Union Station","fr":"Denver Union","ja":"ユニオン駅","it":"Stazione di Denver Union","hi":"यूनियन स्टेशन","pl":"Denver Union Station"}},
-    {"id":"w36729544","name":"Daniels & Fisher Tower","wikidata":"Q901770","names":{}},
-    {"id":"w35205743","name":"Denver Art Museum","also":["w35205641"],"wikidata":"Q1189960","names":{"zh":"丹佛美術館","es":"Museo de Arte de Denver","fr":"Musée d'Art de Denver","ja":"デンバー美術館","de":"Denver Art Museum","pt":"Denver Art Museum","it":"Denver Art Museum","ko":"덴버 미술관","pl":"Muzeum Sztuki w Denver","ru":"Денверский художественный музей","he":"המוזיאון לאמנות","ar":"متحف دنفر للفنون","tr":"Denver Sanat Müzesi"}},
-    {"id":"w34414979","name":"Denver Museum of Nature & Science","wikidata":"Q3330052","names":{"zh":"丹佛自然歷史博物館","fr":"Musée de la nature et des sciences de Denver","ja":"デンバー自然科学博物館"}}
+    {
+      "id": "w34008043",
+      "name": "Colorado State Capitol",
+      "wikidata": "Q1111402",
+      "names": {
+        "zh": "科罗拉多州议会大厦",
+        "es": "Capitolio del Estado de Colorado",
+        "fr": "Capitole de l'État du Colorado",
+        "ja": "コロラド州会議事堂",
+        "de": "Colorado State Capitol",
+        "pt": "Capitólio Estadual do Colorado",
+        "it": "Campidoglio",
+        "ru": "Капитолий штата Колорадо",
+        "fi": "Colorado State Capitol"
+      }
+    },
+    {
+      "id": "w25650822",
+      "name": "Union Station",
+      "wikidata": "Q3550021",
+      "names": {
+        "zh": "聯合車站",
+        "es": "Denver Union Station",
+        "fr": "Denver Union",
+        "ja": "ユニオン駅",
+        "it": "Stazione di Denver Union",
+        "hi": "यूनियन स्टेशन",
+        "pl": "Denver Union Station"
+      }
+    },
+    {
+      "id": "w36729544",
+      "name": "Daniels & Fisher Tower",
+      "wikidata": "Q901770",
+      "names": {}
+    },
+    {
+      "id": "w35205743",
+      "name": "Denver Art Museum",
+      "also": [
+        "w35205641"
+      ],
+      "wikidata": "Q1189960",
+      "names": {
+        "zh": "丹佛美術館",
+        "es": "Museo de Arte de Denver",
+        "fr": "Musée d'Art de Denver",
+        "ja": "デンバー美術館",
+        "de": "Denver Art Museum",
+        "pt": "Denver Art Museum",
+        "it": "Denver Art Museum",
+        "ko": "덴버 미술관",
+        "pl": "Muzeum Sztuki w Denver",
+        "ru": "Денверский художественный музей",
+        "he": "המוזיאון לאמנות",
+        "ar": "متحف دنفر للفنون",
+        "tr": "Denver Sanat Müzesi"
+      }
+    },
+    {
+      "id": "w34414979",
+      "name": "Denver Museum of Nature & Science",
+      "wikidata": "Q3330052",
+      "names": {
+        "zh": "丹佛自然歷史博物館",
+        "fr": "Musée de la nature et des sciences de Denver",
+        "ja": "デンバー自然科学博物館"
+      }
+    }
   ]
 }

@@ -47,5 +47,9 @@ main: bdb54f9c8
 #1843 46841340b Draw the layers of Santorini's cliffs
 #1844 f11a4e4f7 Give the houses of Fira doors, windows and stone footings
 #1847 eeb7b5725 Let ducks swim in the sea and hens fly around people
+#1848 178b203b9 Show the far mountains on the skylines of 180 places
 #1592 066ae56df Show the houses that 53 more wide maps left out
 #1417 6f28373b0 Add the time of year, with a badge for what is special in view
+
+Left out:
+#1849 Add Santorini's stairs and stone walls: clashes in places/gr/santorini/LESSONS.md

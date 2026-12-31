@@ -80,11 +80,48 @@
     "rise": -0.1
   },
   "landmarks": [
-    {"id":"n4625489767","name":"Wat Phra Phutthachai","wikidata":"Q13020771","names":{"de":"Wat Phra Phutthachai","th":"วัดพระพุทธฉาย"}},
-    {"id":"n5589680721","name":"Saraburi City Pillar Shrine","names":{"th":"ศาลหลักเมืองสระบุรี"}},
-    {"id":"w906232407","name":"Saraburi Railway Station","wikidata":"Q6633392","names":{"zh":"沙拉武里站","fr":"Saraburi","ja":"サラブリー駅","hi":"सराबुरी रेलवे स्टेशन","th":"สถานีรถไฟสระบุรี"}},
-    {"id":"w1536434901","name":"Wat Khao Khuba","names":{"th":"วัดเขาคูบา"}},
-    {"id":"r14582852","name":"Saraburi City Hall","names":{"th":"ศาลากลางจังหวัดสระบุรี"}}
+    {
+      "id": "n4625489767",
+      "name": "Wat Phra Phutthachai",
+      "wikidata": "Q13020771",
+      "names": {
+        "de": "Wat Phra Phutthachai",
+        "th": "วัดพระพุทธฉาย"
+      }
+    },
+    {
+      "id": "n5589680721",
+      "name": "Saraburi City Pillar Shrine",
+      "names": {
+        "th": "ศาลหลักเมืองสระบุรี"
+      }
+    },
+    {
+      "id": "w906232407",
+      "name": "Saraburi Railway Station",
+      "wikidata": "Q6633392",
+      "names": {
+        "zh": "沙拉武里站",
+        "fr": "Saraburi",
+        "ja": "サラブリー駅",
+        "hi": "सराबुरी रेलवे स्टेशन",
+        "th": "สถานีรถไฟสระบุรี"
+      }
+    },
+    {
+      "id": "w1536434901",
+      "name": "Wat Khao Khuba",
+      "names": {
+        "th": "วัดเขาคูบา"
+      }
+    },
+    {
+      "id": "r14582852",
+      "name": "Saraburi City Hall",
+      "names": {
+        "th": "ศาลากลางจังหวัดสระบุรี"
+      }
+    }
   ],
   "sources": [
     {
@@ -97,7 +134,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights along the water"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
@@ -128,6 +165,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }
