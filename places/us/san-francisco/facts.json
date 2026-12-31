@@ -6788,8 +6788,7 @@
     "year": "1922-06-22",
     "use": "cinema",
     "website": "https://www.castrotheatre.com/",
-    "wikidata": "Q2941518",
-    "height": 14.5
+    "wikidata": "Q2941518"
   },
   "w1212166677": {
     "name": "Building 5",
@@ -12427,5 +12426,8 @@
     "name": "Star of the Sea Roman Catholic Church",
     "use": "religious",
     "height": 10.5
+  },
+  "w264449303": {
+    "name": "Four Seasons Houses"
   }
 }

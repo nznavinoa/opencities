@@ -29,3 +29,7 @@
 - **Cloud machines can read OpenStreetMap's buildings from Overture's public files,** even when the free map service is out of reach. The script downloads only the parts that overlap the map.
 - **A flat field needs finer ground.** The map's ground has a point every 32 m, so the field lay on a slope. `hills.fine` in `scene.json` makes a few squares finer and level.
 - **From far away the ground hides a thin surface that lies on it.** Raise the turf in the light drawing by about 1 m.
+- **People stand on the light version of a landmark, also up close.** Simplifying turned front stairs into walls and holes. Give `landmark` a simpler drawing as `plain`, with every flight as one smooth slope that runs on for 1.2 m under the sidewalk (`ramp` and `simplest` in `victorian-kit.mjs`).
+- **A landmark can stand where the map had plain blocks without an id.** They then show through its walls. `clear` in `san-francisco.mjs` takes them away, with the trees that were really the roof.
+- **Leave the sky out of the scan.** Above Sutro Tower the scan has stray points up to 26 m over the masts. Count points close to a mast, not the highest one.
+- **Write grids as posts and strips for the light version.** The Transamerica Pyramid's light shape went from 542 to 104 KB when each post ran up the slope in one piece.
