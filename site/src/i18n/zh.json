@@ -966,5 +966,8 @@
   "dev.flow.far": "只向 GitHub 查询最近 {days} 天的数据，因此此时段仅显示下列日期。",
   "dev.flow.from": "GitHub 上的内容太多，无法一次读完，因此 {when} 及之前的部分情况没有计入。",
   "dev.open.now": "目前有 {n} 个打开的 pull request",
-  "dev.open.more": "现在打开的拉取请求至少有 {n} 个"
+  "dev.open.more": "现在打开的拉取请求至少有 {n} 个",
+  "christmas": "圣诞彩灯",
+  "season": "季节",
+  "season.today": "今天"
 }
