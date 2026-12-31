@@ -38,7 +38,7 @@ import { roadsOf } from "./roads.ts";
 import { type HotelOf, type ShopFile, shopsOf, shopStreets, sortShops } from "./shops.ts";
 import type { Look } from "../shaders.ts";
 import { thingsOf } from "./things.ts";
-import { streetNear } from "./street-near.ts";
+import { bridgeUnder, streetNear } from "./street-near.ts";
 import type { Furniture, streetFurniture } from "./street-furniture.ts";
 import type { Land } from "./bird-seats.ts";
 import type { wildlifeOf } from "./wildlife.ts";
@@ -174,11 +174,11 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
     if (list !== planted) { things.plant(list, city.streamTrees); planted = list; }
   };
   /** Puts the person beside the nearest street or on the nearest bridge, never inside a building. */
-  const placeAt = (px: number, pz: number, side: ReturnType<typeof streetNear>) => {
+  const placeAt = (px: number, pz: number, side: ReturnType<typeof streetNear>, y?: number) => {
     refresh(side?.x ?? px, side?.z ?? pz);
     const facing = yaw;
     if (side) { at.set(side.x, side.y ?? world.ground(side.x, side.z), side.z); yaw = Math.cos(side.along - facing) < 0 ? side.along + Math.PI : side.along; }
-    else at.set(px, world.ground(px, pz), pz);
+    else at.set(px, y ?? world.ground(px, pz), pz);
     if (!driving) world.push(at, RADIUS, TALL);
     if (skis) { skis.run = skis.kit.start(at.x, at.y, at.z, yaw + Math.PI); skis.ball = null; skis.climb = 0; skis.snow.hide(); }
     // Looking down the street, whichever way is closer to where they looked before.
@@ -189,16 +189,21 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
   };
   // A slow street file must neither delay a walk nor move someone who has set off.
   let retryArrival: (() => void) | undefined;
-  const go = async (px: number, pz: number, exact = false) => {
+  const go = async (px: number, pz: number, target: boolean | Place["walk"] = false, starting = false) => {
     if (closed()) return false;
     finish(false);
     retryArrival = undefined;
     const move = ++moving, paths = walk;
+    const arrival = typeof target === "object" && !driving ? target : null;
+    const exact = target === true || Boolean(arrival);
     const waiting = sides && !sidewalk && !exact && !driving;
     const side = exact ? null : streetNear(roads, driving ? motorDecks : decks, px, pz, driving ? { left, facing: yaw } : undefined, paths, sidewalk);
     if (street && !await street.prepare(side?.x ?? px, side?.z ?? pz)) return false;
     if (closed() || move !== moving) return false;
-    placeAt(px, pz, side);
+    if (arrival) yaw = -(arrival.facing ?? 0) * Math.PI / 180;
+    // A city's own starting spot can be on a bridge. Someone else's spot has its own height.
+    placeAt(px, pz, side, arrival || (exact && starting) ? bridgeUnder(roads, decks, px, pz, world.bridge) : undefined);
+    if (arrival) pitch = arrival.rise ?? pitch;
     street?.placed();
     if (waiting && side && side.y === undefined) {
       const { x, z } = at;
@@ -320,7 +325,7 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
   };
   // Whoever comes to someone else arrives a step to their right, so they see each other.
   const step = start.beside ? 1.6 : 0;
-  if (!await go(start.x + Math.cos(start.facing) * step, start.z - Math.sin(start.facing) * step, start.exact)) { avatar.dispose(); return null; }
+  if (!await go(start.x + Math.cos(start.facing) * step, start.z - Math.sin(start.facing) * step, start.exact, start.high === undefined)) { avatar.dispose(); return null; }
   // A link with only a spot often names a building. From deep inside a large one the walls can lead to another blank corner, so begin on its street.
   if (start.hold && start.high === undefined && Math.hypot(at.x - start.x, at.z - start.z) > step + 2 && !await go(start.x, start.z)) { avatar.dispose(); return null; }
   pitch = start.rise ?? pitch;

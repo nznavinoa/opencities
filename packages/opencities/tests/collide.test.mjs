@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { roofsNear, roofsOf } from "../src/engine/explore/roofs.ts";
-import { streetNear } from "../src/engine/explore/street-near.ts";
+import { bridgeUnder, streetNear } from "../src/engine/explore/street-near.ts";
 import { pavedOn, worldOf } from "../src/engine/explore/collide.ts";
 import { driveOf } from "../src/engine/explore/drive.ts";
 import { solidsOf } from "../src/engine/pick.ts";
@@ -100,6 +100,13 @@ test("choosing a spot leads to the sidewalk of the nearest street, or onto a bri
   assert.ok(Math.abs(Math.abs(street.x) - 6.6) < 1e-6 && street.z === 5 && street.y === undefined);
   assert.equal(bridge.y, 10);
   assert.ok(Math.abs(bridge.z + 100) < 5);
+});
+test("a starting spot on a bridge is on its road, and one beside or under it stays on the ground", () => {
+  // A bridge going east, 10 meters up, and a street that runs under it.
+  const roads = [[10, 0, -100, 0, 100]], decks = [[20, -400, 0, 20, 400, 0, 20]], { bridge } = worldOf([], () => 0, decks);
+  assert.equal(bridgeUnder(roads, decks, 90, 4, bridge), 10);
+  assert.equal(bridgeUnder(roads, decks, 90, 30, bridge), undefined);
+  assert.equal(bridgeUnder(roads, decks, 1, 4, bridge), undefined);
 });
 test("people walk through a gate under a wall, slide along its sides, and are stopped beside it", () => {
   // A wall 4 m thick and 8 m tall across the way, with a gate 4 m wide.

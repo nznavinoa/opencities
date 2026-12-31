@@ -1837,9 +1837,9 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       if (done && !still) view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
       return Boolean(done);
     },
-    /** Puts the person on the street nearest to a spot, and turns them toward it if asked. */
-    async visit(at: [lat: number, lon: number], look = false) {
-      const [x, y] = flat(at), done = await person?.go(x / 2, -y / 2);
+    /** Visits the nearest street, or the city's exact starting view on foot. */
+    async visit(at: [lat: number, lon: number], look = false, walk?: Place["walk"]) {
+      const [x, y] = flat(at), done = await person?.go(x / 2, -y / 2, walk);
       if (done && look) person?.face(x / 2, -y / 2);
       wake();
       return Boolean(done);

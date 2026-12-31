@@ -56,3 +56,10 @@ export function streetNear(roads: number[][], decks: Deck[], px: number, pz: num
   for (const d of decks) if (d[0] >= (!lane && walk ? 2 : 4)) look(d, 3);
   return best();
 }
+
+/** The height of the bridge that someone's exact spot is on. Nothing when a street is nearer, such as one that runs under it. */
+export function bridgeUnder(roads: number[][], decks: Deck[], x: number, z: number, bridge: (x: number, y: number, z: number) => number) {
+  const y = streetNear(roads, decks, x, z, undefined, [])?.y;
+  const up = y === undefined ? -Infinity : bridge(x, y, z);
+  return up === -Infinity ? undefined : up;
+}
