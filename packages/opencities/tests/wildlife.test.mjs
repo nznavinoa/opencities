@@ -24,8 +24,8 @@ const trees = Array.from({ length: 40 }, (_, i) => ({ x: -40 + (i % 8) * 6, z: -
 const things = { clear: (x, z, half = 0) => trees.every((t) => Math.hypot(t.x - x, t.z - z) > 1.2 + half), treesNear: (x, z) => trees.filter((t) => Math.hypot(t.x - x, t.z - z) < 32), standing: Array.from({ length: 10 }, (_, i) => ({ x: -4.5, z: i * 20 - 100, r: 0.1, tall: 8 })) };
 const land = { green: [square(0, 0, 200)], water: [square(-50, 0, 20)], land: [], islands: [], inland: true };
 const uniforms = (night = 0) => Object.fromEntries(["uSun", "uBeam", "uShade", "uHorizon", "uStorm", "uFar", "uNight"].map((k) => [k, { value: k === "uNight" ? night : 1 }]));
-function here(animals, night = 0, scene = new THREE.Scene()) {
-  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 1000), life = wildlifeOf(scene, world, { edge: (x) => Math.abs(x) - 4 }, things, uniforms(night), land, false, animals);
+function here(animals, night = 0, scene = new THREE.Scene(), { small = false, on = world, at = land } = {}) {
+  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 1000), life = wildlifeOf(scene, on, { edge: (x) => Math.abs(x) - 4 }, things, uniforms(night), at, small, animals);
   camera.position.set(0, 2, 0); camera.updateMatrixWorld();
   const me = { x: -10, y: 0, z: 0 };
   return { life, me, run(seconds, each, others) { for (let i = 0; i < seconds * 30; i++) { life.follow(1 / 30, me, 0, camera, others); each?.(life.flocks.filter((l) => l.on)); } return life.flocks.filter((l) => l.on); } };
@@ -71,21 +71,39 @@ test("a flock flees from whoever comes close, also from others, and comes down e
   }
 });
 test("nobody runs through a hen, also when they keep after her", () => {
-  let hits = 0;
+  let hits = 0, through = 0;
   for (let n = 0; n < 40; n++) {
     const { run, me, life } = here({ birds: [["chicken", 1]] }), l = run(3)[0], hen = l.birds[0], a = Math.random() * 6.28, camera = new THREE.PerspectiveCamera();
     l.birds.length = 1; l.wait = 0; for (const o of life.flocks) if (o !== l) { o.on = false; o.birds = []; o.wait = 1e9; }
     Object.assign(hen, { how: "stand", x: -12, y: 0, z: 0, aim: null, seat: "lawn", home: { x: -12, y: 0, z: 0 } });
-    let dx = Math.sin(a), dz = Math.cos(a), under = 0; Object.assign(me, { x: -12 - dx * 14, z: -dz * 14 });
+    let dx = Math.sin(a), dz = Math.cos(a), under = 0, least = 9; Object.assign(me, { x: -12 - dx * 14, z: -dz * 14 });
     // As fast as an avatar walks, and always toward her.
     for (let t = 0; t < 3; t += 1 / 60) {
       const x = hen.x - me.x, z = hen.z - me.z, d = Math.hypot(x, z) || 1; dx += (x / d - dx) * 0.06; dz += (z / d - dz) * 0.06;
       me.x += (dx * 16) / 60; me.z += (dz * 16) / 60; life.follow(1 / 60, me, 16, camera);
       if (Math.hypot(hen.x - me.x, hen.z - me.z) < 0.45 && hen.y < 1) under += 1 / 60;
+      if (hen.y < 1.7) least = Math.min(least, Math.hypot(hen.x - me.x, hen.z - me.z));
     }
     if (under > 0.2) hits++;
+    if (least < 0.35) through++;
   }
-  assert.ok(hits < 4, `${hits} of 40 times under someone's feet`);
+  assert.ok(hits < 4, `${hits} of 40 times under someone's feet`); assert.equal(through, 0, "she flew through someone");
+});
+test("a hen flees away from whoever runs at her, and in time, also where she is hemmed in", () => {
+  for (const tight of [false, true]) {
+    const { clear } = things; let behind = 0, late = 0;
+    try { for (let n = 0; n < 40; n++) {
+      things.clear = clear;
+      const { run, me, life } = here({ birds: [["chicken", 1]] }), l = run(3)[0], hen = l.birds[0], a = Math.random() * 6.28, dx = Math.sin(a), dz = Math.cos(a), camera = new THREE.PerspectiveCamera();
+      l.birds.length = 1; l.wait = 0; for (const o of life.flocks) if (o !== l) { o.on = false; o.birds = []; o.wait = 1e9; }
+      Object.assign(hen, { how: "stand", x: -12, y: 0, z: 0, aim: null, seat: "lawn", home: { x: -12, y: 0, z: 0 } }); Object.assign(me, { x: -12 - dx * 14, z: -dz * 14 });
+      if (tight) things.clear = () => false;
+      for (let t = 0; t < 0.9 && hen.how === "stand"; t += 1 / 60) { me.x += (dx * 16) / 60; me.z += (dz * 16) / 60; life.follow(1 / 60, me, 16, camera); }
+      if (Math.hypot(hen.x - me.x, hen.z - me.z) < 1) late++;
+      if ((hen.to.x - hen.from.x) * dx + (hen.to.z - hen.from.z) * dz < -1) behind++;
+    } } finally { things.clear = clear; }
+    assert.equal(late, 0, "she waited too long"); assert.ok(behind < 8, `toward them ${behind} of 40 times`);
+  }
 });
 test("birds stay on top of a path that is laid under them", () => {
   let laid = 0; const floor = world.floor; world.floor = (x, y, z) => Math.max(floor(x, y, z), laid);
@@ -101,6 +119,24 @@ test("chickens run first, and owls come out only at night", () => {
   const animals = { birds: [["tawny-owl", 1], ["pigeon", 9]] };
   assert.ok(here(animals).run(20).every(({ id }) => id === "pigeon"));
   const night = here(animals, 1).run(20); assert.ok(night.length && night.every(({ id, birds: [o] }) => id === "tawny-owl" && ["tree", "roof", "lamp"].includes(o.seat)));
+});
+test("ducks swim in the sea where it is drawn, also where the ground's coarse heights say more", () => {
+  // Land from 20 m west of the middle eastward, and a slope that goes on under the sea.
+  const slope = (x) => (x < -20 ? 1.7 : 0), on = { ...world, ground: slope, floor: (x, y, z) => Math.max(slope(x), world.floor(x, y, z)) };
+  const at = { green: [], water: [], land: [square(180, 0, 200)], islands: [], piers: [square(-60, 0, 8)] }, scene = new THREE.Scene(), { run } = here({ birds: [["mallard", 1]] }, 0, scene, { on, at }); let swam = 0, landed = 0; const flew = new Set();
+  run(120, (all) => { for (const b of all.flatMap((l) => l.birds)) {
+    if (b.how === "fly") flew.add(b);
+    if (b.how !== "stand" || b.seat !== "water") continue;
+    swam++; if (flew.has(b)) landed++; assert.equal(b.y, 0); assert.ok(b.x < -20 && !(Math.abs(b.x + 60) < 8 && Math.abs(b.z) < 8), "on land or a pier");
+  } });
+  const lines = scene.children.filter((m) => m.count && m.geometry.attributes.aWater && m.geometry.attributes.aBend).flatMap((m) => [...m.geometry.attributes.aWater.array].slice(0, m.count));
+  assert.ok(lines.includes(0), "nothing hides their feet"); assert.ok(lines.every((y) => y === 0 || y < -1e4));
+  assert.ok(swam > 1000); assert.ok(landed > 0, "none came down on the sea");
+});
+test("a phone also shows hens where they walk the streets", () => {
+  let met = 0;
+  for (let k = 0; k < 20; k++) if (here(animalsOf("us/honolulu"), 0, undefined, { small: true }).run(10).some((l) => l.id === "chicken")) met++;
+  assert.ok(met > 14, `${met} of 20 times`);
 });
 test("birds on a roof sit in small groups with gaps between them, and look different ways", () => {
   for (let k = 0; k < 200; k++) {
