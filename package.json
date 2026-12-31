@@ -26,6 +26,7 @@
     "areas": "node packages/opencities/bin/opencities.mjs areas",
     "sights": "node packages/opencities/bin/opencities.mjs sights",
     "tree-shapes": "node packages/opencities/bin/opencities.mjs tree-shapes",
+    "famous-trees": "node packages/opencities/bin/opencities.mjs famous-trees",
     "languages": "node packages/opencities/bin/opencities.mjs languages",
     "street": "node packages/opencities/bin/opencities.mjs street",
     "postboxes": "node packages/opencities/bin/opencities.mjs postboxes",

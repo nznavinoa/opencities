@@ -257,6 +257,10 @@
       }
     }
   ],
+  "famousTrees": [
+    {"listed": true, "streets": ["Dolores Street"], "source": "https://data.sf.gov/d/tkzw-k3nq", "checked": "2026-12-30"},
+    {"listed": true, "parks": [[37.7596, -122.4269]], "source": "https://data.sf.gov/d/tkzw-k3nq", "checked": "2026-12-30"}
+  ],
   "tunnels": [
     {
       "from": [

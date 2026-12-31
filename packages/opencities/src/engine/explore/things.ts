@@ -27,10 +27,10 @@ export function thingsOf(ground: Ground, roads: Roads) {
   /** A few recorded trees stand in the drawn road, where they would only be in the way. */
   const skip = (p: Post) => { let is = onRoad.get(p); if (is === undefined) onRoad.set(p, (is = roads.edge(p.x, p.z) < 0)); return is; };
   return {
-    treesNear(x:number,z:number){
+    treesNear(x:number,z:number,far=32){
       const result:Post[]=[]
-      for(let i=Math.floor((x-32)/CELL);i<=Math.floor((x+32)/CELL);i++)for(let j=Math.floor((z-32)/CELL);j<=Math.floor((z+32)/CELL);j++)
-        for(const t of trees.get(square(i,j))??[])if(Math.hypot(t.x-x,t.z-z)<32)result.push(t)
+      for(let i=Math.floor((x-far)/CELL);i<=Math.floor((x+far)/CELL);i++)for(let j=Math.floor((z-far)/CELL);j<=Math.floor((z+far)/CELL);j++)
+        for(const t of trees.get(square(i,j))??[])if(Math.hypot(t.x-x,t.z-z)<far)result.push(t)
       return result
     },
     /** The place's trees, three numbers each: east and north in half meters, and height in tenths of a meter with the shape of the crown. The numbers match how trees are drawn. */
