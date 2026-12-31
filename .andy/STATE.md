@@ -1,6 +1,6 @@
 # What is in this build
 
-main: bdb54f9c8
+main: d06413cf6
 
 #1541 fa29bf5a9 Take the heights of buildings in 96 places from a satellite, where they were guesses
 #1386 de4830a0e Fill in the blocks around Dolores Park, with Mission High School, Mission Dolores and the Light House
@@ -12,7 +12,7 @@ main: bdb54f9c8
     places/us/san-francisco/scene.json: both changed hills.steps, so the later one counts
     places/us/san-francisco/scene.json: both changed hills.fine.squares, so the later one counts
     places/us/san-francisco/scene.json: both changed hills.fine.steps, so the later one counts
-#1664 48b43115f Add container ports to 23 places and make docks lighter
+#1664 03a893671 Add container ports to 23 places and make docks lighter
 #1517 378e0f252 Give Lisbon's bridge its cables, and take the posts under the tracks of seven bridges out of the rivers
 #1654 02611df32 Draw the tiled walls around Seoul's old palaces
 #1655 454637942 Give London and Düsseldorf surveyed building heights
@@ -21,7 +21,7 @@ main: bdb54f9c8
 #1663 27093c457 Pave sidewalks the way each city does
 #1700 ecc35dae8 Show a change on the metrics page after every daily round
 #1704 22d557cc6 Take street names off 14 buildings beside paved streets
-#1708 e2ff52fce Lay streets level along hillsides and draw their bends round, in every place
+#1708 bc171abbe Lay streets level along hillsides and draw their bends round, in every place
 #1709 e55903162 Light the top of the Empire State Building, with its hourly sparkle
 #1713 fc502ec54 Start new cities with the colors of their region
 #1714 37cefd199 Show whole garages and front doors on hilly streets
@@ -45,11 +45,13 @@ main: bdb54f9c8
 #1841 a0d287178 Grow wild grass on Honolulu's hills
 #1842 92833025f Find addresses in the search box
 #1843 46841340b Draw the layers of Santorini's cliffs
-#1844 f11a4e4f7 Give the houses of Fira doors, windows and stone footings
-#1847 eeb7b5725 Let ducks swim in the sea and hens fly around people
+#1844 0c4e69d3b Give the houses of Fira doors, windows and stone footings
+#1847 710f91a0d Let ducks swim in the sea and hens fly around people
 #1848 178b203b9 Show the far mountains on the skylines of 180 places
-#1592 066ae56df Show the houses that 53 more wide maps left out
+#1849 c35983a31 Add Santorini's stairs and stone walls
+#1850 5f184e996 Name the changes that a merge train left behind
+#1592 5ea0dff37 Show the houses that 53 more wide maps left out
 #1417 6f28373b0 Add the time of year, with a badge for what is special in view
 
 Left out:
-#1849 Add Santorini's stairs and stone walls: clashes in places/gr/santorini/LESSONS.md
+#1851 Gather the view settings under one button: clashes in site/src/components/home.tsx

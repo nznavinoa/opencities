@@ -155,10 +155,10 @@ export function frontsOf(scene: THREE.Scene, ground: Ground, paint: () => THREE.
       const start = performance.now();
       while (performance.now() - start < 1.2) {
         const { done, value } = making.next();
-        if (!done && value) { const own = new THREE.Mesh(value, paint()); own.renderOrder = 10; scene.add(own); drawn.push(own); return true; }
+        if (value instanceof THREE.BufferGeometry) { const own = new THREE.Mesh(value as THREE.BufferGeometry, paint()); own.renderOrder = 10; scene.add(own); drawn.push(own); return true; }
         if (!done) continue;
         making = undefined;
-        faced.set(at.x, at.z, value as number);
+        faced.set(at.x, at.z, value ?? 0);
         drop(old);
         return false;
       }

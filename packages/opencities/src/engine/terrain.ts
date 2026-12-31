@@ -38,17 +38,17 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
     normal[k + 2] = z / long;
   };
 
-  /** The ground of a box. With `only`, a list of finer squares, it holds nothing else. */
-  function exact({ x0, z0, x1, z1 }: Bounds, compact = false, only?: number[]) {
+  /** The ground of a box. With `only`, a list of finer squares, it holds nothing else. It writes into `places` where the six numbers of each square named there are in the index. */
+  function exact({ x0, z0, x1, z1 }: Bounds, compact = false, only?: number[], places?: Map<number, number>) {
     const width = only ? 0 : x1 - x0 + 1, depth = only ? 0 : z1 - z0 + 1, n = fine?.across ?? 1, w = n + 1;
     const inside: [number, number][] = only?.map((k) => [k % across, Math.floor(k / across)]) ?? [];
     if (!only && finer?.size) for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) if (finer.has(j * across + i)) inside.push([i, j]);
     // A level block looks the same as a fan from its middle. It keeps every corner on its edge, so no gap opens beside it. One cell more on each side has to be level too, or the light would change.
-    const blocks: [number, number][] = [], inBlock = new Uint8Array((width - 1) * (depth - 1));
+    const blocks: [number, number][] = [], inBlock = new Uint8Array(only ? 0 : (width - 1) * (depth - 1));
     for (let z = 0; z + LEVEL < depth; z += LEVEL) for (let x = 0; x + LEVEL < width; x += LEVEL) {
       const up = at(x0 + x, z0 + z);
       let level = true;
-      for (let j = z - 1; level && j <= z + LEVEL + 1; j++) for (let i = x - 1; level && i <= x + LEVEL + 1; i++) level = at(x0 + i, z0 + j) === up && !finer?.has((z0 + j) * across + x0 + i);
+      for (let j = z - 1; level && j <= z + LEVEL + 1; j++) for (let i = x - 1; level && i <= x + LEVEL + 1; i++) level = at(x0 + i, z0 + j) === up && !finer?.has((z0 + j) * across + x0 + i) && !places?.has((z0 + j) * across + x0 + i);
       if (!level) continue;
       blocks.push([x, z]);
       for (let j = z; j < z + LEVEL; j++) inBlock.fill(1, j * (width - 1) + x, j * (width - 1) + x + LEVEL);
@@ -74,6 +74,8 @@ export function terrainGrid({ half, across, fine }: Hills, heights: Float32Array
       if (a === LEFT_OUT) continue;
       vertex(positions, normals, a * 3, x0 + i, z0 + j);
       if (i + 1 === width || j + 1 === depth || inBlock[j * (width - 1) + i] || finer?.has((z0 + j) * across + x0 + i)) continue;
+      const square = (z0 + j) * across + x0 + i;
+      if (places?.has(square)) places.set(square, k);
       const b = a + 1, d = place ? place[c + width] : c + width, e = d + 1;
       indices[k++] = a;
       indices[k++] = d;
@@ -209,21 +211,14 @@ function chooser(count: number, box: (i: number) => THREE.Box3, fine: (i: number
 }
 
 /** Draws the squares with level roads near the visitor, in place of the same ones in `whole`, the ground of the entire map. One patch changes at a time, so no frame waits for all of them. */
-export function levelPatches({ half, across, fine }: Hills, grid: ReturnType<typeof terrainGrid>, measured: Map<number, Float32Array>, whole: THREE.Mesh, material: THREE.ShaderMaterial) {
+export function levelPatches({ half, across }: Hills, grid: ReturnType<typeof terrainGrid>, /** Where each of the squares is in the index of `whole`. */ places: ReadonlyMap<number, number>, whole: THREE.Mesh, material: THREE.ShaderMaterial) {
   const index = whole.geometry.index!, cell = (2 * half) / (across - 1), side = Math.ceil((across - 1) / PATCH_CELLS), own = new Map<number, number[]>();
-  let sum = 0;
-  for (const step of fine!.level!) {
-    sum += step;
-    const patch = Math.floor(Math.floor(sum / across) / PATCH_CELLS) * side + Math.floor((sum % across) / PATCH_CELLS), list = own.get(patch);
-    if (list) list.push(sum); else own.set(patch, [sum]);
+  for (const square of places.keys()) {
+    const patch = Math.floor(Math.floor(square / across) / PATCH_CELLS) * side + Math.floor((square % across) / PATCH_CELLS), list = own.get(patch);
+    if (list) list.push(square); else own.set(patch, [square]);
   }
-  // `whole` holds six numbers for each square, row by row, without the measured ones.
-  const skipped = [...measured.keys()].sort((a, b) => a - b);
-  const placeOf = (square: number) => {
-    let low = 0, high = skipped.length;
-    while (low < high) { const mid = (low + high) >> 1; if (skipped[mid] < square) low = mid + 1; else high = mid; }
-    return (square - Math.floor(square / across) - low) * 6;
-  };
+  /** The numbers of the plain squares that are out. */
+  const kept = new Map<number, THREE.TypedArray>();
   const patches = [...own].map(([patch, squares]) => {
     const x = (patch % side) * PATCH_CELLS * cell - half, z = Math.floor(patch / side) * PATCH_CELLS * cell - half, long = PATCH_CELLS * cell;
     return { squares, box: new THREE.Box3(new THREE.Vector3(x, 0, z), new THREE.Vector3(x + long, 0, z + long)), mesh: null as THREE.Mesh | null };
@@ -232,8 +227,9 @@ export function levelPatches({ half, across, fine }: Hills, grid: ReturnType<typ
   const swap = (squares: number[], out: boolean) => {
     let from = Infinity, to = 0;
     for (const square of squares) {
-      const at = placeOf(square), a = Math.floor(square / across) * across + (square % across), d = a + across;
-      index.array.set(out ? [a, a, a, a, a, a] : [a, d, a + 1, a + 1, d, d + 1], at);
+      const at = places.get(square)!;
+      if (out) { kept.set(square, index.array.slice(at, at + 6)); index.array.fill(index.array[at], at, at + 6); }
+      else { index.array.set(kept.get(square)!, at); kept.delete(square); }
       from = Math.min(from, at); to = Math.max(to, at + 6);
     }
     index.addUpdateRange(from, to - from);

@@ -70,6 +70,33 @@ test("a flock flees from whoever comes close, also from others, and comes down e
     for (const b of l.birds) if (b.how === "stand") assert.ok(Math.hypot(b.x - near.x, b.z - near.z) > 1.5);
   }
 });
+/** Birds on the ground in front of someone who looks north, as near as `far` meters. */
+const ahead = (life, me, far) => life.flocks.filter((l) => l.on).flatMap((l) => l.birds).filter((b) => b.how === "stand" && b.y < 1 && Math.hypot(b.x - me.x, b.z - me.z) < far && b.z < me.z && Math.abs(b.x - me.x) < me.z - b.z);
+test("birds are on the ground in front of whoever arrives, and come to someone who waits", () => {
+  let met = 0, came = 0;
+  for (let k = 0; k < 20; k++) {
+    const { run, me, life } = here(animalsOf("us/honolulu")); run(3); if (ahead(life, me, 16).length) met++;
+    // Somewhere else, where none are near.
+    me.z = -45; me.x = -20; run(1); run(35); if (ahead(life, me, 16).length) came++;
+  }
+  assert.ok(met > 17, `${met} of 20 times on arrival`); assert.ok(came > 13, `${came} of 20 times after a while`);
+});
+test("someone who walks gets near birds before they fly up, and never walks through one", () => {
+  const rooms = []; let hits = 0;
+  for (let n = 0; n < 40; n++) {
+    const { run, me, life } = here({ birds: [["common-myna", 1]] }), l = run(3)[0], b = l.birds[0], a = Math.random() * 6.28, dx = Math.sin(a), dz = Math.cos(a), camera = new THREE.PerspectiveCamera();
+    l.birds.length = 1; for (const o of life.flocks) if (o !== l) { o.on = false; o.birds = []; o.wait = 1e9; }
+    Object.assign(b, { how: "stand", x: -12, y: 0, z: 0, aim: null, seat: "lawn", home: { x: -12, y: 0, z: 0 } }); Object.assign(me, { x: -12 - dx * 14, z: -dz * 14 });
+    let flew = false, least = 9;
+    for (let t = 0; t < 1.2; t += 1 / 60) {
+      me.x += (dx * 16) / 60; me.z += (dz * 16) / 60; life.follow(1 / 60, me, 16, camera); const d = Math.hypot(b.x - me.x, b.z - me.z);
+      if (!flew && b.how !== "stand" && b.t >= 0) { flew = true; rooms.push(d); }
+      if (b.y < 1.7) least = Math.min(least, d);
+    }
+    if (least < 0.35) hits++;
+  }
+  rooms.sort((x, y) => x - y); assert.ok(rooms[20] < 5, `they flew up at ${rooms[20]} m`); assert.equal(hits, 0, "walked through");
+});
 test("nobody runs through a hen, also when they keep after her", () => {
   let hits = 0, through = 0;
   for (let n = 0; n < 40; n++) {
@@ -123,14 +150,16 @@ test("chickens run first, and owls come out only at night", () => {
 test("ducks swim in the sea where it is drawn, also where the ground's coarse heights say more", () => {
   // Land from 20 m west of the middle eastward, and a slope that goes on under the sea.
   const slope = (x) => (x < -20 ? 1.7 : 0), on = { ...world, ground: slope, floor: (x, y, z) => Math.max(slope(x), world.floor(x, y, z)) };
-  const at = { green: [], water: [], land: [square(180, 0, 200)], islands: [], piers: [square(-60, 0, 8)] }, scene = new THREE.Scene(), { run } = here({ birds: [["mallard", 1]] }, 0, scene, { on, at }); let swam = 0, landed = 0; const flew = new Set();
-  run(120, (all) => { for (const b of all.flatMap((l) => l.birds)) {
+  const at = { green: [], water: [], land: [square(180, 0, 200)], islands: [], piers: [square(-60, 0, 8)] }, scene = new THREE.Scene(), { run } = here({ birds: [["mallard", 1]] }, 0, scene, { on, at }); let swam = 0, landed = 0, hidden = false; const flew = new Set();
+  run(120, (all) => {
+    const lines = scene.children.filter((m) => m.count && m.geometry.attributes.aWater && m.geometry.attributes.aBend).flatMap((m) => [...m.geometry.attributes.aWater.array].slice(0, m.count));
+    assert.ok(lines.every((y) => y === 0 || y < -1e4)); hidden ||= lines.includes(0);
+    for (const b of all.flatMap((l) => l.birds)) {
     if (b.how === "fly") flew.add(b);
     if (b.how !== "stand" || b.seat !== "water") continue;
     swam++; if (flew.has(b)) landed++; assert.equal(b.y, 0); assert.ok(b.x < -20 && !(Math.abs(b.x + 60) < 8 && Math.abs(b.z) < 8), "on land or a pier");
   } });
-  const lines = scene.children.filter((m) => m.count && m.geometry.attributes.aWater && m.geometry.attributes.aBend).flatMap((m) => [...m.geometry.attributes.aWater.array].slice(0, m.count));
-  assert.ok(lines.includes(0), "nothing hides their feet"); assert.ok(lines.every((y) => y === 0 || y < -1e4));
+  assert.ok(hidden, "nothing hides their feet");
   assert.ok(swam > 1000); assert.ok(landed > 0, "none came down on the sea");
 });
 test("a phone also shows hens where they walk the streets", () => {

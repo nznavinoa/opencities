@@ -1,0 +1,7 @@
+[
+  {
+    "path": "packages/opencities/src/engine/house-fronts.ts",
+    "find": "new THREE.Mesh(value, paint())",
+    "put": "new THREE.Mesh(value as THREE.BufferGeometry, paint())"
+  }
+]

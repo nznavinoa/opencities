@@ -1,0 +1,7 @@
+[
+  {
+    "path": "packages/opencities/src/builder/houses.mjs",
+    "find": "downloadOfPlace(folder, scene)",
+    "put": "downloadOfPlace(folder, undefined, scene)"
+  }
+]

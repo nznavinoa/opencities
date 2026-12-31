@@ -44,14 +44,15 @@ export function spotsOf([wide, ...r]: Road, ground: Height): Spot[] {
   return spots;
 }
 
+/** The numbers of the leveled squares, in order. */
+export const levelSquares = ({ fine }: Hills) => { let sum = 0; return (fine?.level ?? []).map((step) => (sum += step)); };
+
 /** The squares of the ground that are leveled. `get` works one out the first time it is asked for. */
 export type Leveled = { size: number; has: (square: number) => boolean; get: (square: number) => Float32Array | undefined; squares: number[]; };
 
 /** `natural` gives the ground without level roads, at meters east and south, and `up` its heights at the corners of the squares. */
 export function leveledOf({ half, across, fine }: Hills, up: ArrayLike<number>, natural: Height, roads: Road[]): Leveled {
-  const n = fine!.across, w = n + 1, cell = (2 * half) / (across - 1), small = cell / n, squares: number[] = [], own = new Map<number, Float32Array | null>();
-  let sum = 0;
-  for (const s of fine!.level!) { squares.push((sum += s)); own.set(sum, null); }
+  const n = fine!.across, w = n + 1, cell = (2 * half) / (across - 1), small = cell / n, squares = levelSquares({ fine } as Hills), own = new Map<number, Float32Array | null>(squares.map((k) => [k, null]));
   const has = (k: number) => own.has(k), col = (v: number) => Math.floor((v + half) / cell);
   /** Whether two squares side by side bend their shared side together. On the sides of a patch they don't, because the next one may be too far away to be drawn level. */
   const joined = (line: number) => line % PATCH_CELLS !== 0;

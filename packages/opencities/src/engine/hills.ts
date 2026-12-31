@@ -9,8 +9,8 @@ import { type Fine, finerOf } from "./fine.ts";
 import { grains } from "./grains.ts";
 import { sheerPicture } from "./sheer.ts";
 import { beyondFragment, fog, LIGHT, type Stone, STONES, terrainFragment, terrainVertex } from "./shaders.ts";
-import { leveledOf, PATCH_CELLS, roadsOn } from "./level.ts";
-import { type Finer, levelPatches, terrainGrid, terrainPatches } from "./terrain.ts";
+import { leveledOf, levelSquares, PATCH_CELLS, roadsOn } from "./level.ts";
+import { levelPatches, type Finer, terrainGrid, terrainPatches } from "./terrain.ts";
 
 /** Real ground heights on a square grid, in decimeters above the sea. Each number is the change from the one before it, row by row from the north, which keeps the file small. */
 export type Hills = { /** The elevation that counts as 0, where it isn't the sea. */ low?: number; /** The lowest ground is one even level, so it is drawn as sharply as a flat map, and only what rises above it is painted on the slopes. */ level?: boolean; half: number; across: number; steps: number[]; /** Finer ground in some of the squares. */ fine?: Fine; /** Roads that run through a hill. */ tunnels?: Tunnel[]; /** Squares and stairs below the street. */ pits?: Pit[] };
@@ -152,14 +152,16 @@ export const softSize = (half: number) => Math.min(2048, 2 ** Math.ceil(Math.log
 export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }, small = false, stone?: Stone, bare = false) {
   const { half, across } = hills, up = heightsOf(hills), whole = { x0: 0, z0: 0, x1: across - 1, z1: across - 1 };
   const straw = paint.find((p) => p.wild), grown = { value: null as THREE.Texture | null }, map = { value: null as THREE.Texture | null }, middle = { value: null as THREE.Texture | null };
-  const cliff = stone ? sheerPicture(heightsOf(hills), across, half) : null;
+  const cliff = stone ? sheerPicture(up, across, half) : null;
   // Only from above, so whoever is in a cutting sees the sky.
   const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(cliffs && { CLIFFS: 1, ...grains().defines }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1, ...(!stone && { SNOWY: 1 }) }), ...stoneDefines(stone, small), ...(bare && { BARE: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(straw && { STRAW: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }), ...(close && { CLOSE: close.half.toFixed(1) }), ...(small && { FEW_WAVES: 1 }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, ...(cliffs && grains().uniforms), uPaint: map, uPaintClose: middle, ...(cliff && { uSheer: { value: cliff } }), uWalkColor: { value: new THREE.Color(close?.walk) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(straw && { uWildColor: { value: new THREE.Color(straw.color) }, uStraw: grown }), ...(bare && { uBeyond: { value: null }, uSeen: { value: 0 }, uBeyondHalf: { value: 1 } }), ...((rock || stone) && { uRock: { value: new THREE.Color(rock ?? STONES[stone!].color) } }) } });
   if (hills.tunnels) portals(material, hills.tunnels);
   const below = hills.pits?.length ? pitsOf(hills, hills.pits, material) : null;
   const patches = stream && across > PATCH_CELLS + 1 ? terrainPatches(hills, terrainGrid(hills, up, hills.fine && finerFor(hills)), groundOf(hills), material) : null;
-  const measured = hills.fine && measuredFor(hills), mesh = patches?.mesh ?? new THREE.Mesh(terrainGrid(hills, up, measured).exact(whole), material);
-  const level = !patches && roadsOn(hills) ? levelPatches(hills, terrainGrid(hills, up, finerFor(hills)), measured!, mesh as THREE.Mesh, material) : null;
+  // Squares with a level road are drawn apart, near the visitor, so the ground of the whole map has to say where each of them is.
+  const measured = hills.fine && measuredFor(hills), places = !patches && roadsOn(hills) ? new Map(levelSquares(hills).map((k) => [k, 0])) : undefined;
+  const mesh = patches?.mesh ?? new THREE.Mesh(terrainGrid(hills, up, measured).exact(whole, false, undefined, places), material);
+  const level = places ? levelPatches(hills, terrainGrid(hills, up, finerFor(hills)), places, mesh as THREE.Mesh, material) : null;
   if (!patches) {
     mesh.renderOrder = 5;
     mesh.frustumCulled = false;
@@ -197,8 +199,8 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
       if (closed) return;
       closed = true;
       patches?.dispose();
-      cliff?.dispose();
       level?.dispose();
+      cliff?.dispose();
       below?.geometry.dispose();
       below?.material.dispose();
       target?.dispose();

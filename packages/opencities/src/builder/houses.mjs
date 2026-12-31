@@ -1,6 +1,7 @@
 // Adds the houses that a finished map left out. Before December 30, 2026 a map with more buildings than it could draw dropped the smallest and farthest ones, so whole districts stood empty. `npm run new` now joins them into blocks, and this does the same for a map that is already there, without changing anything else on it.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { offDecks } from "./blocked.mjs";
 import { lighter, mergeHouses } from "./blocks.mjs";
 import { groundFrom } from "./bridges.mjs";
 import { area, boxOf, inside, middle, project, simplify, tidy } from "./geo.mjs";
@@ -109,7 +110,7 @@ export function putIn(scene, houses, { half, wanted, alone = () => false, square
   const blocks = plainer ? lighter(joined, plainer) : joined;
   // Where this command began, so it can run again.
   scene.filled = scene.buildings.length;
-  const single = offStreets(own.map((b) => row(b.id, b.height, b.ring)), scene.roads), many = offStreets(blocks.map((b) => row(0, b.height, b.ring)), scene.roads);
+  const open = (rows) => offDecks(offStreets(rows, scene.roads), scene), single = open(own.map((b) => row(b.id, b.height, b.ring))), many = open(blocks.map((b) => row(0, b.height, b.ring)));
   scene.buildings.push(...single);
   // It counts every number that was ever given out, also those of buildings that a landmark took the place of.
   scene.joinedFrom = scene.buildings.length + (scene.gone?.length ?? 0);
@@ -125,7 +126,7 @@ const FULL = 0.97;
 /** How much of its limits a place with this scene takes, for memory or for what opening it downloads, whichever is more. */
 export async function loadOf(folder, scene) {
   const { MOST, sizeOfPlace } = await import("../weight.mjs"), { DOWNLOAD, downloadOfPlace } = await import("../check.mjs");
-  return Math.max(downloadOfPlace(folder, scene) / DOWNLOAD, (await sizeOfPlace(folder, scene)) * 1e6 / MOST);
+  return Math.max(downloadOfPlace(folder, undefined, scene) / DOWNLOAD, (await sizeOfPlace(folder, scene)) * 1e6 / MOST);
 }
 
 /** The trees of a place, six bytes each, without those inside one of these rings. */

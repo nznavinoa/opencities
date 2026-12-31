@@ -1,3 +1,4 @@
+import { terrainGrid } from "../src/engine/terrain.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { smoothPlace } from "../src/builder/smooth.mjs";
@@ -119,4 +120,18 @@ test("measured squares stay as they are beside level ones", (t) => {
   assert.ok(lean(ground, 5, 3) < 0.01);
   for (let i = 0; i < 9; i++) terrain.follow({ x: 0, z: 0 }, { x: 0, z: 0 }, 60);
   for (const [x, z] of [[50.3, -10.1], [31.7, -6.3], [71.2, -4.9]]) { const ups = drawnAt([terrain.mesh, ...terrain.mesh.children], x, z); assert.equal(ups.length, 1); assert.ok(Math.abs(ups[0] - ground(x, z)) < 0.01); }
+});
+
+test("the ground of the whole map says where each level square is, also beside a flat part drawn with fewer triangles", () => {
+  const across = 41, half = 400, up = Float32Array.from({ length: across * across }, (_, k) => Math.max(0, (k % across) - 24) * 4), hills = { half, across, steps: [] };
+  const exact = (places) => terrainGrid(hills, up).exact({ x0: 0, z0: 0, x1: across - 1, z1: across - 1 }, false, undefined, places).index.array;
+  const places = new Map([5 * across + 5, 20 * across + 30, 39 * across + 39].map((k) => [k, -1])), index = exact(places);
+  // Flat ground has fewer triangles, but a square that is named keeps its own two.
+  assert.ok(index.length < (across - 1) ** 2 * 6);
+  assert.ok(index.length > exact().length);
+  for (const at of places.values()) {
+    const [a, d, b, b2, d2, e] = index.slice(at, at + 6);
+    assert.deepEqual([b, b2, d2, e], [a + 1, b, d, d + 1]);
+  }
+  assert.equal(new Set(places.values()).size, 3);
 });
