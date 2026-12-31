@@ -129,7 +129,13 @@
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/painted-ladies.mjs",
       "used": "Shape of Painted Ladies"
     },
-    {"name":"andyszy","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/castro-rainbow-crosswalks.mjs","used":"Rainbow crosswalks at Castro and 18th Street"}
+    {"name":"andyszy","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/castro-rainbow-crosswalks.mjs","used":"Rainbow crosswalks at Castro and 18th Street"},
+    {
+      "name": "Ride Around SF by Asadbek Noyibjonov",
+      "license": "MIT",
+      "url": "https://github.com/asadbekdev/ride-around-sf",
+      "used": "Shapes of 12 landmarks, listed in SOURCES.md"
+    }
   ],
   "mosaics": [
     {"name": "16th Avenue Tiled Steps", "flights": ["w39333460", "w1526166844", "w1526166855", "w1526166852", "w1526166859", "w1526166856", "w1526166853", "w1526166860", "w1526166857", "w1526166862", "w1526166863", "w1526166861"], "colors": ["#484a72", "#4b5278", "#4f6f76", "#555b80", "#717892", "#87797e", "#9c7a58"], "ribbons": ["#bdb8a8", "#b8baad", "#c0b9a6", "#b5b7b5", "#c6bba0", "#c8a772"], "garden": 7, "source": "https://commons.wikimedia.org/wiki/File:Inner_Sunset,_San_Francisco,_CA,_USA_-_panoramio_(cropped).jpg"}
