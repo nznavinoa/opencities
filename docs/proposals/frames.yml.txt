@@ -1,0 +1,80 @@
+# Proposal only. Pin actions to reviewed commit IDs before enabling.
+# This is an advisory PR check. Anyone submitting code can fake their own numbers.
+# Never use pull_request_target, repository secrets, shared caches or a self-hosted runner here.
+name: Frame counts
+on: pull_request
+permissions: {}
+concurrency:
+  group: counts-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run prepare-data -w site
+      - run: node_modules/.bin/playwright-core install chromium --only-shell
+      # Start small; also sample changed places once the job fits the time budget.
+      - run: node site/scripts/frames.mjs gb/fareham
+        env:
+          ANGLE: swiftshader
+          COUNTS: "1"
+          RUNS: "1"
+          STEPS: "12"
+          OUT: counts.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: counts-${{ github.sha }}
+          path: counts.json
+          if-no-files-found: error
+          retention-days: 2
+
+  # A fresh runner, no checkout, no write token. The job summary is part of the PR check.
+  report:
+    needs: count
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: counts-${{ github.sha }}
+          path: input
+      - name: Report counts only
+        run: |
+          python3 -I - <<'PY'
+          import json, os, pathlib
+          p = pathlib.Path("input/counts.json")
+          if not p.is_file() or p.is_symlink() or p.stat().st_size > 65536:
+              raise ValueError("Missing or oversized frame report")
+          data = json.loads(p.read_bytes())
+          result, = data["results"]
+          visit, = result["visits"]
+          if result["place"] != "gb/fareham" or data["steps"] != 12:
+              raise ValueError("Wrong route")
+          lines = ["### Fareham · untrusted counts, not timings", "",
+                   "| Route | Mean draws | Mean triangles |", "|---|---:|---:|"]
+          for key in ("turn", "low", "across"):
+              rows = visit["parts"][key]["counts"]
+              if len(rows) != 12 or not all(type(row) is list and len(row) == 2 and
+                  all(type(v) in (int, float) and 0 < v < 1e9 for v in row) for row in rows):
+                  raise ValueError("Invalid counts")
+              draws, triangles = (sum(col)/12 for col in zip(*rows))
+              lines.append(f"| {key} | {draws:.1f} | {triangles:.0f} |")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              print("\n".join(lines), file=out)
+          PY
+
+# Timed runs are separate: a trusted controller on main queues nightly main and
+# reviewed, SHA-pinned code PRs. Never register the production mini for public Actions.
+# Admit only a human-reviewed commit (including dependencies), or validated data
+# rendered by main's code. Otherwise use a disposable, isolated GPU runner with
+# no secrets. Do not pass PR artifacts or executable commands to the controller.
