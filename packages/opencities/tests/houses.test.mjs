@@ -125,6 +125,14 @@ test("upright pieces count as wall, so lamps light them and snow stays off", () 
   }
 });
 
+test("a rule can ask for the year and the front that the city recorded, and a house without a record never fits", () => {
+  const known = { years: new Map([["w100", { year: 1839 }], ["w101", { year: 1840 }], ["w102", { year: 1910 }], ["w103", { year: 1911 }]]), fronts: new Map([["w104", "brick"], ["w105", "other"]]) };
+  assert.deepEqual([...dress("brownstone", row(), known, { years: [1840, 1910] }).taken], [1, 2]);
+  assert.deepEqual([...dress("brownstone", row(), known, { front: "brick" }).taken], [4]);
+  assert.match(checkHouses({ rules: [{ style: "brownstone", years: [1840, 1910], ...SOURCE }] }, CENTER).join(), /years\.json/);
+  assert.match(checkHouses({ rules: [{ style: "brownstone", years: [1910, 1840], ...SOURCE }] }, CENTER, undefined, true).join(), /years/);
+});
+
 test("the check names what is wrong in a houses.json", () => {
   const good = { rules: [{ style: "brownstone", ...SOURCE }] };
   assert.deepEqual(checkHouses(good, CENTER), []);
@@ -135,7 +143,7 @@ test("every place's houses.json follows the rules", () => {
   const places = new URL("../../../places/", import.meta.url);
   for (const country of readdirSync(places)) for (const place of readdirSync(new URL(`${country}/`, places))) {
     const file = new URL(`${country}/${place}/houses.json`, places);
-    if (existsSync(file)) assert.deepEqual(checkHouses(JSON.parse(readFileSync(file, "utf8")), JSON.parse(readFileSync(new URL("place.json", file), "utf8")).center, existsSync(new URL("road-facts.json", file)) ? JSON.parse(readFileSync(new URL("road-facts.json", file), "utf8")) : undefined), [], place);
+    if (existsSync(file)) assert.deepEqual(checkHouses(JSON.parse(readFileSync(file, "utf8")), JSON.parse(readFileSync(new URL("place.json", file), "utf8")).center, existsSync(new URL("road-facts.json", file)) ? JSON.parse(readFileSync(new URL("road-facts.json", file), "utf8")) : undefined, existsSync(new URL("years.json", file))), [], place);
   }
 });
 

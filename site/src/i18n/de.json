@@ -341,6 +341,7 @@
   "fact.elevation": "Meereshöhe",
   "fact.floors": "Stockwerke",
   "fact.year": "Erbaut",
+  "fact.around": "Um {year}",
   "fact.use": "Nutzung",
   "fact.material": "Material",
   "fact.renovated": "Renoviert",

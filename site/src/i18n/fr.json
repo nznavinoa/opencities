@@ -341,6 +341,7 @@
   "fact.elevation": "Altitude",
   "fact.floors": "Étages",
   "fact.year": "Construit",
+  "fact.around": "Vers {year}",
   "fact.use": "Usage",
   "fact.material": "Matériau",
   "fact.renovated": "Rénové",
