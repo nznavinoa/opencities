@@ -13,6 +13,7 @@ import { prepareScenery } from "./scenery.mjs";
 import { bring, slimOf } from "./bring.mjs";
 import { isLarge, sendMaps } from "./maps.mjs";
 import { fingerprintOf, keeperOf, keptOrMade } from "./kept.mjs";
+import { makersOf } from "./makers.mjs";
 import { joined } from "./joined.mjs";
 import { factsText, wholeSquare, withOther } from "./parts.mjs";
 import { sendCities } from "./cities.mjs";
@@ -58,7 +59,8 @@ mkdirSync(to, { recursive: true });
 cpSync(join(root, "packages/opencities/src/engine/surfaces.webp"), join(to, "surfaces.webp"));
 // What makes one place, in one piece with the viewer's own code that it uses, so the site and the viewer always agree. Its text is also part of what a saved place is known by.
 const { outputFiles: [maker] } = await build({ entryPoints: [join(site, "scripts/place.mjs")], bundle: true, minify: true, format: "esm", platform: "node", write: false });
-const { makePlace } = await import(`data:text/javascript;base64,${Buffer.from(maker.contents).toString("base64")}`);
+// The preview hands in work of its own, which can't go to another thread, so it makes its few places right here.
+const makers = preview ? null : makersOf(maker.contents), { makePlace } = preview ? await import(`data:text/javascript;base64,${Buffer.from(maker.contents).toString("base64")}`) : {};
 const list = [], credits = {}, works = {}, slim = slimOf(root), came = slim ? slim.joined : joined(root), known = [];
 // GitHub usernames ignore capitals, so the same person always lands on one line.
 const credit = (user, place, kind) => { const u = (credits[user.toLowerCase()] ??= { user, places: {} }), p = (u.places[place] ??= {}); p[kind] = (p[kind] ?? 0) + 1; return p; };
@@ -86,8 +88,10 @@ const given = (id) => {
 };
 const folders = new Map(here), facts = {};
 const make = (id) => {
-  const folder = folders.get(id), forest = join(folder, "trees.bin");
-  return makePlace({ ...given(id), folder, sharp, ...(preview && { makeScenery: () => prepareScenery(join(to, id), existsSync(forest) ? readFileSync(forest) : null, json(join(folder, "place.json")).photos ? PHOTO_BANDS.map((n) => join(folder, `${n}.webp`)) : null) }) });
+  const folder = folders.get(id);
+  if (makers) return makers.make({ ...given(id), folder });
+  const forest = join(folder, "trees.bin");
+  return makePlace({ ...given(id), folder, sharp, makeScenery: () => prepareScenery(join(to, id), existsSync(forest) ? readFileSync(forest) : null, json(join(folder, "place.json")).photos ? PHOTO_BANDS.map((n) => join(folder, `${n}.webp`)) : null) });
 };
 // Small releases of Node keep the same engine, so GitHub's checks can use what Vercel made.
 const machine = [createHash("sha256").update(maker.contents).digest("hex"), process.versions.v8.split(".").slice(0, 2).join("."), process.platform, process.arch, sharp.versions], keeper = preview ? null : keeperOf();
@@ -110,7 +114,8 @@ await keptOrMade(places, make, async (id, made) => {
   cpSync(folders.get(id), target, { recursive: true, filter: (f) => small(relative(folders.get(id), f).replaceAll("\\", "/")) && !/\/(buildings|businesses|bridges|models|about\.json|border\.json|sites\.json|style\.json|SOURCES\.md|LESSONS\.md)$/.test(f) });
   for (const [name, data] of made.files) if (small(name)) { mkdirSync(dirname(join(target, name)), { recursive: true }); writeFileSync(join(target, name), data); }
   facts[id] = made.facts;
-}, { keeper, before: fetchFor });
+}, { keeper, before: fetchFor, many: makers?.many });
+await makers?.close();
 for (const [id, folder] of here) {
   const place = withLook(folder, json(join(folder, "place.json")));
   if (place.preferred !== undefined && (!isLink(id) || !validOutline(place.preferred, place.center))) throw new Error(`${id} can only use preferred on a link with a simple outline of [latitude, longitude] points`);
