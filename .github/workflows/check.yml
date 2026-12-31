@@ -15,7 +15,7 @@ jobs:
   places:
     if: "github.event_name != 'push' || github.event.head_commit.committer.email != '41898282+github-actions[bot]@users.noreply.github.com' || !endsWith(github.event.head_commit.message, 'Checked: by its merge train')"
     runs-on: ubuntu-latest
-    timeout-minutes: 20 # Main checks every place, about a second each
+    timeout-minutes: 30 # Main checks every place, in 10 to 15 minutes on December 31, 2026
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,7 +51,7 @@ jobs:
   build:
     if: "github.event_name != 'push' || github.event.head_commit.committer.email != '41898282+github-actions[bot]@users.noreply.github.com' || !endsWith(github.event.head_commit.message, 'Checked: by its merge train')"
     runs-on: ubuntu-latest
-    timeout-minutes: 25 # Builds took 10 to 15 minutes on December 27, 2026, and grow with every place
+    timeout-minutes: 45 # Builds of every place took 15 to 24 minutes on December 31, 2026, and grow with every place
     steps:
       # A pull request that changes only text, such as a page in docs, has nothing to build. The job still runs and passes, because merging asks for its answer.
       - uses: actions/checkout@v4
