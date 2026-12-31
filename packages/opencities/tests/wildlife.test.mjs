@@ -12,7 +12,8 @@ import { animalsOf, wildlifeOf } from "../src/engine/explore/wildlife.ts";
 import { Stage } from "../src/engine/stage.ts";
 import { SQUIRRELS } from "../src/engine/explore/squirrel.ts";
 
-// The same chances in every run.
+// The same chances in every run. Places to land are looked for until the time is up, so the clock stands still, or a slow computer would get other birds.
+performance.now = () => 0;
 let seed = Number(process.env.SEED ?? 7);
 Math.random = () => { let t = (seed = (seed + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -24,9 +25,9 @@ const trees = Array.from({ length: 40 }, (_, i) => ({ x: -40 + (i % 8) * 6, z: -
 const things = { clear: (x, z, half = 0) => trees.every((t) => Math.hypot(t.x - x, t.z - z) > 1.2 + half), treesNear: (x, z) => trees.filter((t) => Math.hypot(t.x - x, t.z - z) < 32), standing: Array.from({ length: 10 }, (_, i) => ({ x: -4.5, z: i * 20 - 100, r: 0.1, tall: 8 })) };
 const land = { green: [square(0, 0, 200)], water: [square(-50, 0, 20)], land: [], islands: [], inland: true };
 const uniforms = (night = 0) => Object.fromEntries(["uSun", "uBeam", "uShade", "uHorizon", "uStorm", "uFar", "uNight"].map((k) => [k, { value: k === "uNight" ? night : 1 }]));
-function here(animals, night = 0, scene = new THREE.Scene(), { small = false, on = world, at = land } = {}) {
+function here(animals, night = 0, scene = new THREE.Scene(), { small = false, on = world, at = land, looks } = {}) {
   const camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 1000), life = wildlifeOf(scene, on, { edge: (x) => Math.abs(x) - 4 }, things, uniforms(night), at, small, animals);
-  camera.position.set(0, 2, 0); camera.updateMatrixWorld();
+  camera.position.set(0, 2, 0); if (looks) camera.lookAt(...looks); camera.updateMatrixWorld();
   const me = { x: -10, y: 0, z: 0 };
   return { life, me, run(seconds, each, others) { for (let i = 0; i < seconds * 30; i++) { life.follow(1 / 30, me, 0, camera, others); each?.(life.flocks.filter((l) => l.on)); } return life.flocks.filter((l) => l.on); } };
 }
@@ -167,7 +168,7 @@ test("chickens run first, and owls come out only at night", () => {
 test("ducks swim in the sea where it is drawn, also where the ground's coarse heights say more", () => {
   // Land from 20 m west of the middle eastward, and a slope that goes on under the sea.
   const slope = (x) => (x < -20 ? 1.7 : 0), on = { ...world, ground: slope, floor: (x, y, z) => Math.max(slope(x), world.floor(x, y, z)) };
-  const at = { green: [], water: [], land: [square(180, 0, 200)], islands: [], piers: [square(-60, 0, 8)] }, scene = new THREE.Scene(), { run } = here({ birds: [["mallard", 1]] }, 0, scene, { on, at }); let swam = 0, landed = 0, hidden = false; const flew = new Set();
+  const at = { green: [], water: [], land: [square(180, 0, 200)], islands: [], piers: [square(-60, 0, 8)] }, scene = new THREE.Scene(), { run } = here({ birds: [["mallard", 1]] }, 0, scene, { on, at, /* Only birds in view are drawn, so it looks out to sea. */ looks: [-60, 0, 0] }); let swam = 0, landed = 0, hidden = false; const flew = new Set();
   run(120, (all) => {
     const lines = scene.children.filter((m) => m.count && m.geometry.attributes.aWater && m.geometry.attributes.aBend).flatMap((m) => [...m.geometry.attributes.aWater.array].slice(0, m.count));
     assert.ok(lines.every((y) => y === 0 || y < -1e4)); hidden ||= lines.includes(0);
