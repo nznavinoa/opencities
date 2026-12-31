@@ -168,6 +168,7 @@
       "license": "MIT",
       "url": "https://github.com/isaaccapitanachi/queretaro-en-3d",
       "used": "3D models of seven historic landmarks (Acueducto de Querétaro, Templo de Santa Rosa de Viterbo, Teatro de la República, Templo de la Santa Cruz, Museo Regional de Querétaro, Catedral de Querétaro, Palacio de Gobierno)"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ]
 }

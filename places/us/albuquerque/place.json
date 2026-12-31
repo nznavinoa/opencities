@@ -166,7 +166,8 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/albuquerque-temple-grounds.mjs",
       "used": "Shape of Albuquerque New Mexico Temple grounds"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ],
   "view": { "at": [35.0848, -106.6527], "facing": 60, "distance": 450, "rise": 0.25 },
   "walk": { "at": [35.0846, -106.6522], "facing": 330, "rise": 0 },

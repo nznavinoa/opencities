@@ -222,6 +222,7 @@
       "license": "Modellicentie Gratis Hergebruik Vlaanderen 1.0",
       "url": "https://inventaris.onroerenderfgoed.be/hergebruik",
       "used": "Which old houses have a stepped gable, which way their ridge runs and what their front is painted"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ]
 }

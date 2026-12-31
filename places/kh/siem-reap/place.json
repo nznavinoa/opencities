@@ -98,7 +98,9 @@
       "license": "CC0-1.0",
       "url": "https://github.com/dickinsonre/opencities",
       "used": "Shape of Angkor Wat"
-    }
+    },
+    {"name":"ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, edited by OpenCities","license":"CC BY 4.0","url":"https://esa-worldcover.org/en/data-access","used":"Where wild grass grows on the hills"},
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ],
   "landmarks": [
     {"id":"r1648455","name":"Angkor Wat","wikidata":"Q43473","names":{"zh":"吴哥窟","es":"Angkor Wat","fr":"Angkor Vat","ja":"アンコール・ワット","de":"Angkor Wat","pt":"Angkor Wat","it":"Angkor Wat","ko":"앙코르 와트","hi":"अंकोर वाट","pl":"Angkor Wat","ru":"Ангкор-Ват","he":"אנגקור ואט","fi":"Angkor Wat","ar":"أنغكور وات","id":"Angkor Wat","tr":"Angkor Vat","vi":"Angkor Wat","ne":"अंकोरवाट","th":"นครวัด"}},

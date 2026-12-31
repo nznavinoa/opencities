@@ -212,6 +212,7 @@
       "license": "Free for any use, with the source named",
       "url": "https://opendata.geoportal.gov.pl/InneDane/Budynki3D/LOD2/1261_gml.zip",
       "used": "Walls and roofs of St. Mary's Basilica, Wawel Cathedral, Wawel Castle, the Cloth Hall, the Town Hall Tower and Schindler's Factory"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ]
 }

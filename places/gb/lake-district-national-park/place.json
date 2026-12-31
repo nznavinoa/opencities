@@ -139,7 +139,8 @@
       "license": "ODbL-1.0",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/hardknott.mjs",
       "used": "Shape of Hardknott Roman Fort and its bath house, made from OpenStreetMap"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ],
   "landmarks": [
     {"id":"n29877965","name":"Scafell Pike","names":{"zh":"斯科费尔峰","es":"Scafell Pike","fr":"Scafell Pike","ja":"スカーフェル・パイク","de":"Scafell Pike","pt":"Scafell Pike","it":"Scafell Pike","pl":"Scafell Pike","ru":"Скофел-Пайк","he":"סקייפל פייק","fi":"Scafell Pike","ar":"جبل سكافل بيك","tr":"Scafell Pike"}},

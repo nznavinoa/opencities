@@ -433,6 +433,7 @@
       "license": "MIT",
       "url": "https://github.com/dark13b/opencities",
       "used": "3D models of public-domain historic Baghdad landmarks (Al-Kadhimiya Mosque, Al-Mustansiriya Madrasa, Baghdad Central Station, Al-Qishla, Qishla Clock Tower, Al-Wazeer Mosque, Al-Asifiya Mosque, Suq al-Ghazl Minaret, Abbasid Palace, Zumurrud Khatun Mausoleum, Al-Shaab International Stadium, Shabandar Cafe, Baghdad Cultural Center, Abu Hanifa Mosque, Al-Qadiriyya Mosque, Mirjan Mosque, Al-Ahmadiya Mosque, Haydar-Khana Mosque, St. Joseph's Latin Cathedral, Khan Murjan, Bayt al-Hikma Complex & Library Wing, Al-Zahawi Cafe, Khan Shamash, Suq al-Saray Arcade, and seven public plazas with geometric plinths and fountains)"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ]
 }

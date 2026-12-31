@@ -183,7 +183,8 @@
       "license": "OGL-UK-3.0; Copernicus Sentinel data terms (free, full and open)",
       "url": "https://www.arcgis.com/home/item.html?id=9c0fd3d15cfd446a9678cd6ea4d54dc7",
       "used": "Aerial photos"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ],
   "pits": [
     {"name":"Building Dock","edge":[[54.610214,-5.898382],[54.609681,-5.897257],[54.605805,-5.902924],[54.60635,-5.904044]],"floor":[[[54.610214,-5.898382,-8.7],[54.609681,-5.897257,-8.7],[54.605805,-5.902924,-8.7],[54.60635,-5.904044,-8.7]]]},

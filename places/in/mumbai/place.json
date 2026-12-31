@@ -157,7 +157,9 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/mumbai.mjs",
       "used": "Shapes of the Gateway of India, Chhatrapati Shivaji Maharaj Terminus and Rajabai Clock Tower"
-    }
+    },
+    {"name":"ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, edited by OpenCities","license":"CC BY 4.0","url":"https://esa-worldcover.org/en/data-access","used":"Where wild grass grows on the hills"},
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ],
   "landmarks": [
     {"id":"w28845634","name":"Gateway of India","names":{"zh":"印度门","es":"Puerta de la India","fr":"Porte de l'Inde","ja":"インド門","de":"Gateway of India","pt":"Portal da Índia","it":"Porta dell'India","ko":"인도의 문","hi":"गेटवे ऑफ़ इंडिया","pl":"Brama Indii","ru":"Ворота в Индию","he":"השער להודו","ar":"بوابة الهند","id":"Gerbang India","vi":"Cổng Ấn Độ","th":"ประตูสู่อินเดีย"}},

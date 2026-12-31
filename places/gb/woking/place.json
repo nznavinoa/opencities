@@ -137,7 +137,8 @@
       "license": "MIT",
       "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/woking_mosque.py",
       "used": "Shape of Shah Jahan Mosque"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ],
   "landmarks": [
     {"id":"w311111824","name":"Shah Jahan Mosque","names":{"zh":"沙賈漢清真寺","de":"Shah-Jahan-Moschee","ar":"مسجد شاه جهان","id":"Masjid Shah Jahan, Woking","tr":"Şah Cihan Camii"}},

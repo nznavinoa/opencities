@@ -228,6 +228,8 @@
       "license": "CC BY, CC BY-SA and others, listed for each photo",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/places/in/ponnani/SOURCES.md",
       "used": "Photos that the temple, the mosque, the lighthouse and both bridges are drawn after"
-    }
+    },
+    {"name":"ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, edited by OpenCities","license":"CC BY 4.0","url":"https://esa-worldcover.org/en/data-access","used":"Where wild grass grows on the hills"},
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ]
 }

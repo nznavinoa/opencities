@@ -139,6 +139,7 @@
       "license": "Public domain",
       "url": "https://commons.wikimedia.org/wiki/File:Seal_of_the_President_of_the_United_States.svg",
       "used": "Redrawn in the colors of the granite"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ]
 }

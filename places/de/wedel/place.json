@@ -197,6 +197,7 @@
       "license": "CC BY 4.0",
       "url": "https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD?service=wms&version=1.3.0&request=getCapabilities",
       "used": "Aerial photos, and where trees stand in parks"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ]
 }

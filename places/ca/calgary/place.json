@@ -182,6 +182,7 @@
       "notice": "Contains information licensed under the Open Government Licence – City of Calgary.",
       "url": "https://data.calgary.ca/Environment/Public-Trees/tfs4-3wwa",
       "used": "Species of the trees that the City looks after, matched to treetops"
-    }
+    },
+    {"name":"World Bank Climate Change Knowledge Portal, ERA5 0.25 degree (contains modified Copernicus Climate Change Service information)","license":"CC BY 4.0","url":"https://datacatalog.worldbank.org/search/dataset/0065626/climate-change-knowledge-portal-observed-climate-data-era5-0-25-degree","used":"Average rain and warmth, for how wild grass looks"}
   ]
 }
