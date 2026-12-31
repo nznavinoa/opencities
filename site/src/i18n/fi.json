@@ -430,6 +430,7 @@
   "known.2": "Muutama tieto tunnetaan",
   "known.3": "Osallistujan tarkistama",
   "explore.label": "Tutustu kaikkiin paikkoihin",
+  "explore.also": "Myös:",
   "explore.title_one": "Tutustu {count} kohteeseen",
   "explore.title_other": "Tutustu {count} kohteeseen",
   "places_one": "{count} paikka",

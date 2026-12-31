@@ -430,6 +430,7 @@
   "known.2": "いくつかの情報があります",
   "known.3": "参加者が確認済み",
   "explore.label": "すべての場所を見る",
+  "explore.also": "ほかに：",
   "explore.title_one": "{count} か所の目的地を見る",
   "explore.title_other": "{count} か所の目的地を見る",
   "places_one": "{count} か所",

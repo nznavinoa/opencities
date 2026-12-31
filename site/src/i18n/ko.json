@@ -430,6 +430,7 @@
   "known.2": "여러 정보가 알려짐",
   "known.3": "기여자가 확인함",
   "explore.label": "모든 장소 둘러보기",
+  "explore.also": "함께 보기:",
   "explore.title_one": "여행지 {count}곳 둘러보기",
   "explore.title_other": "여행지 {count}곳 둘러보기",
   "places_one": "장소 {count}곳",

@@ -430,6 +430,7 @@
   "known.2": "Einiges bekannt",
   "known.3": "Von Mitwirkenden geprüft",
   "explore.label": "Alle Orte entdecken",
+  "explore.also": "Auch:",
   "explore.title_one": "{count} Reiseziel entdecken",
   "explore.title_other": "{count} Reiseziele entdecken",
   "places_one": "{count} Ort",

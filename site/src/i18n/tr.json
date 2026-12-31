@@ -430,6 +430,7 @@
   "known.2": "Birkaç bilgi var",
   "known.3": "Bir katılımcı kontrol etti",
   "explore.label": "Tüm yerleri keşfet",
+  "explore.also": "Ayrıca:",
   "explore.title_one": "{count} destinasyonu keşfet",
   "explore.title_other": "{count} destinasyonu keşfet",
   "places_one": "{count} yer",

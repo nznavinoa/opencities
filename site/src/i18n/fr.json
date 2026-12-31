@@ -430,6 +430,7 @@
   "known.2": "Plusieurs informations connues",
   "known.3": "Vérifié par un contributeur",
   "explore.label": "Explorer tous les lieux",
+  "explore.also": "Aussi :",
   "explore.title_one": "Explorez {count} destination",
   "explore.title_other": "Explorez {count} destinations",
   "places_one": "{count} lieu",

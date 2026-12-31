@@ -430,6 +430,7 @@
   "known.2": "已知多项信息",
   "known.3": "由贡献者核实",
   "explore.label": "探索所有地点",
+  "explore.also": "还有：",
   "explore.title_one": "探索 {count} 个目的地",
   "explore.title_other": "探索 {count} 个目的地",
   "places_one": "{count} 个地点",

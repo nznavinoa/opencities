@@ -430,6 +430,7 @@
   "known.2": "มีข้อมูลหลายอย่าง",
   "known.3": "ตรวจโดยผู้ร่วมสร้าง",
   "explore.label": "สำรวจทุกสถานที่",
+  "explore.also": "รวมถึง:",
   "explore.title_one": "สำรวจ {count} จุดหมาย",
   "explore.title_other": "สำรวจ {count} จุดหมาย",
   "places_one": "{count} สถานที่",

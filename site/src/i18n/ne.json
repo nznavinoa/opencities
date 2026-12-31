@@ -430,6 +430,7 @@
   "known.2": "धेरै तथ्य थाहा छ",
   "known.3": "योगदानकर्ताले जाँचेको",
   "explore.label": "सबै ठाउँ हेर्नुहोस्",
+  "explore.also": "यो पनि:",
   "explore.title_one": "{count} गन्तव्य घुम्नुहोस्",
   "explore.title_other": "{count} गन्तव्य घुम्नुहोस्",
   "places_one": "{count} ठाउँ",
