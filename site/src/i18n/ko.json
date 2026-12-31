@@ -740,7 +740,6 @@
   "dev.check.places": "장소",
   "dev.check.tests": "테스트",
   "dev.check.build": "빌드",
-  "dev.check.sizes": "크기",
   "dev.claude": "Claude:",
   "dev.claude.pass": "좋아 보입니다",
   "dev.claude.unsure": "확실하지 않아 사람이 결정합니다",

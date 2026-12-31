@@ -764,7 +764,6 @@
   "dev.check.places": "места",
   "dev.check.tests": "тесты",
   "dev.check.build": "сборка",
-  "dev.check.sizes": "размеры",
   "dev.claude": "Claude:",
   "dev.claude.pass": "выглядит хорошо",
   "dev.claude.unsure": "не уверен, решит человек",

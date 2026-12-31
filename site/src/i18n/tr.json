@@ -740,7 +740,6 @@
   "dev.check.places": "yerler",
   "dev.check.tests": "testler",
   "dev.check.build": "derleme",
-  "dev.check.sizes": "boyutlar",
   "dev.claude": "Claude:",
   "dev.claude.pass": "iyi görünüyor",
   "dev.claude.unsure": "emin değil, bir kişi karar verir",
