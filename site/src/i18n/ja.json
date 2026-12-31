@@ -128,6 +128,8 @@
   "walk.with_one": "{count}人と一緒に",
   "walk.with_other": "{count}人と一緒に",
   "walk.pick": "アバターを選ぶ",
+  "walk.life": "街のにぎわい",
+  "walk.life.note": "歩道を歩く架空の人々です。訪問者ではなく、あなたにだけ見えます。",
   "walk.avatar": "アバター {n}",
   "walk.person": "人物",
   "walk.outfit": "服装",

@@ -134,6 +134,8 @@
   "walk.with_many": "z {count} osobami",
   "walk.with_other": "z {count} osoby",
   "walk.pick": "Wybierz awatara",
+  "walk.life": "Życie ulicy",
+  "walk.life.note": "Symulowani ludzie na chodnikach. To nie są odwiedzający i widzisz ich tylko ty.",
   "walk.avatar": "Awatar {n}",
   "walk.person": "Postać",
   "walk.outfit": "Strój",

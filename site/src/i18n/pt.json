@@ -128,6 +128,8 @@
   "walk.with_one": "com {count} pessoa",
   "walk.with_other": "com {count} pessoas",
   "walk.pick": "Escolha seu avatar",
+  "walk.life": "Vida nas ruas",
+  "walk.life.note": "Pessoas simuladas nas calçadas. Não são visitantes, e só você as vê.",
   "walk.avatar": "Avatar {n}",
   "walk.person": "Personagem",
   "walk.outfit": "Roupa",

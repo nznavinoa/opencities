@@ -128,6 +128,8 @@
   "walk.with_one": "กับอีก {count} คน",
   "walk.with_other": "กับอีก {count} คน",
   "walk.pick": "เลือกอวาตาร์ของคุณ",
+  "walk.life": "ชีวิตบนท้องถนน",
+  "walk.life.note": "ผู้คนจำลองบนทางเท้า ไม่ใช่ผู้เยี่ยมชม และมีเพียงคุณที่เห็น",
   "walk.avatar": "อวาตาร์ {n}",
   "walk.person": "ตัวละคร",
   "walk.outfit": "ชุด",

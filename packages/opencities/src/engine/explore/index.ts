@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Place } from "../data.ts";
 import type { RoadFacts } from "../road-facts.ts";
-import type { Pit } from "../pit.ts";
+import { nearPit, type Pit } from "../pit.ts";
 import { CLEARANCE, clearWalls, type Tunnel, tunnelAt, tunnelLevel, WALL_HALF } from "../tunnel.ts";
 import { addTraveler } from "../beside.ts";
 import type { buildCity } from "../build.ts";
@@ -51,6 +51,7 @@ import { marksOf } from "../road-marks.ts";
 import type { Box } from "../own-lines.ts";
 import { FOUR_LANES } from "../traffic.ts";
 import { armsOf, mappedSidewalk, streetsOf } from "./streets.ts";
+import type { MapData, walkers } from "./walkers.ts";
 import { takesTrim, trimOf } from "./trim.ts";
 import { PACE, type Roam, strideOf } from "./headset.ts";
 import { backOf, EYES, pulled, type Spin, spinFrom, tilted, turned, type View } from "./views.ts";
@@ -62,7 +63,7 @@ export type StreetLoading = {
   solids(x: number, z: number): Solid[];
   placed(): void;
 };
-type Setting = { /** The height that people see at a spot, which near a border can be the other map's. */ under?: (x: number, z: number, own: number) => number; /** What the sidewalks of wide streets and of the others are paved with. */ sidewalks?: readonly [main: string, side: string]; mappedSidewalks?: Place["mappedSidewalks"]; cobbles?: Place["cobbles"]; fineGround: boolean; furniture?: Furniture; /** The parks and the water where birds live, in a place that has any. */ wildlife?: Land; fonts: string; signs?: () => Promise<SignFile>; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; /** Gets the graphics chip ready for something new. */ prepare: (what: THREE.Object3D) => Promise<unknown>; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; /** What the map says a building is for, and which are landmarks, to choose who gets a drawn row of shops. */ /** Which buildings are hotels, once the facts are here. */ hotels?: Promise<HotelOf>; useOf: (id: string) => string | undefined; landmarks: ReadonlySet<string>; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; /** Which of them are one-way, by their number. */ oneWay?: number[]; /** The same for the raised roads. */ oneWayDecks?: number[]; ownLines?: Box[]; walks?: Walks; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for plates and sidewalks. */ id: string; roadFacts: () => Promise<{ road: (i: number) => Pick<RoadFacts, "name" | "sidewalk" | "surface"> | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; /** Its outdoor stairs, when it has any, and which of them are tiled. */ stairs?: Promise<StairFile | null>; mosaics?: Mosaic[]; /** The place's fences and walls, when it has any, and its state or province, which says what they are usually made of. */ fences?: Promise<FenceFile | null>; region?: string; spot: (at: [number, number]) => readonly [x: number, z: number] };
+type Setting = { /** The height that people see at a spot, which near a border can be the other map's. */ under?: (x: number, z: number, own: number) => number; /** What the sidewalks of wide streets and of the others are paved with. */ sidewalks?: readonly [main: string, side: string]; mappedSidewalks?: Place["mappedSidewalks"]; cobbles?: Place["cobbles"]; fineGround: boolean; furniture?: Furniture; /** The parks and the water where birds live, in a place that has any. */ wildlife?: Land; fonts: string; signs?: () => Promise<SignFile>; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; /** Gets the graphics chip ready for something new. */ prepare: (what: THREE.Object3D) => Promise<unknown>; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; /** What the map says a building is for, and which are landmarks, to choose who gets a drawn row of shops. */ /** Which buildings are hotels, once the facts are here. */ hotels?: Promise<HotelOf>; useOf: (id: string) => string | undefined; landmarks: ReadonlySet<string>; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; /** Which of them are one-way, by their number. */ oneWay?: number[]; /** The same for the raised roads. */ oneWayDecks?: number[]; ownLines?: Box[]; walks?: Walks; reach: number; /** Its water, land and parks, which say where simulated people can walk. */ lie: MapData; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for plates and sidewalks. */ id: string; roadFacts: () => Promise<{ road: (i: number) => Pick<RoadFacts, "name" | "sidewalk" | "surface"> | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; /** Its outdoor stairs, when it has any, and which of them are tiled. */ stairs?: Promise<StairFile | null>; mosaics?: Mosaic[]; /** The place's fences and walls, when it has any, and its state or province, which says what they are usually made of. */ fences?: Promise<FenceFile | null>; region?: string; spot: (at: [number, number]) => readonly [x: number, z: number] };
 /** Where someone starts, in the scene's meters. */
 export type Start = { x: number; z: number; facing: number; /** Stands right there, instead of beside the nearest street. */ exact?: boolean; /** How far they look down at first. */ rise?: number; /** Starts hovering in the air at this height, instead of on the ground. */ high?: number; /** At exactly that height, where someone else was, and on the ground if that is where it is. */ hold?: boolean; /** Starts beside a person at an invitation spot. */ beside?: boolean };
 /** Where a flight to a landmark goes: first to a spot with a clear view of it, then toward its middle, `cx` and `cz`, until `left` meters are gone. `cy` is the height of its middle. `over` is the height that clears the buildings on the way, and `peak` the hills. */
@@ -77,7 +78,7 @@ export type Doing = { driving: boolean; hovering: boolean; /** On skis. */ skiin
 export type Passing = { x: number; y: number; z: number; held: string[]; way: Way; coat: PaintName; /** Which raised road they are on, counted from the lowest, and how many are there. */ deck: { level: number; of: number } | null } & Record<"yaw" | "pitch" | "turn" | "away" | "rising" | "above" | "close" | "jumps" | "from" | "speed" | "sideways" | "forward" | "pace" | "onward" | "ahead", number> & Record<"air" | "soaring" | "high" | "diving" | "pack", boolean>;
 
 /** Someone in the city, on foot or on something to ride, seen from behind, through their own eyes, or circled. */
-export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fineGround, furniture, wildlife, fonts, signs, tunnels = [], pits, city, renderer, solids, hotels, useOf, landmarks, prepare, decks, floors, deckPaths, green, roads, oneWay, walks, oneWayDecks, ownLines, reach, highest, shops: file, id, roadFacts, postboxes, gardens, stairs, mosaics, fences, region, spot, left, urban, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
+export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fineGround, furniture, wildlife, fonts, signs, tunnels = [], pits, city, renderer, solids, hotels, useOf, landmarks, prepare, decks, floors, deckPaths, green, roads, oneWay, walks, oneWayDecks, ownLines, reach, lie, highest, shops: file, id, roadFacts, postboxes, gardens, stairs, mosaics, fences, region, spot, left, urban, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
   const motorDecks = deckPaths ? decks.filter((_, i) => !deckPaths[i] || deckPaths[i] === "lanes") : decks;
   let walk: number[][] | undefined;
   void file.then((f) => { walk = f?.paths?.walk; });
@@ -415,6 +416,23 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
     if (!closed() && ((!plated && f.corners.length) || f.stations?.length)) names = streetSigns(stage, walls, net, things, plated ? { ...f, corners: [] } : f, spot, surface, city.closeUp.small, fonts, paths,
       city.terrain && { terrain: city.terrain, paving: streets.materials(), pits: pits ?? [] });
   }).catch((e) => { if (!closed()) console.warn("Street signs:", e); });
+  /** Simulated people on the streets. Until someone turns them on, nothing about them is loaded. */
+  let crowd: Awaited<ReturnType<typeof walkers>> | null = null, calling: AbortController | null = null;
+  const people = async (url: string | null) => {
+    calling?.abort();
+    calling = null;
+    crowd?.dispose();
+    crowd = null;
+    if (!url || closed()) return;
+    const mine = calling = new AbortController(), { signal } = mine, sunken = nearPit(pits ?? []);
+    const clear = (x: number, z: number, r: number) => { const y = ground(x, z); return !sunken(x, z) && !things.push({ x, y, z }, r, TALL) && walls.fits(x, y, z, r, TALL); };
+    try {
+      const [{ walkers }, f] = await Promise.all([import("./walkers.ts"), file]);
+      if (signal.aborted) return;
+      const made = await walkers({ url, signal, scene: stage, map: lie, roads: net, paths: f?.paths, ground, floor: (x, z) => streets.floor(x, ground(x, z), z), clear, small: city.closeUp.small, country: city.country });
+      if (signal.aborted) made?.dispose(); else crowd = made;
+    } catch (e) { if (!signal.aborted) throw e; }
+  };
   const caster = new THREE.Raycaster();
   const poseCar = (dt: number, floor: number, hovering: boolean, boost: boolean, wheel: number, pedaling = false) => {
     const ground = (o: number) => world.floor(at.x + Math.sin(turn) * o, at.y, at.z + Math.cos(turn) * o), rise = ground(drive.half) - ground(-drive.half);
@@ -648,6 +666,8 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
     name: label.name,
     /** Whether names show on this screen, over everybody here and on the map. It changes nothing for others. */
     names(show: boolean) { named = show; },
+    /** Puts simulated people on the streets, from the file at this address, or takes them away with null. They are scenery, and nobody else sees them. */
+    people,
     get named() { return named; },
     /** An emoji over someone's head, or over this person's own. */
     say(emoji: string, id?: string) { if (id === undefined) bubble.say(emoji); else others?.say(id, emoji); },
@@ -924,6 +944,7 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
       if (roam) {
         trim.follow(at, contact);
         avatar.group.visible = false;
+        crowd?.follow(at, dt, city.raining(), yaw);
         others?.step(dt, at, camera, 1);
         bubble.sprite.visible = label.sprite.visible = false;
         return aim.set(at.x, at.y + 1.5, at.z);
@@ -942,6 +963,7 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
         camera.lookAt(eye.x - bx, eye.y - by, eye.z - bz);
         camera.updateMatrixWorld();
         trim.follow(camera, contact);
+        crowd?.follow(at, dt, city.raining(), yaw, camera);
         others?.step(dt, at, camera, driving && !car!.seat ? 1.7 : 1, { x: at.x, y: at.y, z: at.z, turn, air, speed: swift, seats: driving ? car!.seats : undefined, sit: driving ? car!.along ?? car!.sit : undefined }, aboard && { body: avatar, on: aboard.id, seat: aboard.seat });
         // After the others, which place this body on another's ride. Nobody sees themselves.
         avatar.group.visible = false;
@@ -1001,13 +1023,14 @@ export async function explorer({ under, sidewalks, mappedSidewalks, cobbles, fin
       camera.lookAt(hit.copy(aim));
       camera.updateMatrixWorld();
       trim.follow(camera, contact);
+      crowd?.follow(at, dt, city.raining(), yaw, camera);
       others?.step(dt, at, camera, coupe ? 1.7 : 1, mine, guest);
       head.set(at.x, at.y + Math.max(aboveHead(now), skis?.ball ? skis.ball.radius * 2 + 0.4 : 0), at.z);
       head.y += label.step(head, eye, named && away > 1.5, fits(camera));
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.off(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); raised?.dispose(); garden?.dispose(); meadow?.dispose(); climbs?.dispose(); fenced?.dispose(); trim.dispose(); posts.dispose(); glints.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); animals?.dispose(); stage.removeFromParent(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; void people(null); city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.off(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); raised?.dispose(); garden?.dispose(); meadow?.dispose(); climbs?.dispose(); fenced?.dispose(); trim.dispose(); posts.dispose(); glints.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); animals?.dispose(); stage.removeFromParent(); },
   };
   await Promise.all([stage.settled(), cars]);
   // The first picture had to lay all of this at once, which froze the page. So it lies there before, one part at a time.

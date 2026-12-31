@@ -142,6 +142,20 @@ export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s:
       const all: number[] = [];
       for (let y = Infinity; ;) { const h = bridge(x, y, z); if (h === -Infinity) return all.reverse(); all.push(h); y = h - 3; }
     },
+    /** Whether a round body fits here without touching a wall. It goes by outlines and never asks how high a roof is, which takes a while the first time. So it is quick enough for many spots at once, and says no under a model's roof or in its courtyard. */
+    fits(x: number, y: number, z: number, radius: number, tall: number) {
+      if (railway()?.push({ x, y, z }) || (tunnels.length && tunnelAt(tunnels, x, y, z, 0, radius + WALL_HALF))) return false;
+      for (const s of at(walls, x, z)) {
+        if (s.low > y + tall || s.high + 6 <= y || s.gates?.some((g) => { const at = inGate(g, x, y, z); return at && Math.abs(at.side) <= g.half - radius; })) continue;
+        if (inside(s, x, z)) return false;
+        const r = s.ring;
+        for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+          const ax = r[j].x, az = -r[j].y, dx = r[i].x - ax, dz = -r[i].y - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+          if (Math.hypot(x - ax - dx * t, z - az - dz * t) < radius) return false;
+        }
+      }
+      return true;
+    },
     /** Moves a round body out of any wall it is in, so it slides along instead of stopping. */
     push(p: { x: number; y: number; z: number }, radius: number, tall: number) {
       let touched = railway()?.push(p) ?? false;

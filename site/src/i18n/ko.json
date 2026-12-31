@@ -128,6 +128,8 @@
   "walk.with_one": "{count}명과 함께",
   "walk.with_other": "{count}명과 함께",
   "walk.pick": "아바타를 선택하세요",
+  "walk.life": "거리 풍경 속 사람들",
+  "walk.life.note": "인도에 나타나는 가상의 사람들입니다. 방문자가 아니며 나에게만 보입니다.",
   "walk.avatar": "아바타 {n}",
   "walk.person": "인물",
   "walk.outfit": "의상",
