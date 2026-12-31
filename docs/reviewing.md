@@ -209,7 +209,7 @@ The report starts with what needs a person:
 - **Data lane:** the pull request changes only places and documents. Read the report, look at its pictures, and merge.
 - **Code lane:** it changes something that can run. The command stops before running anything and lists the files. Read them, then run it again with the `--read` it prints, which names the pull request's commit and the `main` you were shown. If `main` changed one of its files since, it shows them again and prints a new one. If the code would be useful without the place, suggest a pull request of its own next time.
 
-**Compare the map with main:** `node site/scripts/scene-check.mjs 31` reads the place's `scene.json` at the pull request's commit and on main, and lists buildings that are gone, drawn twice, in the air, in the ground, in water or on a road, models that never reached the map, heights it doesn't draw, landmarks under the ground and bridges beside their road. It needs no worktree and runs nothing from the pull request. Look at each error and warning on the map before you send one back. It can't see how a place looks, a floor less than 1 m off the ground, or the detailed models in `near/`, so nothing found doesn't mean nothing is wrong. For a merged pull request, add `--main` with the commit before the merge.
+**Compare the map with main:** `node site/scripts/scene-check.mjs 31` reads the place's `scene.json` at the pull request's commit and on main, and lists buildings that are gone, drawn twice, in the air, in the ground, in water or on a road, models that never reached the map, heights it doesn't draw, landmarks under the ground, bridges beside their road and steps in a track. It needs no worktree and runs nothing from the pull request. Look at each error and warning on the map before you send one back. It can't see how a place looks, a floor less than 1 m off the ground, or the detailed models in `near/`, so nothing found doesn't mean nothing is wrong. For a merged pull request, add `--main` with the commit before the merge.
 
 **Keep what the contributor chose.** If the checks pass and nothing is wrong on the map, merge it as it is. Don't add optional extras, such as a missing Wikidata number, and don't hold a merge for them.
 
@@ -454,10 +454,7 @@ While the repository variable `SECOND_READ` is `on`, a stronger Claude, Sonnet, 
 
 ### The names of homes
 
-While the repository variable `NAMES_READ` is `on`, Claude also reads the new names of homes and shops, which the review itself never sees. A name that may say who lives in a home leaves the pull request to a person. The comment gives only map ids, never the names, and yours shouldn't either.
-
-- **It can't tell for sure,** so expect a few names that are fine in a large new place
-- **Two read them:** Haiku reads all of them and picks out the doubtful ones, and Sonnet decides about those. By our estimate that costs 1 or 2 cents for a new place, up to about 10 for one as large as Tokyo, and nothing for a change without new names
+Claude doesn't look for private homes, because it can't tell a family's name from a shop's or a building's. "Keep private homes out" in [AGENTS.md](../AGENTS.md#keep-private-homes-out) stays the rule: authors read the new names that `npm run ready` lists, and a reviewer who sees a home that says who lives there asks for it to come out.
 
 ## The fast lane for buildings
 
