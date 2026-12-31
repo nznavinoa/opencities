@@ -628,7 +628,7 @@ export const flatVertex = /* glsl */ `
 
 // Water, seen from anywhere: ripples up close, the sky on them, and the sun's glints. The sea and the rivers painted on the ground share this, so they match.
 // Comes after `fog`, which has the light, the air and the drawn sky, and needs uSky, uStorm and uTime. FEW_WAVES is for phones.
-const water = /* glsl */ `
+export const water = /* glsl */ `
   /** How far away the last of the waves are gone, in meters. */
   const float STILL = 2600.0;
   float eddy(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.9898, 78.233)), dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233)), dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233)), dot(i + 1.0, vec2(12.9898, 78.233)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
@@ -695,7 +695,7 @@ const sand = /* glsl */ `
 `;
 
 /** Rain on the ground as seen from farther off: everything a little darker, and streets most, with the sky on them when they are seen from low down. A steep one sheds the water, so it shines less. */
-const rained = /* glsl */ `
+export const rained = /* glsl */ `
   vec3 rained(vec3 c, float street, float up, vec3 at, float far) {
     float rain = uRain * (1.0 - frostAt(at.y));
     if (rain < 0.01) return c;

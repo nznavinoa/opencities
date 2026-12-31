@@ -103,7 +103,8 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   const world = { ...walls,
     floor(x: number, y: number, z: number) {
       const base = walls.floor(x, y, z);
-      let paved = paving ? paving.floor(x, base, z) : base;
+      const pool = city.pools()?.floor(x, y, z) ?? null, bed = pool !== null && pool > base ? pool : base;
+      let paved = paving ? Math.max(paving.floor(x, base, z), bed) : bed;
       if (climbs) paved = climbs.floor(x, y, z, paved);
       // A headset and skis have a floor of their own, which stands still.
       return roam || skis ? paved : atop.floor(x, y, z, paved);
@@ -343,6 +344,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   const own: Headlights = { x: 0, y: 0, z: 0, sin: 0, cos: 1, pitch: 0, long: 2.25 };
   const fronts = frontages(stage, walls, city.district, city.light.uNight, things, net, streets, city.look, (id) => takesShops(id, useOf(id), landmarks));
   paving = streets;
+  void city.walkways.then((is) => { if (is && !closed()) streets.walking(is); });
   if (sides) void sides.then(() => { if (!closed() && sidewalk) streets.sidewalks(sidewalk); });
   if (cobbles) void roadFacts().then((facts) => { if (!closed() && facts) streets.cobbles((i) => facts.road(i)?.surface === "setts", cobbles); }).catch(() => {});
   const leaves = leavesOf(city, renderer, prepare), who: Body[] = [];
@@ -898,6 +900,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       fronts.follow(at.x, at.z, contact, yaw, planted, plates, shops);
       mail?.follow(at.x, at.z, street ? contact : undefined);
       garden?.follow(at.x, at.z, contact);
+      city.pools()?.wade([{ id: ME, x: at.x, y: at.y, z: at.z, r: driving ? drive.radius : RADIUS, tall: TALL, air }, ...(others?.everybody() ?? []).map((o) => ({ id: o.id, x: o.x, y: o.y, z: o.z, r: RADIUS, tall: TALL, air: o.air }))], dt);
       meadow?.follow(at, dt, contact);
       climbs?.follow(at.x, at.z, contact);
       fenced?.follow(at.x, at.z, contact);
