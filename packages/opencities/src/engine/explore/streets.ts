@@ -17,7 +17,8 @@ import { lieOf, mirrorOf, nearbyLights, nightSources, type NightSource } from ".
 import type { Lights } from "../neon.ts";
 import type { VehicleSpot } from "../lanes.ts";
 import { type Marks, markUniforms, PLAIN } from "../road-marks.ts";
-import { streetFragment, streetVertex, type StreetLook } from "../shaders.ts";
+import { streetFragmentOf, streetVertex, type StreetLook } from "../shaders.ts";
+import { sidewalkGlsl } from "../sidewalk-shaders.ts";
 import { darkens } from "../tunnel-light.ts";
 
 type Road = [width: number, ...line: number[]];
@@ -72,7 +73,7 @@ export function throughAt(at: readonly [x: number, y: number], own: readonly [x:
 }
 
 /** Real streets around a person: asphalt or concrete, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are the usual ones of the place, from `road-marks.ts`. `single` holds the one-way roads. */
-export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads), small = false, junctions: (x: number, z: number) => Junctions = () => ({ boxes: new Map(), middles: [] }), marks: Marks = PLAIN, single: ReadonlySet<Road> = new Set(), walks: Walks = [], concrete = false, style?: StreetLook) {
+export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads), small = false, junctions: (x: number, z: number) => Junctions = () => ({ boxes: new Map(), middles: [] }), marks: Marks = PLAIN, single: ReadonlySet<Road> = new Set(), walks: Walks = [], concrete = false, style?: StreetLook, paving: readonly [main: string, side: string] = ["slabs", "slabs"]) {
   const cut = inPit(pits), mirror = mirrorOf(small), painted = markUniforms(marks);
   const parks = green.map((g) => { const ring = pairs(g); return { ring, box: new THREE.Box2().setFromPoints(ring) }; });
   const inPark = (p: THREE.Vector2) => parks.some(({ ring, box }) => { if (!box.containsPoint(p)) return false; let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; });
@@ -82,7 +83,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
   const tone = (hex?: string) => { const n = parseInt(hex?.slice(1) ?? "0", 16); return new THREE.Vector4((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, hex ? 1 : 0); };
   const own = style?.curb || style?.median ? { uCurb: { value: tone(style.curb) }, uMedian: { value: tone(style.median) } } : null;
   const mesh = (order: number, walk: number) => {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: { ...skin.defines, ...darkens(skin.uniforms), ...(small && { SMALL: 1 }), ...(concrete && { CONCRETE: 1 }), ...(own && walk === 1 && { LOCAL_STREET: 1 }) }, vertexShader: streetVertex, fragmentShader: streetFragment, uniforms: { ...skin.uniforms, ...mirror.uniforms, ...painted, ...stones, ...(own && walk === 1 && own), uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8, ...(walk !== 1 && UNPAVED) }));
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: { ...skin.defines, ...darkens(skin.uniforms), ...(small && { SMALL: 1 }), ...(concrete && { CONCRETE: 1 }), ...(own && walk === 1 && { LOCAL_STREET: 1 }) }, vertexShader: streetVertex, fragmentShader: streetFragmentOf(walk === 1 ? sidewalkGlsl(paving) : ""), uniforms: { ...skin.uniforms, ...mirror.uniforms, ...painted, ...stones, ...(own && walk === 1 && own), uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8, ...(walk !== 1 && UNPAVED) }));
     m.renderOrder = order; m.frustumCulled = false;
     scene.add(m);
     return m;
@@ -177,9 +178,9 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     }
     const pavement=sets[0]
     // Corners bend away from straight lamp rows. Keep terrain reflections only.
-    function cornerVertex(layer: (typeof sets)[number], x: number, z: number, lift: number, along: number, across: number, half: number) {
+    function cornerVertex(layer: (typeof sets)[number], x: number, z: number, lift: number, along: number, across: number, half: number, wide = false) {
       layer.position.push(x, ground(x,z) + .03 + lift, z);
-      layer.road.push(along, across, half, -1);
+      layer.road.push(along, across, half, wide ? 1 : -1);
       layer.lie.push(...lieOf(ground, x, z));
       layer.way.push(0, 0, 0);
       layer.mark.push(0, 0, 0);
@@ -225,11 +226,11 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         const R=1.55
         const c=offset(offset(origin,n,a.h+R),a.d,(b.h+R-origin.clone().sub(b.o).dot(m)-(a.h+R)*n.dot(m))/a.d.dot(m))
         let prev=-1
-        function section(p:V,out:V,width:number,along:number){
+        function section(p:V,out:V,width:number,along:number,wide=a.wide>4){
           const i=pavement.position.length/3
           for(const u of [0,bevel,.36,width]){
             const x=p.x+out.x*u,z=-p.y-out.y*u
-            cornerVertex(pavement, x, z, pavement.position.length/3 === i ? 0 : .16, along, u, 0);
+            cornerVertex(pavement, x, z, pavement.position.length/3 === i ? 0 : .16, along, u, 0, wide);
           }
           if(prev>=0)for(let k=0;k<3;k++)pavement.index.push(prev+k,prev+k+1,i+k,i+k,prev+k+1,i+k+1)
           prev=i
@@ -248,10 +249,10 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
           if(i)road.index.push(base,base+i,base+i+1)
           section(edge,out,R,pre+arc*i/8)
         }
-        section(q,m,b.wide,pre+arc+q.distanceTo(offset(c,m,-R)))
+        section(q,m,b.wide,pre+arc+q.distanceTo(offset(c,m,-R)),a.wide>4)
         const corner=offset(offset(origin,n,a.h+a.wide),a.d,(b.h+b.wide-origin.clone().sub(b.o).dot(m)-(a.h+a.wide)*n.dot(m))/a.d.dot(m))
         const j=pavement.position.length/3
-        cornerVertex(pavement, corner.x, -corner.y, .16, pre, a.wide, 0);
+        cornerVertex(pavement, corner.x, -corner.y, .16, pre, a.wide, 0, a.wide>4);
         pavement.index.push(outer,outer+4,j,j,outer+4,j-1)
       }
       return true
@@ -341,6 +342,8 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
           const curb=into===sets[0], stepCount=Math.max(2,Math.ceil(half/3))*2
           const widths=curb?[-half,-(half+w/2)/2,-w/2-bevel,-w/2,w/2,w/2+bevel,(half+w/2)/2,half]:null
           const across=widths?7:stepCount;
+          // The shader paves the sidewalks of wide streets on their own.
+          const wideWalk=sidewalkWidth(w)>4;
           const long = layer === 1 && !country ? s : 0;
           let before = -1,lastAt=0;
           let hadRight = false, hadLeft = false;
@@ -375,7 +378,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
               into.lie.push(east, south, sunken);
               into.way.push(side.y / turn, side.x / turn, long);
               if (layer === 1 && !curb) into.mark.push(next?.[2] ?? 0, next && next[0] < at ? -1 : 1, Number(oneWay));
-              if(layer<=2)into.road.push(at,u*half,w/2,lawns?.[k<=3?0:1]?-2-lawns[k<=3?0:1]/2:stone??(curb?own?Math.max(free,-1):free:cobbled?.has(id)?free+COBBLED:free))
+              if(layer<=2)into.road.push(at,u*half,w/2,lawns?.[k<=3?0:1]?-2-lawns[k<=3?0:1]/2:curb?(wideWalk?1:0):stone??(cobbled?.has(id)?free+COBBLED:free))
               else into.road.push(at,u*half,w/2)
              }
             // A street isn't draped down the walls of a pit, whose own floor is drawn.

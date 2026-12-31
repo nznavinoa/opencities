@@ -154,7 +154,8 @@ test("a junction isn't mistaken for a median, however wide its streets are", () 
   const mark = scene.children[0].geometry.getAttribute("aRoad"), values = Array.from({ length: mark.count }, (_, i) => mark.getZ(i) / 128);
   // The shader starts to paint grass below -1.1.
   assert.ok(values.length > 0 && Math.min(...values) >= -1.01, `lowest is ${Math.min(...values)}`);
-  assert.ok(values.some((v) => v < 0), "the junction itself is part of the strip");
+  // With a paving of its own, a sidewalk says only how wide it is.
+  assert.ok(values.some((v) => v > 0.9), "the sidewalk of a main street is marked as wide");
 });
 
 test("a porch leaves the whole sidewalk free on a small and on a main street", () => {
