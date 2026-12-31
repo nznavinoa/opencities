@@ -966,5 +966,8 @@
   "dev.flow.far": "Data dari GitHub hanya diminta untuk {days} hari terakhir, jadi periode ini menampilkan hari-hari di bawah.",
   "dev.flow.from": "Terlalu banyak yang harus dibaca sekaligus di GitHub, jadi sebagian kejadian hingga {when} tidak ada di sini.",
   "dev.open.now": "{n} pull request sedang terbuka",
-  "dev.open.more": "Setidaknya {n} pull request terbuka sekarang"
+  "dev.open.more": "Setidaknya {n} pull request terbuka sekarang",
+  "christmas": "Lampu Natal",
+  "season": "Waktu dalam setahun",
+  "season.today": "Hari ini"
 }

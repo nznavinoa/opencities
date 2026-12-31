@@ -966,5 +966,8 @@
   "dev.flow.far": "Chỉ lấy dữ liệu từ GitHub cho {days} ngày gần nhất, nên khoảng này chỉ hiển thị các ngày bên dưới.",
   "dev.flow.from": "Có quá nhiều dữ liệu trên GitHub để đọc một lần, nên một phần những gì diễn ra đến {when} không có ở đây.",
   "dev.open.now": "Hiện có {n} pull request đang mở",
-  "dev.open.more": "Ít nhất {n} pull request đang mở"
+  "dev.open.more": "Ít nhất {n} pull request đang mở",
+  "christmas": "Đèn Giáng sinh",
+  "season": "Thời điểm trong năm",
+  "season.today": "Hôm nay"
 }

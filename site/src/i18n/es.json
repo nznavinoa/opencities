@@ -966,5 +966,8 @@
   "dev.flow.far": "Solo se consultan los últimos {days} días en GitHub, así que este periodo muestra los días que figuran abajo.",
   "dev.flow.from": "Había demasiado en GitHub para leerlo de una vez, así que aquí falta parte de lo que ocurrió hasta el {when}.",
   "dev.open.now": "{n} pull requests abiertos ahora",
-  "dev.open.more": "Al menos {n} pull requests abiertas ahora"
+  "dev.open.more": "Al menos {n} pull requests abiertas ahora",
+  "christmas": "Luces de Navidad",
+  "season": "Época del año",
+  "season.today": "Hoy"
 }
