@@ -133,11 +133,57 @@
     "facing": 222
   },
   "landmarks": [
-    {"id":"w52981122","name":"Santa Cruz Cathedral Basilica","wikidata":"Q2942478","names":{"zh":"圣十字圣殿主教座堂","es":"Catedral de Santa Cruz de Cochín","fr":"Cathédrale Sainte-Croix de Cochin","de":"Katedralbasilika Santa Cruz","pt":"Igreja de Santa Cruz","ru":"Базилика Санта Круз","id":"Katedral Cochin"}},
-    {"id":"w53018554","name":"Mattancherry Palace","wikidata":"Q1267941","names":{"zh":"麻坦切里宫","de":"Dutch Palace","th":"วังมัฏฏาญเจริ"}},
-    {"id":"w411229869","name":"St. Francis Church","wikidata":"Q3595372","names":{"zh":"圣方济堂","fr":"St. Francis Church","de":"Franziskanerkirche","pt":"Igreja de São Francisco","hi":"सेंट फ्रांसिस चर्च ,कोचीन","id":"Gereja Santo Fransiskus, Kochi"}},
-    {"id":"r2254959","name":"Bolgatty Palace","wikidata":"Q12053248","names":{"fr":"Bolgatty Palace"}},
-    {"id":"w380252301","name":"Ernakulam Shiva Temple","wikidata":"Q5392594","names":{}}
+    {
+      "id": "w52981122",
+      "name": "Santa Cruz Cathedral Basilica",
+      "wikidata": "Q2942478",
+      "names": {
+        "zh": "圣十字圣殿主教座堂",
+        "es": "Catedral de Santa Cruz de Cochín",
+        "fr": "Cathédrale Sainte-Croix de Cochin",
+        "de": "Katedralbasilika Santa Cruz",
+        "pt": "Igreja de Santa Cruz",
+        "ru": "Базилика Санта Круз",
+        "id": "Katedral Cochin"
+      }
+    },
+    {
+      "id": "w53018554",
+      "name": "Mattancherry Palace",
+      "wikidata": "Q1267941",
+      "names": {
+        "zh": "麻坦切里宫",
+        "de": "Dutch Palace",
+        "th": "วังมัฏฏาญเจริ"
+      }
+    },
+    {
+      "id": "w411229869",
+      "name": "St. Francis Church",
+      "wikidata": "Q3595372",
+      "names": {
+        "zh": "圣方济堂",
+        "fr": "St. Francis Church",
+        "de": "Franziskanerkirche",
+        "pt": "Igreja de São Francisco",
+        "hi": "सेंट फ्रांसिस चर्च ,कोचीन",
+        "id": "Gereja Santo Fransiskus, Kochi"
+      }
+    },
+    {
+      "id": "r2254959",
+      "name": "Bolgatty Palace",
+      "wikidata": "Q12053248",
+      "names": {
+        "fr": "Bolgatty Palace"
+      }
+    },
+    {
+      "id": "w380252301",
+      "name": "Ernakulam Shiva Temple",
+      "wikidata": "Q5392594",
+      "names": {}
+    }
   ],
   "private": [
     "w408587089",
@@ -194,7 +240,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights along the water"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
@@ -219,9 +265,26 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ],
   "famousTrees": [
-    {"species": "Samanea saman", "streets": ["Parade Road", "Ridsdale Road"], "rows": true, "apart": 20, "tall": 20, "source": "https://dreamofacity.com/2017/12/11/a-stroll-through-fort-cochin/", "checked": "2026-12-30"}
+    {
+      "species": "Samanea saman",
+      "streets": [
+        "Parade Road",
+        "Ridsdale Road"
+      ],
+      "rows": true,
+      "apart": 20,
+      "tall": 20,
+      "source": "https://dreamofacity.com/2017/12/11/a-stroll-through-fort-cochin/",
+      "checked": "2026-12-30"
+    }
   ]
 }

@@ -77,7 +77,59 @@
   "relief": 203,
   "built": "2026-12-26",
   "added": "2026-12-26",
-  "private": ["w736401944", "w764493720", "w959984498", "w960685088", "w960685131", "w960685134", "w960771488", "w964468589", "w965783892", "w968199879", "w969559271", "w969559273", "w969559281", "w969559283", "w970000836", "w970000837", "w973413247", "w974308927", "w986851392", "w989767043", "w989767045", "w990468261", "w990683012", "w997332346", "w997332350", "w997641719", "w997955902", "w997955905", "w1036773863", "w1075269230", "w1075277129", "w1075277141", "w1075480851", "w1075480882", "w1083152658", "w1085548279", "w1085548288", "w1085548338", "w1085548349", "w1085548352", "w1085854815", "w1105799305", "w1109542693", "w1110796002", "w1110796005", "w1110796035", "w1110932849", "w1115228432", "w1117776765", "w1123043337", "w1123043343"],
+  "private": [
+    "w736401944",
+    "w764493720",
+    "w959984498",
+    "w960685088",
+    "w960685131",
+    "w960685134",
+    "w960771488",
+    "w964468589",
+    "w965783892",
+    "w968199879",
+    "w969559271",
+    "w969559273",
+    "w969559281",
+    "w969559283",
+    "w970000836",
+    "w970000837",
+    "w973413247",
+    "w974308927",
+    "w986851392",
+    "w989767043",
+    "w989767045",
+    "w990468261",
+    "w990683012",
+    "w997332346",
+    "w997332350",
+    "w997641719",
+    "w997955902",
+    "w997955905",
+    "w1036773863",
+    "w1075269230",
+    "w1075277129",
+    "w1075277141",
+    "w1075480851",
+    "w1075480882",
+    "w1083152658",
+    "w1085548279",
+    "w1085548288",
+    "w1085548338",
+    "w1085548349",
+    "w1085548352",
+    "w1085854815",
+    "w1105799305",
+    "w1109542693",
+    "w1110796002",
+    "w1110796005",
+    "w1110796035",
+    "w1110932849",
+    "w1115228432",
+    "w1117776765",
+    "w1123043337",
+    "w1123043343"
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -89,7 +141,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
@@ -102,6 +154,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ],
   "view": {
@@ -114,10 +172,77 @@
     "rise": 0.28
   },
   "landmarks": [
-    {"id":"w204897474","name":"White Temple (Wat Rong Khun)","also":["w204897472"],"wikidata":"Q496543","names":{"zh":"白龙寺","es":"Wat Rong Khun","fr":"Wat Rong Khun","ja":"ワット・ロンクン","de":"Wat Rong Khun","pt":"Wat Rong Khun","it":"Wat Rong Khun","pl":"Wat Rong Khun","ru":"Ват Ронг Кхун","he":"המקדש הלבן","ar":"وات رونغ خون","id":"Wat Rong Khun","vi":"Wat Rong Khun","th":"วัดร่องขุ่น"}},
-    {"id":"w458258686","name":"Blue Temple (Wat Rong Suea Ten)","wikidata":"Q81648240","names":{"zh":"龙苏町寺","fr":"Wat Rong Suea Ten","de":"Wat Rong Suea Ten","th":"วัดร่องเสือเต้น"}},
-    {"id":"w231530868","name":"Wat Huay Pla Kang","also":["w374914592","w1246119250"],"wikidata":"Q108486107","names":{"fr":"Wat Huay Pla Kang","de":"Wat Huai Pla Kang","th":"วัดห้วยปลากั้ง"}},
-    {"id":"w487637817","name":"Chiang Rai Clock Tower","wikidata":"Q20822072","names":{"de":"Uhrenturm in Chiang Rai","th":"หอนาฬิกา"}},
-    {"id":"w545814302","name":"Wat Phra Kaew","wikidata":"Q842276","names":{"zh":"玉佛寺","fr":"Wat Phra Kaeo","ja":"ワット・プラケーオ","de":"Wat Phra Kaeo","pl":"Wat Phra Kaew w Chiang Rai","vi":"Wat Phra Kaew","th":"วัดพระแก้ว"}}
+    {
+      "id": "w204897474",
+      "name": "White Temple (Wat Rong Khun)",
+      "also": [
+        "w204897472"
+      ],
+      "wikidata": "Q496543",
+      "names": {
+        "zh": "白龙寺",
+        "es": "Wat Rong Khun",
+        "fr": "Wat Rong Khun",
+        "ja": "ワット・ロンクン",
+        "de": "Wat Rong Khun",
+        "pt": "Wat Rong Khun",
+        "it": "Wat Rong Khun",
+        "pl": "Wat Rong Khun",
+        "ru": "Ват Ронг Кхун",
+        "he": "המקדש הלבן",
+        "ar": "وات رونغ خون",
+        "id": "Wat Rong Khun",
+        "vi": "Wat Rong Khun",
+        "th": "วัดร่องขุ่น"
+      }
+    },
+    {
+      "id": "w458258686",
+      "name": "Blue Temple (Wat Rong Suea Ten)",
+      "wikidata": "Q81648240",
+      "names": {
+        "zh": "龙苏町寺",
+        "fr": "Wat Rong Suea Ten",
+        "de": "Wat Rong Suea Ten",
+        "th": "วัดร่องเสือเต้น"
+      }
+    },
+    {
+      "id": "w231530868",
+      "name": "Wat Huay Pla Kang",
+      "also": [
+        "w374914592",
+        "w1246119250"
+      ],
+      "wikidata": "Q108486107",
+      "names": {
+        "fr": "Wat Huay Pla Kang",
+        "de": "Wat Huai Pla Kang",
+        "th": "วัดห้วยปลากั้ง"
+      }
+    },
+    {
+      "id": "w487637817",
+      "name": "Chiang Rai Clock Tower",
+      "wikidata": "Q20822072",
+      "names": {
+        "de": "Uhrenturm in Chiang Rai",
+        "th": "หอนาฬิกา"
+      }
+    },
+    {
+      "id": "w545814302",
+      "name": "Wat Phra Kaew",
+      "wikidata": "Q842276",
+      "names": {
+        "zh": "玉佛寺",
+        "fr": "Wat Phra Kaeo",
+        "ja": "ワット・プラケーオ",
+        "de": "Wat Phra Kaeo",
+        "pl": "Wat Phra Kaew w Chiang Rai",
+        "vi": "Wat Phra Kaew",
+        "th": "วัดพระแก้ว"
+      }
+    }
   ]
 }

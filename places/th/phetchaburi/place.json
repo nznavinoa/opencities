@@ -75,11 +75,54 @@
     "facing": 265
   },
   "landmarks": [
-    {"id":"w396643502","name":"Phra Nakhon Khiri","wikidata":"Q1517753","names":{"ja":"プラナコーンキリ","de":"Phra Nakhon Khiri","vi":"Phra Nakhon Khiri","th":"พระนครคีรี"}},
-    {"id":"w679603523","name":"Wat Mahathat Worawihan","wikidata":"Q13020797","names":{"zh":"瑪哈泰寺","de":"Wat Mahathat Worawihan","th":"วัดมหาธาตุวรวิหาร"}},
-    {"id":"r2004804","name":"Phra Ram Ratchaniwet","wikidata":"Q13017714","names":{"ru":"Пхра Рам Ратчанивет","th":"พระรามราชนิเวศน์"}},
-    {"id":"n2508265174","name":"Wat Kamphaeng Laeng","wikidata":"Q13020634","names":{"fr":"Wat Kamphaeng Laeng","th":"วัดกำแพงแลง"}},
-    {"id":"w1426009544","name":"Wat Yai Suwannaram","wikidata":"Q16004400","names":{"de":"Wat Yai Suwannaram","th":"วัดใหญ่สุวรรณาราม"}}
+    {
+      "id": "w396643502",
+      "name": "Phra Nakhon Khiri",
+      "wikidata": "Q1517753",
+      "names": {
+        "ja": "プラナコーンキリ",
+        "de": "Phra Nakhon Khiri",
+        "vi": "Phra Nakhon Khiri",
+        "th": "พระนครคีรี"
+      }
+    },
+    {
+      "id": "w679603523",
+      "name": "Wat Mahathat Worawihan",
+      "wikidata": "Q13020797",
+      "names": {
+        "zh": "瑪哈泰寺",
+        "de": "Wat Mahathat Worawihan",
+        "th": "วัดมหาธาตุวรวิหาร"
+      }
+    },
+    {
+      "id": "r2004804",
+      "name": "Phra Ram Ratchaniwet",
+      "wikidata": "Q13017714",
+      "names": {
+        "ru": "Пхра Рам Ратчанивет",
+        "th": "พระรามราชนิเวศน์"
+      }
+    },
+    {
+      "id": "n2508265174",
+      "name": "Wat Kamphaeng Laeng",
+      "wikidata": "Q13020634",
+      "names": {
+        "fr": "Wat Kamphaeng Laeng",
+        "th": "วัดกำแพงแลง"
+      }
+    },
+    {
+      "id": "w1426009544",
+      "name": "Wat Yai Suwannaram",
+      "wikidata": "Q16004400",
+      "names": {
+        "de": "Wat Yai Suwannaram",
+        "th": "วัดใหญ่สุวรรณาราม"
+      }
+    }
   ],
   "sources": [
     {
@@ -92,7 +135,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights along the water"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
@@ -159,6 +202,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }

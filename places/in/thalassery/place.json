@@ -123,13 +123,36 @@
     "distance": 420,
     "rise": 0.45
   },
-  "walk": { "at": [11.748543, 75.486798], "facing": 225 },
+  "walk": {
+    "at": [
+      11.748543,
+      75.486798
+    ],
+    "facing": 225
+  },
   "landmarks": [
-    { "id": "w383475134", "name": "Thalassery Fort" },
-    { "id": "w389387875", "name": "Thalassery Pier" },
-    { "id": "w886603920", "name": "Gundert Bungalow", "wikidata": "Q115805698" },
-    { "id": "w713458745", "name": "Thiruvangad Temple", "wikidata": "Q7585676" },
-    { "id": "n1668662467", "name": "Overbury's Folly" }
+    {
+      "id": "w383475134",
+      "name": "Thalassery Fort"
+    },
+    {
+      "id": "w389387875",
+      "name": "Thalassery Pier"
+    },
+    {
+      "id": "w886603920",
+      "name": "Gundert Bungalow",
+      "wikidata": "Q115805698"
+    },
+    {
+      "id": "w713458745",
+      "name": "Thiruvangad Temple",
+      "wikidata": "Q7585676"
+    },
+    {
+      "id": "n1668662467",
+      "name": "Overbury's Folly"
+    }
   ],
   "private": [
     "w735398424",
@@ -159,7 +182,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights along the water"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
@@ -190,6 +213,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }

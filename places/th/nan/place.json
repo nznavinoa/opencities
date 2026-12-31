@@ -67,11 +67,55 @@
     "facing": 185
   },
   "landmarks": [
-    {"id":"w246657153","name":"Wat Phumin","wikidata":"Q588172","names":{"zh":"普敏寺","fr":"Wat Phumin","ja":"ワット・プーミン","de":"Wat Phumin","th":"วัดภูมินทร์"}},
-    {"id":"w652907726","name":"Wat Phra That Chae Haeng","wikidata":"Q6630393","names":{"ja":"ワット・プラタートチェーヘーン","de":"Wat Phra That Chae Haeng","th":"วัดพระธาตุแช่แห้ง"}},
-    {"id":"w1489166430","name":"Wat Phra That Chang Kham","wikidata":"Q16004222","names":{"de":"Wat Phra That Chang Kham Worawihan","th":"วัดพระธาตุช้างค้ำวรวิหาร"}},
-    {"id":"n9976714290","name":"Wat Phra That Khao Noi","wikidata":"Q13017426","names":{"de":"Wat Phra That Khao Noi","th":"วัดพระธาตุเขาน้อย"}},
-    {"id":"w246657160","name":"Wat Ming Muang","wikidata":"Q99641655","names":{"de":"Wat Ming Mueang","th":"วัดมิ่งเมือง"}}
+    {
+      "id": "w246657153",
+      "name": "Wat Phumin",
+      "wikidata": "Q588172",
+      "names": {
+        "zh": "普敏寺",
+        "fr": "Wat Phumin",
+        "ja": "ワット・プーミン",
+        "de": "Wat Phumin",
+        "th": "วัดภูมินทร์"
+      }
+    },
+    {
+      "id": "w652907726",
+      "name": "Wat Phra That Chae Haeng",
+      "wikidata": "Q6630393",
+      "names": {
+        "ja": "ワット・プラタートチェーヘーン",
+        "de": "Wat Phra That Chae Haeng",
+        "th": "วัดพระธาตุแช่แห้ง"
+      }
+    },
+    {
+      "id": "w1489166430",
+      "name": "Wat Phra That Chang Kham",
+      "wikidata": "Q16004222",
+      "names": {
+        "de": "Wat Phra That Chang Kham Worawihan",
+        "th": "วัดพระธาตุช้างค้ำวรวิหาร"
+      }
+    },
+    {
+      "id": "n9976714290",
+      "name": "Wat Phra That Khao Noi",
+      "wikidata": "Q13017426",
+      "names": {
+        "de": "Wat Phra That Khao Noi",
+        "th": "วัดพระธาตุเขาน้อย"
+      }
+    },
+    {
+      "id": "w246657160",
+      "name": "Wat Ming Muang",
+      "wikidata": "Q99641655",
+      "names": {
+        "de": "Wat Ming Mueang",
+        "th": "วัดมิ่งเมือง"
+      }
+    }
   ],
   "sources": [
     {
@@ -84,7 +128,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
@@ -121,6 +165,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }

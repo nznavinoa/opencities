@@ -367,7 +367,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   const seen = () => air + (Math.min(air, STORMY) - air) * city.storm.value;
   const home = homeOf(place);
   const next = place.beside?.length ? besides({
-    sky: city.pictures.uniforms, clock: city.clock,
+    sky: city.pictures.uniforms, clock: city.clock, high: city.light.uHigh,
     place: { ...place, beside: place.beside }, low: zeroOf(data.hills, place), ground: city.ground, renderer, base, rest: breath, gone, wake: () => wake(), eye: () => eyeOf(goal, width, height),
     get: async <T>(url: string) => { const r = await fetch(url, { signal: life.signal, ...(url.endsWith("place.json") && { cache: "no-cache" }) }); if (!r.ok) throw new Error(`${url} could not be loaded (${r.status}).`); return r.json() as Promise<T>; },
     credit: (sources) => credits(sources),
@@ -1427,6 +1427,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   if (next) setTimeout(() => void next.start(), initialPose ? 0 : 600);
   const railways = () => Promise.all([place.rails ? get<import("./rails.ts").Rails>("rails.json") : null, place.lifts ? get<import("./gondolas.ts").Lifts>("lifts.json").catch(() => null) : null])
     .then(([rails, lifts]) => (rails || lifts) && city.addRails(rails, lifts, place.center, breath, prepare, place.id)).then(wake, () => {});
+  // So do the mountains on the horizon.
+  if (place.skyline) void city.addSkyline(files, wake, breath, prepare).then(wake, () => {});
   // Tracks and trains wait until the first view is up, so they never slow it down.
   if (place.rails || place.lifts) { void railways(); view.addEventListener("webglcontextrestored", () => void railways()); }
   if (place.footpaths) void get<import("./footpaths.ts").FootpathFile>("footpaths.json").then((file) => city.addFootpaths(file, place.center, breath, prepare)).then(wake, () => {});

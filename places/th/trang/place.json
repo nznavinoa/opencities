@@ -80,11 +80,60 @@
     "rise": -0.1
   },
   "landmarks": [
-    {"id":"w807989722","name":"Trang Clock Tower","names":{}},
-    {"id":"w1584785100","name":"Wat Tantayaphirom","wikidata":"Q13020678","names":{"th":"วัดตันตยาภิรม"}},
-    {"id":"w668543346","name":"Trang Railway Station","wikidata":"Q6633276","names":{"fr":"Trang","ja":"トラン駅","hi":"त्रांग रेलवे स्टेशन","th":"สถานีรถไฟตรัง"}},
-    {"id":"w1248797726","name":"Trang Church","wikidata":"Q55432310","names":{"th":"วิหารคริสต์จักรตรัง"}},
-    {"id":"w300169680","name":"Kaphang Surin Park","shape":[{"ends":[[7.5742,99.6249],[7.5777,99.6249]],"width":250,"low":5,"high":25}],"names":{}}
+    {
+      "id": "w807989722",
+      "name": "Trang Clock Tower",
+      "names": {}
+    },
+    {
+      "id": "w1584785100",
+      "name": "Wat Tantayaphirom",
+      "wikidata": "Q13020678",
+      "names": {
+        "th": "วัดตันตยาภิรม"
+      }
+    },
+    {
+      "id": "w668543346",
+      "name": "Trang Railway Station",
+      "wikidata": "Q6633276",
+      "names": {
+        "fr": "Trang",
+        "ja": "トラン駅",
+        "hi": "त्रांग रेलवे स्टेशन",
+        "th": "สถานีรถไฟตรัง"
+      }
+    },
+    {
+      "id": "w1248797726",
+      "name": "Trang Church",
+      "wikidata": "Q55432310",
+      "names": {
+        "th": "วิหารคริสต์จักรตรัง"
+      }
+    },
+    {
+      "id": "w300169680",
+      "name": "Kaphang Surin Park",
+      "shape": [
+        {
+          "ends": [
+            [
+              7.5742,
+              99.6249
+            ],
+            [
+              7.5777,
+              99.6249
+            ]
+          ],
+          "width": 250,
+          "low": 5,
+          "high": 25
+        }
+      ],
+      "names": {}
+    }
   ],
   "private": [
     "w1265997516"
@@ -100,7 +149,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
@@ -125,6 +174,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }

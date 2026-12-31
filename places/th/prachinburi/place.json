@@ -79,11 +79,65 @@
     "rise": -0.04
   },
   "landmarks": [
-    {"id":"w242744876","name":"Chao Phraya Abhaibhubejhr Building","names":{"th":"ตึกเจ้าพระยาอภัยภูเบศร"}},
-    {"id":"n11954218326","name":"Wat Kaeo Phichit","wikidata":"Q16004251","names":{"de":"Wat Kaeo Phichit","th":"วัดแก้วพิจิตร"}},
-    {"id":"n14432377683","name":"Prachinburi National Museum","wikidata":"Q97355708","names":{"th":"พิพิธภัณฑสถานแห่งชาติ ปราจีนบุรี"},"shape":[{"ends":[[14.04735,101.37402],[14.04736,101.37429]],"width":22,"low":0,"high":14}]},
-    {"id":"n6183136402","name":"City Pillar Shrine","names":{"th":"ศาลหลักเมืองปราจีนบุรี"}},
-    {"id":"w949746121","name":"Prachin Buri Railway Station","wikidata":"Q6895728","names":{"fr":"Gare de Prachinburi","ja":"プラーチーンブリー駅","hi":"प्राचिन बुरी रेलवे स्टेशन","th":"สถานีรถไฟปราจีนบุรี"}}
+    {
+      "id": "w242744876",
+      "name": "Chao Phraya Abhaibhubejhr Building",
+      "names": {
+        "th": "ตึกเจ้าพระยาอภัยภูเบศร"
+      }
+    },
+    {
+      "id": "n11954218326",
+      "name": "Wat Kaeo Phichit",
+      "wikidata": "Q16004251",
+      "names": {
+        "de": "Wat Kaeo Phichit",
+        "th": "วัดแก้วพิจิตร"
+      }
+    },
+    {
+      "id": "n14432377683",
+      "name": "Prachinburi National Museum",
+      "wikidata": "Q97355708",
+      "names": {
+        "th": "พิพิธภัณฑสถานแห่งชาติ ปราจีนบุรี"
+      },
+      "shape": [
+        {
+          "ends": [
+            [
+              14.04735,
+              101.37402
+            ],
+            [
+              14.04736,
+              101.37429
+            ]
+          ],
+          "width": 22,
+          "low": 0,
+          "high": 14
+        }
+      ]
+    },
+    {
+      "id": "n6183136402",
+      "name": "City Pillar Shrine",
+      "names": {
+        "th": "ศาลหลักเมืองปราจีนบุรี"
+      }
+    },
+    {
+      "id": "w949746121",
+      "name": "Prachin Buri Railway Station",
+      "wikidata": "Q6895728",
+      "names": {
+        "fr": "Gare de Prachinburi",
+        "ja": "プラーチーンブリー駅",
+        "hi": "प्राचिन बुरी रेलवे स्टेशन",
+        "th": "สถานีรถไฟปราจีนบุรี"
+      }
+    }
   ],
   "sources": [
     {
@@ -96,7 +150,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights along the water"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
@@ -121,6 +175,12 @@
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ]
 }

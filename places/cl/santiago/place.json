@@ -122,13 +122,19 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "Heights of the mountains far beyond the map"
     },
     {
       "name": "Google Research, Open Buildings 2.5D Temporal (2023)",
       "license": "CC BY 4.0, also offered under ODbL-1.0",
       "url": "https://sites.research.google/gr/open-buildings/temporal/",
       "used": "Heights that nobody recorded"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2024, 2025, 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Colors of the mountains far beyond the map"
     }
   ],
   "view": {
@@ -141,10 +147,83 @@
     "rise": 0.31
   },
   "landmarks": [
-    {"id":"w1179710949","name":"Gran Torre Costanera","names":{"zh":"科斯塔內拉塔","es":"Gran Torre Costanera","fr":"Gran Torre Santiago","ja":"グラントーレ・サンティアゴ","de":"Gran Torre Santiago","pt":"Gran Torre Costanera","it":"Gran Torre Costanera","ko":"그란 토레 산티아고","hi":"ग्रान तोरे कोस्तानेरा","pl":"Gran Torre Santiago","ru":"Гран Торре Сантьяго","he":"גראן טורה סנטיאגו","fi":"Gran Torre Santiago","ar":"برج سانتياغو الكبير","id":"Gran Torre Santiago","tr":"Gran Torre Santiago","th":"กรันตอร์เรซานเตียโก"}},
-    {"id":"r394238","name":"Palacio de La Moneda","names":{"zh":"拉莫内达宫","es":"Palacio de La Moneda","fr":"La Moneda","ja":"モネダ宮殿","de":"Palast La Moneda","pt":"Palácio de La Moneda","it":"Palacio de La Moneda","ko":"모네다 궁전","hi":"ला मोनेदा महल","pl":"Palacio de La Moneda","ru":"Ла-Монеда","he":"ארמון לה מונדה","ar":"قصر لامونيدا","id":"Palacio de La Moneda","tr":"Palacio de La Moneda","th":"วังลาโมเนดา"}},
-    {"id":"r17172819","name":"Catedral Metropolitana de Santiago","wikidata":"Q15042373","names":{"zh":"圣地亚哥主教座堂","es":"Catedral Metropolitana de Santiago","fr":"Cathédrale métropolitaine de Santiago du Chili","de":"Catedral metropolitana de Santiago","pt":"Catedral Metropolitana de Santiago","it":"Cattedrale di San Giacomo","ru":"Кафедральный собор Сантьяго-де-Чили","id":"Katedral Santiago","tr":"Santiago Metropoliten Katedrali"}},
-    {"id":"w1330806606","name":"Virgen del Cerro San Cristóbal","names":{"zh":"圣克里斯托瓦尔山圣母无玷始胎朝圣地","es":"Santuario del Cerro San Cristóbal","it":"Santuario della Collina San Cristoforo"}},
-    {"id":"w579064353","name":"Castillo Hidalgo","names":{"es":"Castillo Hidalgo","de":"Castillo Hidalgo"}}
+    {
+      "id": "w1179710949",
+      "name": "Gran Torre Costanera",
+      "names": {
+        "zh": "科斯塔內拉塔",
+        "es": "Gran Torre Costanera",
+        "fr": "Gran Torre Santiago",
+        "ja": "グラントーレ・サンティアゴ",
+        "de": "Gran Torre Santiago",
+        "pt": "Gran Torre Costanera",
+        "it": "Gran Torre Costanera",
+        "ko": "그란 토레 산티아고",
+        "hi": "ग्रान तोरे कोस्तानेरा",
+        "pl": "Gran Torre Santiago",
+        "ru": "Гран Торре Сантьяго",
+        "he": "גראן טורה סנטיאגו",
+        "fi": "Gran Torre Santiago",
+        "ar": "برج سانتياغو الكبير",
+        "id": "Gran Torre Santiago",
+        "tr": "Gran Torre Santiago",
+        "th": "กรันตอร์เรซานเตียโก"
+      }
+    },
+    {
+      "id": "r394238",
+      "name": "Palacio de La Moneda",
+      "names": {
+        "zh": "拉莫内达宫",
+        "es": "Palacio de La Moneda",
+        "fr": "La Moneda",
+        "ja": "モネダ宮殿",
+        "de": "Palast La Moneda",
+        "pt": "Palácio de La Moneda",
+        "it": "Palacio de La Moneda",
+        "ko": "모네다 궁전",
+        "hi": "ला मोनेदा महल",
+        "pl": "Palacio de La Moneda",
+        "ru": "Ла-Монеда",
+        "he": "ארמון לה מונדה",
+        "ar": "قصر لامونيدا",
+        "id": "Palacio de La Moneda",
+        "tr": "Palacio de La Moneda",
+        "th": "วังลาโมเนดา"
+      }
+    },
+    {
+      "id": "r17172819",
+      "name": "Catedral Metropolitana de Santiago",
+      "wikidata": "Q15042373",
+      "names": {
+        "zh": "圣地亚哥主教座堂",
+        "es": "Catedral Metropolitana de Santiago",
+        "fr": "Cathédrale métropolitaine de Santiago du Chili",
+        "de": "Catedral metropolitana de Santiago",
+        "pt": "Catedral Metropolitana de Santiago",
+        "it": "Cattedrale di San Giacomo",
+        "ru": "Кафедральный собор Сантьяго-де-Чили",
+        "id": "Katedral Santiago",
+        "tr": "Santiago Metropoliten Katedrali"
+      }
+    },
+    {
+      "id": "w1330806606",
+      "name": "Virgen del Cerro San Cristóbal",
+      "names": {
+        "zh": "圣克里斯托瓦尔山圣母无玷始胎朝圣地",
+        "es": "Santuario del Cerro San Cristóbal",
+        "it": "Santuario della Collina San Cristoforo"
+      }
+    },
+    {
+      "id": "w579064353",
+      "name": "Castillo Hidalgo",
+      "names": {
+        "es": "Castillo Hidalgo",
+        "de": "Castillo Hidalgo"
+      }
+    }
   ]
 }
