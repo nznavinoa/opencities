@@ -130,9 +130,9 @@ const linkOf = (c: Comment, number: number) => (c.url.startsWith(`${REPO}/pull/$
 const REVIEW = "<!-- claude-review -->", CLAUDE_CARD = "\n<!-- opencities:claude-card v1\n";
 /**
  * What other jobs measured about a commit: how their comment starts, and what a card calls it. The card shows the first bold words of the newest one that has "head `<commit>`" in it.
- * site/scripts/butter-result.mjs writes the first. A new job, such as one that compares pictures with main, needs only a line here.
+ * Nothing writes one yet. A new job, such as one that times a commit or compares pictures with main, needs only a line here if it isn't in it.
  */
-const MEASURED: [start: string, name: string][] = [["<!-- butter-timing -->", "Timing"]];
+const MEASURED: [start: string, name: string][] = [["<!-- speed-test -->", "Speed test"]];
 /** Who the copied JSON names for Claude's cards. No login can look like this, and there is a person with the login "claude". */
 export const CLAUDE = "Claude (AI)";
 /** GitHub's own account for this repository's jobs. A person with that name isn't a Bot. A job that a fork starts can't write comments or checks. */
