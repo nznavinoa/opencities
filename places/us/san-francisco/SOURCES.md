@@ -32,3 +32,33 @@ The backs, the carved patterns, the front doors and the garden of number 722 are
 - **What and where:** "modern rainbow stripes" on the four crosswalks at Castro and 18th Street, paid for by the neighborhood's Community Benefits District, says [San Francisco Public Works](https://sfpublicworks.org/node/34549).
 - **The colors, their order and the number of stripes** are from photos on Wikimedia Commons: [2014](https://commons.wikimedia.org/wiki/File:Castro_Street_Crossing_in_Rainbow_Flag_Colour_Strips.JPG) (CC BY-SA 4.0), [2015](https://commons.wikimedia.org/wiki/File:Rainbow_intersection_(39613001104).jpg) (CC BY 2.0) and [2017](https://commons.wikimedia.org/wiki/File:San_Francisco_(40993493642).jpg) (CC BY-SA 2.0). [One of March 2026](https://commons.wikimedia.org/wiki/File:Castro_and_18th_at_night,_March_2026.jpg) (CC BY-SA 4.0) shows that they are still there. Nothing is copied from them.
 - **Every size** is estimated from these photos. The crosswalks are as long as the map's streets are wide, 9 m, which is less than in reality.
+
+## Twelve landmarks from Ride Around SF
+
+[Ride Around SF](https://github.com/asadbekdev/ride-around-sf) by Asadbek Noyibjonov draws San Francisco's landmarks with code. These twelve shapes come from its version `f412948`, turned into models: 140 New Montgomery, the Asian Art Museum, the Cathedral of Saint Mary of the Assumption, the Flood Building, the Hallidie Building, the Hobart Building, the Old Mint, the Phelan Building, Saint Ignatius Church, Saints Peter and Paul Church, the War Memorial Opera House and the War Memorial Veterans Building.
+
+- **What its author used:** outlines from OpenStreetMap, heights from public laser surveys (USGS 2023 and NOAA 2025) and photos on Wikimedia Commons. What the author guessed is in its `docs/landmarks.md`, mostly backs and courts.
+- **What changed:** each window that its material painted is a real pane, stone and metal have our surfaces, and plants, water and flags are left out.
+- **All twelve were finished before December 1990.**
+
+> MIT License
+>
+> Copyright (c) 2026 Asadbek Noyibjonov
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
