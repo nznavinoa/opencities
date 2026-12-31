@@ -1,0 +1,6 @@
+  // Every post is a copy of one, 1 m high, so a harbor with thousands of them takes little memory.
+  const post = postShape(), posts = new THREE.ShaderMaterial({ defines: { ...skin.defines, MANY: 1 }, vertexShader: railVertex, fragmentShader: pierFragment, uniforms: skin.uniforms }), seat = new THREE.Matrix4();
+  disposable.push(post, posts);
+  for (const [key, { deck, piles }] of squares) {
+    if (!deck.empty) {
+      const g = letGo(deck.done()), mesh = new THREE.Mesh(g, paint);

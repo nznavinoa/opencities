@@ -1,0 +1,1 @@
+//   OUT=out.json node site/scripts/speed.mjs fr/paris    also writes the numbers and the computer to a file. round.mjs uses it

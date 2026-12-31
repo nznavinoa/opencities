@@ -1,0 +1,6 @@
+    }
+    if (piles.length) {
+      const many = new THREE.InstancedMesh(post, posts, piles.length / 5);
+      for (let i = 0; i < many.count; i++) { const [x, z, low, high, r] = piles.slice(i * 5, i * 5 + 5); many.setMatrixAt(i, seat.makeScale(r, high - low, r).setPosition(x, low, z)); }
+      many.computeBoundingSphere();
+      many.renderOrder = 7; disposable.push(many); group.add(many); fine.push(many);

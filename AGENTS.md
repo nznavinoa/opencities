@@ -1,5 +1,7 @@
 # Working on OpenCities
 
+> **You are on `andy`, Andy's own branch: main with all of Andy's open pull requests joined.** It never goes to main. Start new work here with `git switch -c my-change`, and never commit to `andy` itself. To open a pull request, run `node .andy/propose.mjs`, test what it made, run it again with `--push`, and open the pull request from `my-change-pr` to `main`, never to `andy`. Never open one from a branch that was started here, because it would carry everything else along. For work that has nothing to do with the open pull requests, start from `main` as usual. `.andy/STATE.md` says what is in this build, and [.andy/README.md](.andy/README.md) says how it works.
+
 This file is for AI coding agents and for people. It tells you everything you need to add something and open a pull request.
 
 OpenCities is an open-source 3D map of real cities and national parks. People can add a city, town, national park, building or business, improve an area, fix a mistake, or make every city look better. If the person you are helping hasn't chosen, suggest a few of each:

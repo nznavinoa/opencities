@@ -1,0 +1,1 @@
+straw && { uWildColor: { value: new THREE.Color(straw.color) }, uStraw: grown }), ...(bare && { uBeyond: { value: null }, uSeen: { value: 0 }, uBeyondHalf: { value: 1 } }), ...((

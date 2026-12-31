@@ -1,0 +1,1 @@
+  // Where the paving on the screen was laid around, and the next one while it is being laid. After a change of the streets it is laid again.

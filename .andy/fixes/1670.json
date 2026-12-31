@@ -1,0 +1,1 @@
+[{ "path": "packages/opencities/src/builder/stairs.mjs", "find": "\nconst wayOf = ", "put": "\nexport const wayOf = " }]
