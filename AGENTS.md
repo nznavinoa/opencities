@@ -405,7 +405,7 @@ In California and around the Mediterranean, nobody mows the hills, and their gra
 
 - `rain` is the average rain of each month from January to December, in millimeters. `npm run check` allows only places with a dry summer: the driest summer month has under 40 mm, and under a third of the wettest winter month.
 - **The color comes from a year's rain, never from the aerial photo,** which mixes seasons. Up to 400 mm the grass is golden, and from 1,200 mm it is green.
-- It grows on `natural=grassland` from OpenStreetMap, and where ESA WorldCover sees grass on a slope. It leaves out lawns, golf courses, cemeteries, sports fields, gardens, parks and the surroundings of buildings. `"parks"` is an optional list of the map ids of parks whose hills nobody mows, such as `r8346137` for the Presidio, so they count too. If a lawn grows wild, map it on OpenStreetMap as `landuse=grass`.
+- It grows on `natural=grassland` from OpenStreetMap, and where ESA WorldCover sees grass on a slope. It leaves out lawns, golf courses, cemeteries, sports fields, gardens, parks and the surroundings of buildings. `"parks"` is an optional list of the map ids of parks whose hills nobody mows, such as `r8346137` for the Presidio, so they count too. Where such a park is also `natural=scrub`, grass grows between its bushes, which the satellites take for trees. If a lawn grows wild, map it on OpenStreetMap as `landuse=grass`.
 - Credit ESA WorldCover in `sources`, as `places/us/san-francisco` does.
 
 ## Piers and boats
