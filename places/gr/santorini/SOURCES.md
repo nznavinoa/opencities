@@ -2,7 +2,7 @@
 
 - **Streets, coast and named buildings:** © OpenStreetMap contributors, ODbL.
 - **More houses:** Overture Maps Foundation, from Microsoft Global ML Building Footprints, ODbL.
-- **About 4,000 small houses on the steep rim are estimates.** Neither map has them. `caveHouses` in `packages/opencities/src/builder/cities/gr-santorini.mjs` places them by a rule where the satellite photo is white, so the exact spot, size and shape of each one are not recorded anywhere.
+- **About 5,200 small houses on the steep rim are estimates.** Neither map has them. `caveHouses` in `packages/opencities/src/builder/cities/gr-santorini.mjs` places them by a rule where the satellite photo is white, so the exact spot, size and shape of each one are not recorded anywhere.
 - **Heights of the ground:** © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA; all rights reserved.
 - **Photo of the ground, and where the rim is white:** contains modified Copernicus Sentinel data 2026, from June 15.
 - **Models of churches and windmills:** drawn for OpenCities by `site/scripts/art/santorini-churches.mjs`, MIT.
