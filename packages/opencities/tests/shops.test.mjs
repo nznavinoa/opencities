@@ -101,7 +101,8 @@ function signFixture(t, centers, records, upstairs) {
 
 test("a chain's shop window looks like any other shop's, and leaves with its wall", (t) => {
   const { blocks, follow, lowest } = signFixture(t, [0], [{ kind: "convenience", name: "7-Eleven" }]);
-  follow(blocks); // The sign, then its light on the pavement, then the window with a room behind it
+  follow(blocks); // The sign, then its light on the pavement
+  follow(blocks); // The window, once the graphics chip has the shader for the room behind it
   assert.ok(lowest() > 3 && lowest() < Infinity);
   assert.ok(lowest(2) < 0);
   follow([]);
