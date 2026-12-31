@@ -5,8 +5,8 @@ import { pairs, rollOf } from "./facades.ts";
 import { cubesOf } from "./cubes.ts";
 import { ROOF, type Part, setBack } from "./parts.ts";
 
-/** A rule in a place's houses.json. The first one that fits a building wins. `area` is a ring of [latitude, longitude], `height` in meters, `size` the footprint in square meters, and `share` how many of the buildings that fit get the style. `skip` leaves them as they are. `streets` are the names of the streets that the houses stand on, as road-facts.json has them. `walls` and `roofs` are local colors in place of the style's own. */
-export type HouseRule = { style?: string; skip?: true; area?: [lat: number, lon: number][]; streets?: string[]; walls?: string[]; roofs?: string[]; height?: [number, number]; size?: [number, number]; share?: number; source?: string; checked?: string };
+/** A rule in a place's houses.json. The first one that fits a building wins. `area` is a ring of [latitude, longitude], `height` in meters, `size` the footprint in square meters, and `share` how many of the buildings that fit get the style. `skip` leaves them as they are. `streets` are the names of the streets that the houses stand on, as road-facts.json has them. `walls` and `roofs` are local colors in place of the style's own. `years` are the first and last year that such a house was built, as the city's records in years.json have it: a building without a record never fits. `front` is what those records say its front is made of. */
+export type HouseRule = { style?: string; skip?: true; area?: [lat: number, lon: number][]; streets?: string[]; walls?: string[]; roofs?: string[]; years?: [number, number]; front?: string; height?: [number, number]; size?: [number, number]; share?: number; source?: string; checked?: string };
 export type Houses = { about?: string; rules: HouseRule[] };
 /** One dressed section: its group, which of the group's sections it is, the side with the front door, the sides that no neighbor touches (one bit each), how far the road is from the door in decimeters, whether a shop is on the street, and how deep the covered walkway is in decimeters. In a house of cubes the last number is how high the terrace in front of the door is. */
 export type Mark = [group: number, nth: number, front: number, free: number, gap: number, shop: 0 | 1, walk: number];
@@ -73,7 +73,7 @@ const ORDINARY = new Set(["apartments", "residential", "house", "detached", "sem
 const SIDES = 30;
 
 type Facts = { [id: string]: { use?: string; wikidata?: string } };
-type Known = { facts?: Facts; shops?: [lat: number, lon: number][]; keep?: Set<string>; /** The name of each road, in the scene's order. */ streets?: string[] };
+type Known = { facts?: Facts; shops?: [lat: number, lon: number][]; keep?: Set<string>; /** The name of each road, in the scene's order. */ streets?: string[]; /** When each building was built, by map id. */ years?: Map<string, { year: number }>; /** What the front of a listed house is, by map id. */ fronts?: Map<string, string> };
 /** Plaster is brighter than this, from 0 for black to 1 for white. Recorded brick, stone and concrete are darker. */
 const PLASTER = 0.76;
 const bright = (color: string) => [1, 3, 5].reduce((sum, i) => sum + parseInt(color.slice(i, i + 2), 16) / 765, 0);
@@ -144,8 +144,8 @@ export function styleHouses(data: SceneData, center: [number, number], { rules }
   const styleFor = (id: string | 0, number: number, ring: THREE.Vector2[], height: number) => {
     const fact = id ? known.facts?.[id] : undefined;
     if (id && known.keep?.has(id)) return;
-    const size = Math.abs(THREE.ShapeUtils.area(ring)), mid = ring.reduce((m, p) => m.add(p), new THREE.Vector2()).divideScalar(ring.length);
-    const rule = plans.find((r, i) => (!r.height || (height >= r.height[0] && height <= r.height[1])) && (!r.size || (size >= r.size[0] && size <= r.size[1])) && (!r.ring || inside(mid.x, mid.y, r.ring)) && (!r.streets || stands(ring, r.streets)) && (r.share === undefined || rollOf(number, 211 + i) < r.share));
+    const year = (id && known.years?.get(id)?.year) || 0, front = id ? known.fronts?.get(id) : undefined, size = Math.abs(THREE.ShapeUtils.area(ring)), mid = ring.reduce((m, p) => m.add(p), new THREE.Vector2()).divideScalar(ring.length);
+    const rule = plans.find((r, i) => (!r.height || (height >= r.height[0] && height <= r.height[1])) && (!r.size || (size >= r.size[0] && size <= r.size[1])) && (!r.ring || inside(mid.x, mid.y, r.ring)) && (!r.years || (year >= r.years[0] && year <= r.years[1])) && (!r.front || r.front === front) && (!r.streets || stands(ring, r.streets)) && (r.share === undefined || rollOf(number, 211 + i) < r.share));
     if (!rule?.style || rule.skip || !HOUSES[rule.style]) return;
     const style = HOUSES[rule.style];
     // What has a page of its own is a landmark, except a hotel in old houses.
