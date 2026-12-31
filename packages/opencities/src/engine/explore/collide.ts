@@ -214,6 +214,12 @@ export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s:
       for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (const p of roads.get(`${i},${j}`) ?? []) found.add(p);
       return [...found];
     },
+    /** Whether a 3D model has nothing tall on the way from someone's head to the camera, `far` meters back. Its outline also covers lawns, and there it is no wall. */
+    open(s: Solid, from: { x: number; y: number; z: number }, back: { x: number; y: number; z: number }, far: number) {
+      if (!s.rough) return false;
+      for (let k = 0; k <= far; k += 0.25) if (roof(s, from.x + back.x * k, from.z + back.z * k) > from.y + STEP) return false;
+      return true;
+    },
     /** Everything standing near a line between two spots. */
     between(ax: number, az: number, bx: number, bz: number) {
       const found = new Set<Solid>(), n = Math.ceil(Math.hypot(bx - ax, bz - az) / (CELL / 2)) || 1;
