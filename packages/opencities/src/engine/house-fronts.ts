@@ -30,6 +30,8 @@ import type { Rows, Spot as Square } from "./squares.ts";
 export const REACH = { walking: 150, above: 240 }, MOST = { small: 50_000, large: 160_000 };
 /** Up to this far a front gets its smallest parts, in meters. */
 const FINE = 90;
+/** A front on a hill keeps at least this height, in meters, so there is room for a floor and a door. */
+const LEAST = 4.4;
 /** One mesh holds about this many triangles, so none takes long to finish. */
 const BATCH = 12_000;
 
@@ -69,6 +71,12 @@ export function spacesOn(a: THREE.Vector2, b: THREE.Vector2, foot: number, shops
   return found;
 }
 
+/** How far the ground along a wall lies above the lowest ground under its house, so a front that faces uphill isn't half buried. */
+function liftOf(ground: Ground, { a, b }: { a: THREE.Vector2; b: THREE.Vector2 }, foot: number, eaves: number) {
+  const low = Math.min(...[0, 0.25, 0.5, 0.75, 1].map((t) => ground(a.x + (b.x - a.x) * t, -(a.y + (b.y - a.y) * t))));
+  return Math.max(0, Math.min(low - foot, eaves - LEAST));
+}
+
 /** The direction of one wall, or nothing for a section without a door side. */
 const side = (ring: THREE.Vector2[], i: number) => (i < 0 ? undefined : ring[(i + 1) % ring.length].clone().sub(ring[i]).normalize());
 
@@ -93,7 +101,7 @@ export function* houseFronts(squares: Rows[], ground: Ground, x: number, z: numb
   let mesh = fresh(), left = (small ? MOST.small : MOST.large) * 3;
   for (const { away, style, mark, part, all } of near) {
     yield;
-    const [group, , front, free, gap, shop, walk] = mark, ring = pairs(part.slice(10) as number[]), { foot, rise } = footing(ground, all.flatMap((p) => pairs(p.slice(10) as number[]))), eaves = (part[0] - part[3]) / 2 + rise, seed = (group * 7.31) % 97;
+    const [group, , front, free, gap, shop, walk] = mark, ring = pairs(part.slice(10) as number[]), { foot: lowest, rise } = footing(ground, all.flatMap((p) => pairs(p.slice(10) as number[]))), gutter = (part[0] - part[3]) / 2 + rise, seed = (group * 7.31) % 97;
     const draw = FRONTS[style], way = side(ring, front);
     const sides = ring.map((a, i) => {
       const b = ring[(i + 1) % ring.length], len = a.distanceTo(b), street = !!way && (b.x - a.x) * way.x + (b.y - a.y) * way.y > len * 0.9;
@@ -104,7 +112,8 @@ export function* houseFronts(squares: Rows[], ground: Ground, x: number, z: numb
     for (let i = 0; i < ring.length; i++) {
       const { a, b, len, street, free: open } = sides[i];
       if (len < 0.4 || (i !== front && (!(HOUSES[style].around || (HOUSES[style].wings && street)) || !open))) continue;
-      const spaces = spacesOn(a, b, foot, shops);
+      // Timber goes around the corners, so all walls of such a house share one foot.
+      const lift = HOUSES[style].around ? 0 : liftOf(ground, sides[i], lowest, gutter), foot = lowest + lift, eaves = gutter - lift, spaces = spacesOn(a, b, foot, shops);
       walls.push([a, b]);
       const k = kit(mesh, { a, dx: (b.x - a.x) / len, dy: (b.y - a.y) / len, len, foot }, seed, spaces);
       draw({ k, len, eaves, wall: rgb(part[6] || HOUSES[style].walls[0]), roof: rgb(part[7] || HOUSES[style].roofs[0]), roll: (salt) => rollOf(group, salt), front: i === front, street, beside: i === beside ? sides[front].len : 0, gap: gap / 10, shop: shop === 1 || spaces.length > 0, fine: away < FINE, far: away > REACH.above, round: part[2] === ROOF.vault, nth: mark[1] * 9 + i, walk: walk / 10, gable: gableOn(ring, part, i, eaves) });

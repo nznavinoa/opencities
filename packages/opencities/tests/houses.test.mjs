@@ -210,3 +210,17 @@ test("a rule can say which street the front of a corner house looks at", () => {
   assert.deepEqual(rule({ w100: 280 }), []);
   for (const wrong of [{ w101: 280 }, { w100: 400 }, { w100: "west" }, [280]]) assert.ok(rule(wrong).some((m) => m.includes("facing")));
 });
+
+test("a front that faces uphill stands on its own sidewalk, and keeps its height", () => {
+  // The ground rises 3 m from the garden to the street.
+  const styled = dress("brownstone"), h = Object.fromEntries([...new Set([...styled.marks.values()].map(([n]) => n))].map((n) => [n, marksOf(styled, n)]));
+  const reach = (ground) => {
+    let low = Infinity, high = -Infinity;
+    for (const g of houseFronts([{ b: [], p: [...styled.whole, ...styled.split], t: [], h }], ground, 25, 0, true, false)) if (g) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { low = Math.min(low, p.getY(i)); high = Math.max(high, p.getY(i)); } }
+    return { low, high };
+  };
+  const flat = reach(() => 0), hill = reach((x, z) => 3 + z / 4);
+  assert.ok(Math.abs(hill.low - flat.low - 3) < 0.05, `the front starts at ${hill.low}`);
+  // The middle of the house stands 1.5 m above its lowest corner, and so does its roof.
+  assert.ok(Math.abs(hill.high - flat.high - 1.5) < 0.6, `it ends at ${hill.high}`);
+});
