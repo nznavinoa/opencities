@@ -1,6 +1,6 @@
 // Downloads only the places that a check of a pull request needs, because all of them together are over 4 GB. The merge trains build every place, and the full check before a release checks them all too.
 //   node site/scripts/lean.mjs places FROM TO   the places that changed, and the maps that they overlap
-//   node site/scripts/lean.mjs build FROM TO    the places that changed, and SAMPLE
+//   node site/scripts/lean.mjs build FROM TO    the places that changed, SAMPLE, and those of ONLY_FOR whose code changed
 //   node site/scripts/lean.mjs these ID...      these places
 // Run it from the top of a checkout made with `sparse-checkout`. It tells the next steps on GitHub which places they are, and downloads everything when it can't tell.
 import { execFileSync } from "node:child_process";
@@ -10,8 +10,10 @@ import { pathToFileURL } from "node:url";
 import { placesTouched } from "../../packages/opencities/src/changed.mjs";
 import { touch } from "./check-neighbors.mjs";
 
-/** Built for every pull request, so a change to the code meets each kind of place: the largest city, tunnels, lights, cherry trees, a park, a mountain, metro viaducts, an inside, trains from a script of their own, a sunken square, a contributed shop, a part of a city, and a container port. Warsaw has much of this, but its models take minutes. lean.test.mjs says when a new kind is missing. */
-export const SAMPLE = ["us/new-york", "us/san-francisco", "us/las-vegas", "us/washington", "us/yosemite", "np/sagarmatha-everest", "fr/paris", "it/rome", "gb/durham", "fr/rouen", "fr/elven", "kr/songpa", "us/oakland"];
+/** Built for every pull request, so a change to the code meets each kind of place: the largest city, tunnels, lights, cherry trees, a park, a mountain, metro viaducts, an inside, trains from a script of their own, a sunken square, a contributed shop, and a part of a city. Warsaw has much of this, but its models take minutes. lean.test.mjs says when a new kind is missing. */
+export const SAMPLE = ["us/new-york", "us/san-francisco", "us/las-vegas", "us/washington", "us/yosemite", "np/sagarmatha-everest", "fr/paris", "it/rome", "gb/durham", "fr/rouen", "fr/elven", "kr/songpa"];
+/** Built only when the code behind its kind changed, for a kind that no other code can break. */
+export const ONLY_FOR = { "us/oakland": /(?:^|\/)(?:ports|port-kinds|yards|place)\.(?:mjs|ts)$/ };
 /** What is read from every place, also when others are checked. */
 const ALWAYS = ["place.json", "border.json", "style.json", "buildings/*"];
 const ID = /^[a-z0-9-]+\/[a-z0-9-]+$/;
@@ -22,7 +24,7 @@ const folders = (path) => readdirSync(path, { withFileTypes: true }).filter((d) 
 export function need(kind, files) {
   const changed = [...new Set(files.flatMap((f) => /^places\/([^/]+\/[^/]+)\//.exec(f)?.[1] ?? []))].sort();
   if (!changed.every((id) => ID.test(id))) return null;
-  if (kind === "build") return [...new Set([...changed, ...SAMPLE])];
+  if (kind === "build") return [...new Set([...changed, ...SAMPLE, ...Object.keys(ONLY_FOR).filter((id) => files.some((f) => ONLY_FOR[id].test(f)))])];
   if (kind === "places") return placesTouched(files) && !files.some((f) => /^site\/scripts\/(check-neighbors|lean)\.mjs$/.test(f)) ? changed : null;
   throw new Error("Use places, build or these");
 }

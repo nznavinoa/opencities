@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { need, SAMPLE } from "../scripts/lean.mjs";
+import { need, ONLY_FOR, SAMPLE } from "../scripts/lean.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url)), script = fileURLToPath(new URL("../scripts/lean.mjs", import.meta.url));
 
@@ -15,6 +15,9 @@ test("each check gets the places that it needs, and all of them when shared code
   assert.deepEqual(need("places", ["docs/a.md"]), []);
   for (const shared of ["packages/opencities/src/check.mjs", "package-lock.json", "examples/links.json", ".github/workflows/check.yml", "site/scripts/check-neighbors.mjs", "site/scripts/lean.mjs"]) assert.equal(need("places", [...city, shared]), null, shared);
   assert.deepEqual(need("build", city), ["it/rome", "th/nan", ...SAMPLE.filter((id) => id !== "it/rome")]);
+  // A container port is made only when the code of the ports changed.
+  for (const f of ["packages/opencities/src/engine/ports.ts", "packages/opencities/src/builder/yards.mjs", "site/scripts/place.mjs"]) assert.ok(need("build", [f]).includes("us/oakland"), f);
+  for (const f of ["site/src/app/page.tsx", "packages/opencities/src/engine/build.ts", "places/us/boston/ports.json"]) assert.ok(!need("build", [f]).includes("us/oakland"), f);
   for (const kind of ["places", "build"]) for (const odd of ["places/th/Nan/scene.json", "places/th/a\nB=1/scene.json", "places/x$(id)/y/scene.json"]) assert.equal(need(kind, [...city, odd]), null, odd);
 });
 
@@ -23,8 +26,8 @@ test("the sample has every kind of file and setting that five places or more hav
   // Only the commands that make a place read these.
   const same = /\.md$|^(?:\.DS_Store|completed|unfinished|private|elevation|most|heights|photoSpots)$/, by = {};
   for (const id of folders) for (const k of [...readdirSync(join(root, "places", id)), ...Object.keys(JSON.parse(readFileSync(join(root, "places", id, "place.json"), "utf8")))]) if (!same.test(k)) (by[k] ??= []).push(id);
-  const missing = Object.entries(by).filter(([, ids]) => ids.length >= 5 && !ids.some((id) => SAMPLE.includes(id))).map(([k, ids]) => `${k}, as in ${ids[0]}`);
-  assert.deepEqual(missing, [], "Add a place with it to SAMPLE in site/scripts/lean.mjs");
+  const missing = Object.entries(by).filter(([, ids]) => ids.length >= 5 && !ids.some((id) => SAMPLE.includes(id) || id in ONLY_FOR)).map(([k, ids]) => `${k}, as in ${ids[0]}`);
+  assert.deepEqual(missing, [], "Add a place with it to SAMPLE in site/scripts/lean.mjs, or to ONLY_FOR if only its own code can break it");
 });
 
 test("a checkout holds what changed, a little of the rest, and every map that overlaps", () => {
