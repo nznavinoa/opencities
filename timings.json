@@ -1,0 +1,13 @@
+{
+ "timings": [
+  {"place":"pl/warsaw","metric":"open","value":863,"machine":"mac-mini","date":"2026-12-31","commit":"ecc35dae8f0f813f665c06424aa4efde8a1d1a0c","runs":9,"each":[1200,863,837,867,867,840,851,866,855]},
+  {"place":"pl/warsaw","metric":"freeze","value":79,"machine":"mac-mini","date":"2026-12-31","commit":"ecc35dae8f0f813f665c06424aa4efde8a1d1a0c","runs":9,"each":[79,82,79,76,83,76,77,78,82]},
+  {"place":"pl/warsaw","metric":"frame","value":28.4,"machine":"mac-mini","date":"2026-12-31","commit":"ecc35dae8f0f813f665c06424aa4efde8a1d1a0c","runs":9,"each":[28.7,28.3,28.4,28.3,28.5,28,28.1,29.6,28.7]},
+  {"place":"fr/paris","metric":"open","value":597,"machine":"mac-mini","date":"2026-12-31","commit":"ecc35dae8f0f813f665c06424aa4efde8a1d1a0c","runs":9,"each":[665,596,602,568,614,556,610,592,597]},
+  {"place":"fr/paris","metric":"freeze","value":69,"machine":"mac-mini","date":"2026-12-31","commit":"ecc35dae8f0f813f665c06424aa4efde8a1d1a0c","runs":9,"each":[68,70,69,71,69,67,72,71,68]},
+  {"place":"fr/paris","metric":"frame","value":23,"machine":"mac-mini","date":"2026-12-31","commit":"ecc35dae8f0f813f665c06424aa4efde8a1d1a0c","runs":9,"each":[22.9,23.1,23.2,22.9,22.6,23.2,23,23,23.1]},
+  {"place":"gb/london","metric":"open","value":667,"machine":"mac-mini","date":"2026-12-31","commit":"ecc35dae8f0f813f665c06424aa4efde8a1d1a0c","runs":9,"each":[836,667,655,638,643,654,683,675,689]},
+  {"place":"gb/london","metric":"freeze","value":79,"machine":"mac-mini","date":"2026-12-31","commit":"ecc35dae8f0f813f665c06424aa4efde8a1d1a0c","runs":9,"each":[79,82,83,79,90,77,79,84,79]},
+  {"place":"gb/london","metric":"frame","value":18.6,"machine":"mac-mini","date":"2026-12-31","commit":"ecc35dae8f0f813f665c06424aa4efde8a1d1a0c","runs":9,"each":[18.4,18.6,18.6,18.7,18.3,18.9,18.2,18.6,18]}
+ ]
+}
