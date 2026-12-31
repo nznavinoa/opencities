@@ -8085,6 +8085,16 @@
   "w27092098": {
     "name": "Robin Williams Tunnel"
   },
+  "w222862960": {
+    "name": "Rainbow Crosswalks"
+  },
+  "w264449303": {
+    "name": "Four Seasons Houses"
+  },
+  "r3829019": {
+    "name": "Sutro Tower",
+    "height": 131.5
+  },
   "r3493117": {
     "name": "Mission High School"
   },
@@ -10468,10 +10478,6 @@
     "name": "Credo Beauty",
     "height": 4
   },
-  "r3829019": {
-    "name": "Sutro Tower",
-    "height": 131.5
-  },
   "w264534357": {
     "name": "American Cyclery Too",
     "height": 16
@@ -12423,11 +12429,5 @@
     "name": "Star of the Sea Roman Catholic Church",
     "use": "religious",
     "height": 10.5
-  },
-  "w264449303": {
-    "name": "Four Seasons Houses"
-  },
-  "w887071009": {
-    "name": "Rainbow Crosswalks"
   }
 }

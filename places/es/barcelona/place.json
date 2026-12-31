@@ -161,7 +161,7 @@
       "url": "https://github.com/enmarc4/opencities/blob/2f530a244242fbed77a118c6e12262efb129a7aa/site/scripts/art/paral-lel.mjs",
       "used": "Torres Venecianes, Xemeneies de la Fecsa and Teatre Grec"
     },
-    {"name":"andyszy","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/barcelona-passeig-de-gracia.mjs","used":"Hexagonal tiles of the Passeig de Gràcia"}
+    {"name":"OpenCities contributors","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/barcelona-passeig-de-gracia.mjs","used":"Hexagonal tiles of the Passeig de Gràcia"}
   ],
   "view": {
     "at": [
@@ -186,5 +186,8 @@
     ],
     "facing": 228,
     "rise": -0.25
-  }
+  },
+  "famousTrees": [
+    {"species": "Platanus x hispanica", "walks": [{"line": [[41.38459, 2.17067], [41.38374, 2.17124], [41.38305, 2.17169], [41.38131, 2.17313], [41.3802, 2.1741], [41.37946, 2.17473], [41.37863, 2.1755], [41.37735, 2.17633]], "wide": 10}], "rows": true, "apart": 9, "tall": 15, "source": "https://bcnroc.ajuntament.barcelona.cat/jspui/bitstream/11703/91364/4/11506.pdf.txt", "checked": "2026-12-30"}
+  ]
 }

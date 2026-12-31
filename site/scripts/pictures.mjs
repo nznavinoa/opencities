@@ -26,8 +26,6 @@ for (const id of wanted) {
     document.querySelector("#city a").parentElement.remove();
   }, [id, Number(process.env.ZOOM) || 0.62]);
   await page.waitForTimeout(5000);
-  // Trees near the camera grow their leaves after the map is up.
-  await page.waitForFunction(() => !document.querySelector("[data-growing]"), null, { timeout: 30_000 }).catch(() => console.warn(`${id}: leafy trees were still growing`));
   const shot = await page.screenshot();
   await sharp(shot).resize(1200, 630).jpeg({ quality: 80, mozjpeg: true }).toFile(join(root, id, "preview.jpg"));
   await sharp(shot).extract({ left: 240, top: process.env.ZOOM ? 40 : 150, width: 1776, height: 1110 }).resize(480, 300).modulate({ brightness: 1.06, saturation: 1.18 }).webp({ quality: 74 }).toFile(join(root, id, "preview-small.webp"));

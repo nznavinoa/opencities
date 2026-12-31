@@ -461,7 +461,7 @@ async function keep(page, seen, to, seconds, end) {
     let looks = [], recent = [], box;
     const look = async () => {
       // Two frames, so that a page too busy to draw isn't taken for a still one.
-      const programs = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r((/** @type {any} */ (window).programsLeft?.() ?? 0) + (document.querySelector("[data-growing]") ? 1 : 0))))));
+      const programs = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(/** @type {any} */ (window).programsLeft?.() ?? 0)))));
       box = await page.getByLabel(MAP).boundingBox();
       const whole = await page.screenshot({ timeout: 0 }), now = await small(whole, box);
       looks.push(now);

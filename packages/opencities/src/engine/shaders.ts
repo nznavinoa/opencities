@@ -11,8 +11,8 @@ export const LIGHT = { sky: "#4a80b4", mid: "#9dbfd6", horizon: "#ecdcc6", storm
 /** Where the sun is: east, up, south. Shadows on the ground use the same direction. */
 export const SUN = [-0.62, 0.6, 0.5] as const;
 
-/** The kinds of rock that can be drawn: sheer `granite` walls, rounded granite `domes`, volcanic `tuff`, level `beds` of sandstone, and `karst`, which is pitted limestone. */
-export type Stone = "granite" | "domes" | "tuff" | "beds" | "karst";
+/** The kinds of rock that can be drawn: sheer `granite` walls, rounded granite `domes`, volcanic `tuff`, level `beds` of sandstone, `karst`, which is pitted limestone, and `caldera`, the cut edge of a volcano: lava, red cinder and pale ash in layers. */
+export type Stone = "granite" | "domes" | "tuff" | "beds" | "karst" | "caldera";
 /** The number each kind has in the shader, its color where the style gives none, and how level ground may be and still show it, as the upward part of its slope: all of it below the first, none above the second. */
 export const STONES: Record<Stone, { kind: number; color: string; shows: [number, number] }> = {
   granite: { kind: 1, color: "#c6c1b6", shows: [0.72, 0.9] },
@@ -20,9 +20,16 @@ export const STONES: Record<Stone, { kind: number; color: string; shows: [number
   tuff: { kind: 3, color: "#a08a6c", shows: [0.8, 0.95] },
   beds: { kind: 4, color: "#a39b8d", shows: [0.68, 0.85] },
   karst: { kind: 5, color: "#b9b3a6", shows: [0.7, 0.88] },
+  caldera: { kind: 6, color: "#6d5549", shows: [0.9, 0.985] },
 };
 
-export type Look = { /** Bushes under 3 m are low brown and olive cushions, as on dry Aegean hills. */ scrub?: boolean; front?: { bay: number; inset: number; sill: number; frame: number; brick: number; balconies?: boolean }; walls: string[]; roofs: string[]; ground: string; road: string; green: string; /** The country beyond an inland map's edge. */ wild?: string; /** Colors of pitched tile roofs, where small buildings usually have them. */ tiles?: string[]; /** How many of those small buildings have one, from 0 to 1. Without it, 0.85. The rest are flat. */ pitched?: number; /** Water tanks on flat roofs, and how many roofs have one, from 0 to 1. */ tanks?: { colors: string[]; share: number }; /** With `tiles`, gives low houses single slopes, gables and peaks at their own pitch, in these colors. */ clay?: string[]; /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** Country roads: no sidewalks, crossings, street lamps or traffic lights. */ country?: boolean; /** Roads of bare concrete slabs instead of asphalt, with grass right up to them: no sidewalks, crosswalks, lane lines or traffic lights. */ concrete?: boolean; /** From this height in meters, wall colors fade toward stone and concrete, because towers are rarely brick. Without it, 40. */ brickTo?: number; /** How common glass fronts are, where 1 is typical and 0.5 is half as many. */ glass?: number; /** How much of the aerial photo shows on streets and roofs, where 1 is all of it. In narrow streets a photo mostly shows leaning buildings. Parks always show it. */ photo?: number; /** On a hilly map, streets and parks within this many meters of the center are painted in a second, sharper picture. It takes 22 MB of graphics memory. */ close?: number; /** Above this many meters over the map's zero, the ground shows all of the photo. For a mountain beside a town whose photo is from a satellite, too coarse for its streets. */ open?: number; /** The color of bare cliffs in high mountains, where snow in the photo stays white on them. Without it, cliffs are pale granite. */ rock?: string; /** What the bare rock is, so it is drawn with the right marks. Without it, cliffs look like old weathered granite. The color still comes from `rock`. */ stone?: Stone; /** How far the air is clear in a park, or in a city in the mountains, in meters, where 11,000 is typical. Thin mountain air is clearer. */ clear?: number; /** The far edge of the country around a park fades into the sky, for a map seen from high up in clear air. */ fades?: boolean };
+/** How common each thing is on small houses, from 0 to 1. */
+export type HomeShares = { /** Iron over the windows. */ bars: number; /** A gate for a car. */ gates: number; /** A porch, where there is room. */ porches: number };
+/** Small houses up close, for someone who walks. A `town` on the same map can have shares of its own. */
+export type Homes = HomeShares & { coping: string[]; iron: string[]; doors: string[]; town?: HomeShares & { at: [lat: number, lon: number]; reach: number } };
+/** Streets up close: the paint of the curbs of main streets, grass on the strip between two roadways, lamps with two arms on that strip, and the colors of shop awnings. */
+export type StreetLook = { curb?: string; median?: string; twinLamps?: boolean; awnings?: string[] };
+export type Look = { homes?: Homes; street?: StreetLook; /** Bushes under 3 m are low brown and olive cushions, as on dry Aegean hills. */ scrub?: boolean; front?: { bay: number; inset: number; sill: number; frame: number; brick: number; balconies?: boolean }; walls: string[]; roofs: string[]; ground: string; road: string; green: string; /** The country beyond an inland map's edge. */ wild?: string; /** Colors of pitched tile roofs, where small buildings usually have them. */ tiles?: string[]; /** How many of those small buildings have one, from 0 to 1. Without it, 0.85. The rest are flat. */ pitched?: number; /** Water tanks on flat roofs, and how many roofs have one, from 0 to 1. */ tanks?: { colors: string[]; share: number }; /** With `tiles`, gives low houses single slopes, gables and peaks at their own pitch, in these colors. */ clay?: string[]; /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** Country roads: no sidewalks, crossings, street lamps or traffic lights. */ country?: boolean; /** Roads of bare concrete slabs instead of asphalt, with grass right up to them: no sidewalks, crosswalks, lane lines or traffic lights. */ concrete?: boolean; /** From this height in meters, wall colors fade toward stone and concrete, because towers are rarely brick. Without it, 40. */ brickTo?: number; /** How common glass fronts are, where 1 is typical and 0.5 is half as many. */ glass?: number; /** How much of the aerial photo shows on streets and roofs, where 1 is all of it. In narrow streets a photo mostly shows leaning buildings. Parks always show it. */ photo?: number; /** On a hilly map, streets and parks within this many meters of the center are painted in a second, sharper picture. It takes 22 MB of graphics memory. */ close?: number; /** Above this many meters over the map's zero, the ground shows all of the photo. For a mountain beside a town whose photo is from a satellite, too coarse for its streets. */ open?: number; /** The color of bare cliffs in high mountains, where snow in the photo stays white on them. Without it, cliffs are pale granite. */ rock?: string; /** What the bare rock is, so it is drawn with the right marks. Without it, cliffs look like old weathered granite. The color still comes from `rock`. */ stone?: Stone; /** How far the air is clear in a park, or in a city in the mountains, in meters, where 11,000 is typical. Thin mountain air is clearer. */ clear?: number; /** The far edge of the country around a park fades into the sky, for a map seen from high up in clear air. */ fades?: boolean };
 
 /** The time of day. See light.ts. */
 const day = /* glsl */ `
@@ -218,7 +225,7 @@ export const buildingFragment = /* glsl */ `
   ${photo}
   ${sunlight}
   ${skylight}
-  uniform vec3 uTone[4]; uniform float uHelp; uniform float uShow; uniform vec3 uWalls[6]; uniform vec3 uRoofs[6]; uniform float uStorm; uniform float uHours; uniform vec3 uSky;
+  uniform vec3 uTone[4]; uniform float uHelp; uniform float uShow; uniform vec3 uWalls[6]; uniform vec3 uRoofs[6]; uniform float uStorm; uniform float uHours; uniform vec3 uSky; uniform vec3 uFaced; // where houses have real fronts: the middle, and how far they reach
   ${mirror}
   // The shared map draws many places at once, so it has no style of its own.
   #ifdef TILED
@@ -410,6 +417,28 @@ export const buildingFragment = /* glsl */ `
     else if (facade > 3.5) {
       float w = fwidth(vWall.y / 0.6);
       if (facade < 4.5) paint *= 1.0 - 0.3 * band(vWall.y / 0.6, 0.0, 0.45, w);
+      else if (tall < 0.0) {
+        // A lime-washed cube, see parts.ts. Few and small openings, a door in some of the lowest rooms, and often a base of dark lava stone where the ground falls away.
+        float ground = mod(-tall, 1000.0) * 0.1, high = floor(-tall / 1000.0) * 0.1, up = vWall.y - ground, floors = max(1.0, floor(high / 3.0 + 0.5)), storey = high / floors;
+        storey = max(storey, 1.0);
+        float wy = max(fwidth(vWall.y), 0.001);
+        // A wall without any height over the ground is all stone.
+        if (pick < 0.55 || high < 0.05) {
+          float row = floor(vWall.y / 0.28), rough = mix(0.5, hash(vec3(floor(vWall.x * 7.0 + hash(vec3(row, seed, 1.0))), row, seed)), 1.0 - smoothstep(0.1, 0.35, wy));
+          paint = mix(paint, mix(vec3(0.27, 0.23, 0.20), vec3(0.37, 0.30, 0.25), min(1.0, pick / 0.55)) * (0.78 + 0.44 * rough), 1.0 - smoothstep(-0.35 - wy, -0.35 + wy, up));
+        }
+        vec2 at = vec2(vWall.x, up / storey), px = fwidth(at), cell = floor(at);
+        float dice = hash(vec3(cell, seed)), odd = hash(vec3(cell.yx, seed + 4.0)), door = cell.y < 0.5 ? step(dice, 0.2) : 0.0, any = max(door, step(dice, 0.66)), small = (1.0 - door) * step(0.52, dice);
+        float wide = mix(mix(0.34, 0.4, door), 0.2, small), low = mix(mix(0.32, 0.0, door), 0.5, small), top = mix(0.72, 0.68, small);
+        vec2 half2 = vec2(0.5 * wide, 0.0);
+        float one = any * band(at.x, 0.5 - half2.x, 0.5 + half2.x, px.x) * band(at.y, low, top, px.y), far = smoothstep(0.4, 1.1, max(px.x, px.y));
+        // Within reach of the real fronts, those take over.
+        float open2 = smoothstep(-1.0, 1.0, distance(vPos.xz, uFaced.xy) - uFaced.z) * step(0.0, up) * step(cell.y, floors - 0.5);
+        pane = mix(one, 0.11, far) * open2;
+        vec3 wood = pick < 0.3 ? vec3(0.03, 0.11, 0.35) : pick < 0.5 ? vec3(0.12, 0.28, 0.42) : pick < 0.75 ? vec3(0.15, 0.05, 0.02) : vec3(0.05, 0.16, 0.11);
+        glass = mix(mix(vec3(0.03, 0.035, 0.045), wood, max(door, step(0.82, odd))), vec3(0.05, 0.055, 0.07), far);
+        lamp = mix(step(0.35, odd) * (0.7 + 0.5 * dice), 0.6, far);
+      }
     } else {
       vec3 storeys = floorsOf(tall);
       float base = storeys.x, top = tall > 7.0 ? 1.2 : 0.3, span = storeys.y, floors = storeys.z;
@@ -739,10 +768,8 @@ export const flatFragment = /* glsl */ `
   void main() {
     // Before anything is left out, because a point's neighbors must still be there to compare with.
     float px = length(fwidth(vPos.xz));
-    #ifdef SUNKEN
-    // From the floor of a dry dock, which is below the sea, this layer would hide the sky.
+    // From below, such as the floor of a dry dock or the tracks in a cutting, this layer would hide the sky.
     if (cameraPosition.y < vPos.y) discard;
-    #endif
     vec3 c = uColor;
     #ifdef SHORE
     // Where the picture on the hills has a beach. Its edge fades into the empty sea, which is taken out.
@@ -893,7 +920,23 @@ const stones = /* glsl */ `
     c *= 1.0 - 0.30 * fine * (1.0 - smoothstep(0.0, 0.13, abs(thin - 0.5)));
     c *= 1.0 - 0.24 * mid * smoothstep(0.62, 0.80, soft(vec2(q.x / 10.0, q.y / 55.0) + 23.0));
     return c * (1.0 + 0.5 * grit);
-    #else
+    #elif STONE == 6
+    // The cut edge of a volcano. Every eruption left a layer: gray lava that stands out in crags, red cinder, and pale ash that crumbles. Gullies cut through all of them and spill rubble.
+    float bend = p.y + 26.0 * (soft(p / vec2(420.0, 300.0)) - 0.5) + 7.0 * (rough(p / 38.0) - 0.5), kind = soft(vec2(p.x / 900.0, bend / 21.0) + 3.0), thin = soft(vec2(p.x / 240.0, bend / 5.0) + 9.0);
+    float lava = smoothstep(0.52, 0.62, kind), ash = 1.0 - smoothstep(0.26, 0.36, kind);
+    vec3 c = mix(vec3(1.00, 0.95, 0.89), vec3(1.16, 0.90, 0.78), smoothstep(0.45, 0.75, soft(p / vec2(260.0, 40.0) + 13.0)));
+    c = mix(c, vec3(1.42, 1.38, 1.28), 0.8 * ash);
+    c = mix(c, vec3(0.62, 0.64, 0.68), 0.9 * lava);
+    c *= 1.0 + 0.30 * mid * (thin - 0.5) * (1.0 - 0.6 * lava);
+    // Shade under each shelf of lava.
+    c *= 1.0 - 0.40 * mid * smoothstep(0.44, 0.52, kind) * (1.0 - smoothstep(0.52, 0.60, kind));
+    // Crags: the side toward the light is bright and the other dark.
+    vec2 f = q / mix(vec2(34.0, 44.0), vec2(17.0, 21.0), lava), g = q / 5.5;
+    c *= 1.0 + mid * (0.7 + 0.8 * lava) * (rough(f) - rough(f + vec2(0.16, -0.2))) * 3.0 + fine * (rough(g) - rough(g + vec2(0.2, -0.25))) * 1.6;
+    float gully = abs(soft(vec2(q.x / 46.0, q.y / 330.0) + 17.0) - 0.5) * 2.0;
+    c *= 1.0 - 0.42 * mid * (1.0 - smoothstep(0.02, 0.26, gully)) + 0.10 * mid * smoothstep(0.26, 0.40, gully) * (1.0 - smoothstep(0.40, 0.6, gully));
+    return c * (1.0 + 0.6 * grit);
+    #elif STONE == 5
     // Limestone: white where it broke, gray where it weathered, with ochre and black drips and dark hollows.
     vec3 c = mix(vec3(0.72, 0.74, 0.76), vec3(1.22, 1.18, 1.08), smoothstep(0.34, 0.66, rough(q / vec2(42.0, 70.0))));
     c = mix(c, vec3(1.18, 0.88, 0.60), 0.6 * smoothstep(0.56, 0.74, soft(q / vec2(15.0, 95.0) + 11.0)) * smoothstep(0.4, 0.7, soft(q / 80.0)));
@@ -1045,6 +1088,13 @@ export const terrainFragment = /* glsl */ `
     #ifdef SAND
     // Beaches are painted in one color too. Wet sand in a photo can look as green as a lawn, so it keeps only the light and dark.
     float beach = 1.0 - smoothstep(0.05, 0.15, distance(plain.rgb, uSandColor));
+    #ifdef STONE
+    #if STONE == 6
+    // Narrow beaches lie at the foot of these cliffs. The heights are too coarse to show them level, so where the ground is steep it is the cliff. The photo's black sea also reaches over the shore.
+    beach *= smoothstep(0.80, 0.93, n.y);
+    real = max(real, uRock * 0.4);
+    #endif
+    #endif
     real = mix(real, sandy(uSandColor, real), beach);
     #endif
     #ifdef STRAW
@@ -1120,6 +1170,20 @@ export const terrainFragment = /* glsl */ `
     #endif
     // The edge of a wall is ragged.
     if (wall > 0.0 && wall < 1.0) wall = smoothstep(0.0, 1.0, wall + (rough(vPos.xz / 21.0 + vPos.y / 33.0) - 0.5) * 1.3 * smoothstep(0.0, 0.3, wall) * (1.0 - smoothstep(0.8, 1.0, wall)));
+    #if STONE == 6
+    // Lime-washed yards and stairs are no rock.
+    float washed = smoothstep(0.42, 0.62, dot(real, vec3(0.3, 0.6, 0.1)));
+    stony *= 1.0 - washed;
+    // From space a slope is only a smear, so most of its light and dark comes from the rock that is drawn.
+    real = mix(real, uRock * (0.75 + 0.9 * dot(real, vec3(0.3, 0.6, 0.1))), 0.62 * stony * (1.0 - leafy));
+    // Dry ground between the bushes: dust, gravel, and loose stones that catch the light.
+    if (vDist < 420.0) {
+      float close = 1.0 - smoothstep(120.0, 420.0, vDist), hand = (1.0 - smoothstep(0.04, 0.3, px)) * (1.0 - washed);
+      real *= 1.0 + close * (1.0 - leafy) * (1.0 - 0.7 * washed) * (0.5 * (rough(vPos.xz / 9.0) - 0.5) + 0.55 * (rough(vPos.xz / 1.7 + 4.0) - 0.5));
+      float lump = rough(vPos.xz * 1.6 + 31.0), beside = rough((vPos.xz - uSun.xz * 0.12) * 1.6 + 31.0);
+      real *= 1.0 + hand * clamp(2.6 * (lump - beside), -0.35, 0.35) + 0.22 * hand * smoothstep(0.62, 0.72, lump);
+    }
+    #endif
     wall = max(wall, rim);
     // Under leaves none of the marks show, and they are the slowest part of the ground.
     if (max(stony * (1.0 - leafy), wall) > 0.004) {
@@ -1237,7 +1301,10 @@ export const beyondFragment = /* glsl */ `
     // These heights are too coarse for a wall, so bare rock shows on gentler slopes than on the map itself.
     vec3 lie = normalize(vNormal2);
     float px = length(fwidth(vPos.xz)), leafy = smoothstep(1.02, 1.13, c.g / max(max(c.r, c.b), 0.001)), stony = (1.0 - smoothstep(SHOWS.x + 0.04, SHOWS.y + 0.03, lie.y)) * (1.0 - leafy) * uSeen;
+    // The layers of a caldera end with it. The mountain behind can be another rock, so it keeps its photo.
+    #if STONE != 6
     if (stony > 0.0) c = mix(c, mix(c, uRock, 0.35) * stoneOn(vPos, lie, px), stony);
+    #endif
     #ifdef CANOPY
     float woods = leafy * uSeen * (1.0 - smoothstep(0.10, 0.22, c.g)) * (1.0 - smoothstep(2.5, 9.0, px));
     if (woods > 0.0) c *= mix(1.0, crowns(vPos.xz / 9.0, uSun.xz), woods);
@@ -1532,7 +1599,7 @@ export const treeLight = /* glsl */ `
   flat varying vec2 vScrub;
   #endif
   bool is(float shape) { return abs(vShape - shape) < 0.5; }
-  bool blooms() { return (vShape > 14.5 && vShape < 16.5) || is(22.0); } // cherries and jacarandas
+  bool blooms() { return (vShape > 14.5 && vShape < 16.5) || is(22.0) || is(23.0); } // cherries, jacarandas and ipês
   float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
   float noise(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -1552,10 +1619,25 @@ export const treeLight = /* glsl */ `
     float bloom = blooms() ? uBloom : 0.0;
     #endif
     float spray = bloom > 0.0 ? noise(vPos * 2.1 + 3.0) * 0.55 + noise(vPos * 5.3) * 0.45 : 0.0;
+    #ifndef TWIGS
+    // Close enough to tell one bunch of leaves from the next, a crown is rough: light catches the bunches and shade fills the gaps. Each size of bunch fades out before it is smaller than a pixel, so nothing flickers.
+    vec3 bumpy = n;
+    float px = max(length(dFdx(vPos)), length(dFdy(vPos)));
+    if (vLeaf > 0.5 && !needles && !is(3.0) && px < 1.1) {
+      vec3 size = 1.0 - smoothstep(vec3(0.55, 0.22, 0.09), vec3(1.1, 0.45, 0.18), vec3(px));
+      float rough = 0.55 * (noise(vPos * 0.95 + 5.0) - 0.5) * size.x;
+      if (size.y > 0.0) rough += 0.34 * (noise(vPos * 2.7) - 0.5) * size.y;
+      if (size.z > 0.0) rough += 0.17 * (noise(vPos * 6.8 + 9.0) - 0.5) * size.z;
+      vec3 east = dFdx(vPos), north = dFdy(vPos), a = cross(north, n), b = cross(n, east);
+      float det = dot(east, a);
+      bumpy = normalize((abs(det) + 1e-7) * n - 2.6 * sign(det) * (dFdx(rough) * a + dFdy(rough) * b));
+      clump = mix(clump, clamp(0.47 + rough * 2.2, 0.0, 1.0), size.x);
+    }
+    #endif
     // Leaves end raggedly, so the outline never looks like a ball.
     #ifndef TWIGS
     if (vLeaf > 0.5 && !is(3.0) && close > 0.0) {
-      float edge = abs(dot(n, eye)), cut = 0.42 + 1.5 * edge;
+      float edge = abs(dot(n, eye)), cut = needles ? 0.0 : 0.30 + 1.05 * edge;
       if (needles) {
         // The normal points up at the spire. Measure the edge across the
         // trunk instead, so the sky breaks through the sides, not the centre.
@@ -1566,11 +1648,14 @@ export const treeLight = /* glsl */ `
       }
       cut += 1.0 - close;
       // Noise never passes 1, so most of a crown needs no look at it.
-      if (cut < 1.0 && noise(vPos * (needles ? vec3(4.6, 8.4, 4.6) : vec3(2.6)) + 7.0) > cut) discard;
+      if (cut < 1.0 && (needles ? noise(vPos * vec3(4.6, 8.4, 4.6) + 7.0) : noise(vPos * 1.1 + 3.0) * 0.55 + noise(vPos * 3.1 + 7.0) * 0.45) > cut) discard;
     }
     // For someone standing beside it, each spray breaks up into single flowers.
     float foot = bloom > 0.0 ? bloom * (1.0 - smoothstep(18.0, 70.0, vDist)) : 0.0;
     if (vLeaf > 0.5 && (spray < 0.43 * close * bloom || (foot > 0.0 && noise(vPos * 17.0) + spray * 0.5 < 0.72 * foot))) discard;
+    #endif
+    #ifndef TWIGS
+    n = bumpy;
     #endif
     vec3 green = mix(vec3(0.22, 0.28, 0.15), vec3(0.34, 0.37, 0.21), vSeed);
     vec3 bark = vec3(0.34, 0.29, 0.24);
@@ -1589,7 +1674,7 @@ export const treeLight = /* glsl */ `
     else if (is(5.0)) { green *= vec3(1.22, 1.20, 1.02); bark = mix(vec3(0.80, 0.79, 0.75), vec3(0.20, 0.19, 0.18), close * step(0.70, noise(vPos * vec3(2.0, 9.0, 2.0)))); }
     else if (is(6.0)) { green *= vec3(1.20, 1.16, 0.96); bark = mix(vec3(0.66, 0.64, 0.52), vec3(0.42, 0.40, 0.31), close * smoothstep(0.45, 0.6, noise(vPos * vec3(5.0, 3.0, 5.0)))); }
     else if (is(7.0)) green *= vec3(0.74, 0.92, 0.72);
-    else if (is(8.0) || is(22.0)) green *= vec3(1.20, 1.28, 0.88);
+    else if (is(8.0) || is(22.0) || is(23.0)) green *= vec3(1.20, 1.28, 0.88);
     else if (is(9.0)) { green = mix(green, vec3(0.37, 0.42, 0.34), 0.75); bark = vec3(0.70, 0.64, 0.56); }
     else if (is(10.0)) green = mix(vec3(0.27, 0.12, 0.14), vec3(0.36, 0.16, 0.18), vSeed);
     else if (is(11.0)) green *= vec3(1.09, 1.23, 0.89);
@@ -1621,12 +1706,13 @@ export const treeLight = /* glsl */ `
     #endif
     vec3 c = (vLeaf > 0.5 ? green * leafShade(clump, close) : bark) * tint;
     if (bloom > 0.0 && vLeaf > 0.5) {
-      // Kanzan is pink, a jacaranda violet, and the others are nearly white. Buds and shade between the flowers are deeper than the petals.
-      bool pink = is(16.0), violet = is(22.0);
+      // Kanzan is pink, a jacaranda violet, an ipê yellow, and the others are nearly white. Buds and shade between the flowers are deeper than the petals.
+      bool pink = is(16.0), violet = is(22.0), yellow = is(23.0);
       vec3 petal = pink ? mix(vec3(0.95, 0.36, 0.55), vec3(0.98, 0.47, 0.64), vSeed) : mix(vec3(0.95, 0.84, 0.88), vec3(1.02, 0.95, 0.96), vSeed);
       if (violet) petal = mix(vec3(0.51, 0.42, 0.72), vec3(0.64, 0.54, 0.84), vSeed);
+      if (yellow) petal = mix(vec3(0.95, 0.70, 0.06), vec3(1.02, 0.82, 0.14), vSeed);
       petal *= 1.0 + close * (clump - 0.5) * 0.3;
-      petal = mix(petal * (pink ? vec3(0.66, 0.50, 0.54) : vec3(0.78, 0.69, 0.73)), petal, smoothstep(0.40, 0.66, spray));
+      petal = mix(petal * (pink ? vec3(0.66, 0.50, 0.54) : yellow ? vec3(0.80, 0.68, 0.40) : vec3(0.78, 0.69, 0.73)), petal, smoothstep(0.40, 0.66, spray));
       #ifdef TWIGS
       petal *= tint;
       #else
@@ -1643,7 +1729,7 @@ export const treeLight = /* glsl */ `
     sun *= mix(1.0, vScrub.y * vScrub.y, open);
     #endif
     c *= uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72 + spilled(vPos.xz + n.xz * 1.5) * mix(0.8, 0.2, clamp(vUp, 0.0, 1.0));
-    c *= mix(0.62, 1.05, smoothstep(0.25, 0.85, vUp));
+    c *= vLeaf > 0.5 ? mix(0.62, 1.05, smoothstep(0.25, 0.85, vUp)) : 0.95;
     #ifdef FESTIVE
     // Christmas lights: every tree around the middle of town is wrapped, and most others. A tree has one color, and some have all of them.
     if (uFestive > 0.01 && vLeaf > 0.5) {
@@ -1669,10 +1755,8 @@ export const treeLight = /* glsl */ `
 
 export const treeFragment = /* glsl */ `
   ${treeLight}
-  uniform float uBacked; // in map view, how far from the camera a simple crown stays behind its leafy one, so it shows no ground between the leaves
   void main() {
-    float backed = uBacked > 0.0 && vLeaf > 0.5 ? smoothstep(uBacked, uBacked * 2.0, vDist) : 0.0;
-    if (twigsHere() && fract(treeGrain() * 7.31 + 0.5) >= backed) discard;
+    if (twigsHere()) discard;
     gl_FragColor = vec4(treeColor(vec3(1.0), 0.0, normalize(vNormal2)), 1.0);
   }
 `;
@@ -1876,6 +1960,9 @@ export const streetFragmentOf = (sidewalks = "") => /* glsl */ `
   // How this place paints its streets, from road-marks.ts. The first of two is at traffic lights, or on two-lane streets.
   uniform vec3 uBars[2]; uniform vec3 uEdges[2]; uniform vec4 uCentre[2]; uniform vec2 uLane; uniform float uLeft; uniform vec3 uGold;
   varying vec3 vMark;
+  #ifdef LOCAL_STREET
+  uniform vec4 uCurb, uMedian;
+  #endif
   varying vec4 vRoad; varying vec3 vPos; varying float vDist;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
@@ -1964,6 +2051,14 @@ export const streetFragmentOf = (sidewalks = "") => /* glsl */ `
       float stone = hash(floor(paver));
       c = mix(vec3(0.49,0.495,0.50),vec3(0.76,0.715,0.645),stone);
       if(edge<0.36) c = vec3(0.84,0.81,0.74)*(0.91+0.12*stone);
+      #ifdef LOCAL_STREET
+      // Painted curbs along main streets, worn in places, and grass between two roadways. Below -2, the strip is such a median, and the rest is half its width. Each roadway draws its own half.
+      if(half_>4.4&&edge<0.36) c = mix(c,uCurb.rgb*(0.86+0.2*stone),uCurb.a*(0.72+0.28*smoothstep(0.2,0.5,soft(vPos.xz*2.3))));
+      if(free < -2.5 && edge > -2.0-free) discard;
+      float lawn = uMedian.a*(1.0-smoothstep(-1.9,-1.1,free))*smoothstep(0.45,0.6,edge);
+      cut *= 1.0-lawn; bevel *= 1.0-lawn;
+      c = mix(c,uMedian.rgb*(0.8+0.4*soft(vPos.xz*1.7)),lawn);
+      #endif
       c *= (1.0+0.17*grain+0.16*bevel-0.49*cut);
       ${sidewalks && `vec3 own;
       // free says how wide the street is. The curb keeps its own stones.

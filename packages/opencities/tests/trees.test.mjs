@@ -4,14 +4,13 @@ import test from "node:test";
 import sharp from "sharp";
 import * as THREE from "three";
 import { shapeOf, speciesShape } from "../src/builder/plants.mjs";
-import { BANYAN, CHERRY, JACARANDA, KANZAN, LAYERED, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, shapeIn, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, tallOf, SHAPES, UMBRELLA, USUAL, withShape } from "../src/engine/tree-shapes.mjs";
+import { BANYAN, CHERRY, IPE, JACARANDA, KANZAN, LAYERED, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, shapeIn, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, tallOf, SHAPES, UMBRELLA, USUAL, withShape } from "../src/engine/tree-shapes.mjs";
 import { shapeTrees } from "../src/builder/tree-shapes.mjs";
 import { treeGeometry, treeShapes } from "../src/engine/detail.ts";
 import { middle } from "../src/engine/explore/grow.ts";
-import { closest, DESKTOP, leafy, leavesOf, MOST, PHONE, stand, vertexShader, withoutSparse } from "../src/engine/explore/leaves.ts";
+import { closest, DESKTOP, leafy, leavesOf, MOST, PHONE, stand, vertexShader } from "../src/engine/explore/leaves.ts";
 import { levelsOf } from "../src/engine/explore/twigs.ts";
 import { treeVertex } from "../src/engine/shaders.ts";
-import { BACKED, BUDGET, LEAD, canopyAt, canopyWanted } from "../src/engine/canopy.ts";
 import { compare, coniferForm, sheet } from "./crowns.mjs";
 
 test("a tree's height and shape share one number, and a file without shapes reads as before", () => {
@@ -62,7 +61,7 @@ test("a walker sees only the nearest planted trees, with their exact ground and 
   assert.equal(list.rows[2].distance, Math.hypot(1, 35));
 });
 
-async function walk(t, spots, small, usual = ROUND, options) {
+async function walk(t, spots, small, usual = ROUND) {
   const motion = { matches: false }, urls = [];
   globalThis.matchMedia = () => motion;
   globalThis.document = { createElement: () => ({ getContext: () => ({
@@ -77,8 +76,8 @@ async function walk(t, spots, small, usual = ROUND, options) {
   });
   const [near] = treeShapes(usual === CONE).sort(Float32Array.from(spots.flat()), new Float32Array(spots.length * 3));
   const cell = { middle: new THREE.Vector3(), near: near.map(({ spots, feet }) => ({ geometry: { attributes: { aTree: spots, aGround: feet } } })) };
-  const uWalker = { value: new THREE.Vector4(0, 0, 0, 0) }, scene = new THREE.Scene(), grove = { cells: new Set([cell]), usual, change: 0, uWalker, uBacked: { value: 0 } };
-  const leaves = leavesOf({ scene, grove, skin: {}, closeUp: { small } }, { getContext: () => ({ getContextAttributes: () => ({ antialias: true }) }) }, undefined, options);
+  const uWalker = { value: new THREE.Vector4(0, 0, 0, 0) }, scene = new THREE.Scene(), grove = { cells: new Set([cell]), usual, change: 0, uWalker };
+  const leaves = leavesOf({ scene, grove, skin: {}, closeUp: { small } }, { getContext: () => ({ getContextAttributes: () => ({ antialias: true }) }) });
   const at = new THREE.Vector3(), follow = () => leaves.follow(at, 0.05);
   follow();
   assert.equal(uWalker.value.w, 0);
@@ -94,8 +93,6 @@ test("a phone grows only nearby kinds, keeping unfinished trees plain and both r
   assert.equal(scene.children.length, 1);
   // Both round trees can use the same reduced model. The third tree is still plain.
   assert.ok(uWalker.value.w > 0 && uWalker.value.w < 3);
-  // A walker sees every gap between the leaves, so no simple crown stays behind them.
-  assert.equal(grove.uBacked.value, 0);
   for (let i = 0; i < 30; i++) follow();
   const full = scene.children.filter((m) => !m.material.defines.MIDDLE);
   const [first, second] = full;
@@ -224,70 +221,6 @@ for (const limits of [DESKTOP, PHONE]) test(`crowded rings shrink and stay compl
   leaves.dispose();
 });
 
-test("map view centers its leafy trees just beyond the bottom edge of the picture, never past what it looks at, and a high camera gets none", () => {
-  const out = { x: 0, y: 0, z: 0 }, near = (a, b) => Math.abs(a - b) < 1e-9;
-  // The bottom edge is 0.33 radians below the line of sight, and the center LEAD metres beyond where it meets the ground.
-  const edge = 40 / Math.tan(Math.atan2(40, 120) + 0.33);
-  const at = canopyAt({ x: 0, y: 40, z: 0 }, { x: 0, y: 0, z: -120 }, out);
-  assert.ok(at && near(at.z, -(edge + LEAD)) && at.x === 0 && at.y === 0);
-  // A wider picture reaches nearer the camera.
-  assert.ok(canopyAt({ x: 0, y: 40, z: 0 }, { x: 0, y: 0, z: -120 }, { x: 0, y: 0, z: 0 }, undefined, 0.5).z > -(edge + LEAD));
-  // A low camera looking at something close keeps the center on it, and the center stands on the ground.
-  assert.deepEqual(canopyAt({ x: 0, y: 10, z: 0 }, { x: 0, y: 0, z: -50 }, out), { x: 0, y: 0, z: -50 });
-  const slope = canopyAt({ x: 0, y: 150, z: 0 }, { x: 0, y: 0, z: -400 }, out, (x, z) => -z / 100);
-  assert.ok(slope && slope.z < 0 && slope.z > -400 && slope.y === -slope.z / 100);
-  // Looking at the horizon, the edge still meets the ground.
-  assert.ok(Number.isFinite(canopyAt({ x: 0, y: 30, z: 0 }, { x: 0, y: 30, z: -1000 }, out).z));
-  assert.equal(canopyAt({ x: 0, y: 1400, z: 0 }, { x: 0, y: 0, z: -600 }, out), null);
-  assert.equal(canopyAt({ x: 0, y: 260, z: 0 }, { x: 0, y: 0, z: -100 }, out), null);
-  assert.equal(canopyAt({ x: 0, y: 5, z: 0 }, { x: 0, y: 5, z: 0 }, out)?.y, 5);
-});
-
-test("map view has leafy trees only on a map with trees, after its first view, and never beside a walker's own", () => {
-  const usual = { trees: 3, revealed: true, walking: false, riding: false, headset: false, inside: false };
-  assert.equal(canopyWanted(usual), true);
-  for (const change of [{ trees: 0 }, { revealed: false }, { walking: true }, { riding: true }, { headset: true }, { inside: true }]) assert.equal(canopyWanted({ ...usual, ...change }), false, JSON.stringify(change));
-});
-
-test("a still picture in map view waits for the leafy trees, which stay complementary, then rest without a trace", async (t) => {
-  const spots = Array.from({ length: 300 }, (_, i) => [Math.fround(4 + i * 0.4), Math.fround((i * 37) % 120 - 60), 120 + i % 7, i * 0.37 % 1]);
-  const { scene, uWalker, leaves, motion } = await walk(t, spots, false);
-  motion.matches = true;
-  const center = new THREE.Vector3(), step = () => { canopyAt({ x: 0, y: 60, z: 0 }, { x: 60, y: 0, z: 0 }, center); leaves.follow(center, 10, BUDGET.still); };
-  let frames = 0;
-  do { step(); frames++; } while (leaves.busy() && frames < 50);
-  assert.ok(frames < 50, "settles");
-  assert.equal(leaves.busy(), false);
-  assert.ok(uWalker.value.w > 100);
-  checkRings(scene, uWalker.value, spots, DESKTOP);
-  assert.equal(scene.children[0].material.uniforms.uWind.value, 0);
-  leaves.rest();
-  assert.equal(uWalker.value.w, 0);
-  assert.ok(scene.children.every((m) => !m.visible));
-  assert.equal(leaves.busy(), false);
-  // The same spot again, after resting, brings them back.
-  for (let i = 0; i < 20 && (i < 1 || leaves.busy()); i++) step();
-  assert.ok(uWalker.value.w > 100);
-  checkRings(scene, uWalker.value, spots, DESKTOP);
-  leaves.dispose();
-  assert.equal(leaves.busy(), false);
-});
-
-for (const limits of [DESKTOP, PHONE]) test(`map view leaves out the sparse ring, so leafy trees end where the fuller ones do and hand over there (${limits.few} trees)`, async (t) => {
-  // A wood that walking would fill out to 200 m, and an open field where it would reach out that far for a few trees.
-  for (const spots of [Array.from({ length: 1200 }, (_, i) => [Math.fround(3 + i * 0.16), Math.fround((i * 41) % 90 - 45), 14 + i % 9, i * 0.37 % 1]), [[20, 0, 15, 0.1], [60, 0, 15, 0.3], [120, 0, 15, 0.6], [190, 0, 15, 0.9]]]) {
-    const { scene, uWalker, follow, leaves, grove } = await walk(t, spots, limits === PHONE, ROUND, { sparse: false, backed: BACKED });
-    // Simple crowns stay behind the leafy ones from BACKED metres, so the ground doesn't show between the leaves.
-    assert.equal(grove.uBacked.value, BACKED);
-    for (let i = 0; i < 60; i++) follow();
-    const map = withoutSparse(limits), counts = checkRings(scene, uWalker.value, spots, map);
-    assert.ok(uWalker.value.w > 0 && uWalker.value.w < limits.across, `${uWalker.value.w}`);
-    assert.ok(counts[0] > 0 && counts[1] + counts[2] <= limits.half * 2);
-    leaves.dispose();
-    assert.equal(grove.uBacked.value, 0);
-  }
-});
-
 test("both reduced levels fit one extra draw and the combined triangle budget including padding", () => {
   let full = 0, page = 0;
   for (let shape = 1; shape < SHAPES.length; shape++) {
@@ -382,7 +315,7 @@ for (const suffix of ["", "-small"]) test(`the ${suffix ? "phone " : ""}twig pic
 test("from 15 m at eye height the crown is full but lets sky through, without changing its color", async () => {
   const levels = await sheet();
   for (const [shape, name] of SHAPES.entries()) {
-    const [low, high] = shape === OPEN ? [60, 70] : [UMBRELLA, PARASOL, LAYERED, JACARANDA, SLENDER, CHERRY, KANZAN].includes(shape) ? [72, 82]
+    const [low, high] = shape === OPEN ? [60, 70] : [UMBRELLA, PARASOL, LAYERED, IPE, JACARANDA, SLENDER, CHERRY, KANZAN].includes(shape) ? [72, 82]
       : shape === PALM ? [60, 80] : shape === COLUMN ? [85, 98] : shape === CONE ? [80, 92] : [80, 88];
     const { share, gain, lit } = compare(shape, levels, 0.137, 12, 420);
     assert.ok(share * 100 >= low && share * 100 <= high, `${name}: ${(100 * share).toFixed(1)}% leaves`);

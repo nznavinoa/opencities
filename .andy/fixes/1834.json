@@ -1,0 +1,7 @@
+[
+  {
+    "path": "packages/opencities/src/engine/explore/index.ts",
+    "find": "const wall = pick(sight, world.between(at.x, at.z, at.x + back.x * 5, at.z + back.z * 5).filter((s) => !s.site && !world.open(s, aim, back, 5)));\n    return wall ? Math.min(4.6, Math.max(0, distanceTo(sight, wall) - 0.4)) : 4.6;",
+    "put": "const wall = pick(sight, world.between(at.x, at.z, at.x + back.x * 5, at.z + back.z * 5).filter((s) => !s.site && !s.rough));\n    return Math.min(4.6, Math.max(0, Math.min(wall ? distanceTo(sight, wall) : Infinity, world.reach(aim, back, 5)) - 0.4));"
+  }
+]

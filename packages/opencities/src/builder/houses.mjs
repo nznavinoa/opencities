@@ -123,14 +123,9 @@ const PLAINER = [[1], [0.8, 0.75, 20], [0.6, 1, 30], [0.6, 1, 30, 2], [0.4, 1.5,
 const FULL = 0.97;
 
 /** How much of its limits a place with this scene takes, for memory or for what opening it downloads, whichever is more. */
-async function loadOf(folder, scene) {
-  const { MOST, sizeOfPlace } = await import("../weight.mjs"), { comesLater, DOWNLOAD, downloadOf } = await import("../check.mjs"), { addSites } = await import("./sites.mjs"), { groundOf } = await import("../engine/hills.ts");
-  const files = readdirSync(folder, { withFileTypes: true }).filter((f) => f.isFile() && !/^(SOURCES|LESSONS)\.md$|^scene\.json$/.test(f.name) && !comesLater(f.name));
-  let bytes = files.reduce((sum, { name }) => sum + downloadOf(name, readFileSync(join(folder, name))), downloadOf("scene.json", JSON.stringify(scene)));
-  // The shapes of building sites load with the city too, and `npm run check` counts them.
-  const drawn = { ...scene, models: [...(scene.models ?? [])] }, sites = addSites(folder, JSON.parse(readFileSync(join(folder, "place.json"), "utf8")), drawn, groundOf);
-  if (sites) bytes += downloadOf("sites.json", JSON.stringify(drawn.models.slice(-sites)));
-  return Math.max(bytes / DOWNLOAD, (await sizeOfPlace(folder, scene)) * 1e6 / MOST);
+export async function loadOf(folder, scene) {
+  const { MOST, sizeOfPlace } = await import("../weight.mjs"), { DOWNLOAD, downloadOfPlace } = await import("../check.mjs");
+  return Math.max(downloadOfPlace(folder, scene) / DOWNLOAD, (await sizeOfPlace(folder, scene)) * 1e6 / MOST);
 }
 
 /** The trees of a place, six bytes each, without those inside one of these rings. */
@@ -154,7 +149,7 @@ export async function addHouses(folder, say = console.log, { read = mappedBuildi
   const seen = place.country === "United States" ? await (scan ?? (await import("./scan.mjs")).roofScan)(center, half, say) : null;
   const { houses, counts } = withHeights(found, scene, seen ? roofsFrom(seen, place.measured ? scene.hills : undefined) : undefined);
   const wanted = place.most ?? mostFor(reach), alone = ownSpots(place.ownHouses ?? [], p), square = squareBlocks(center);
-  let put, most = Infinity;
+  let put, most = Infinity, fits = false;
   const corners = () => scene.buildings.slice(before + put.own).reduce((sum, b) => sum + b.length / 2 - 1, 0);
   for (const [k, [share, stray, least, gap, box]] of PLAINER.entries()) {
     scene.buildings.length = before;
@@ -162,14 +157,15 @@ export async function addHouses(folder, say = console.log, { read = mappedBuildi
     // Measuring a large map takes minutes, so only a step that may be plain enough is measured.
     if (k < PLAINER.length - 1 && corners() > most * 1.05) continue;
     const full = await load(folder, scene);
-    if (full <= FULL) break;
-    say(`${put.blocks} blocks are too heavy for this map, so their houses are joined more plainly.`);
+    if (full <= FULL) { fits = true; break; }
+    say(`${put.blocks} blocks are too heavy for this map${k < PLAINER.length - 1 ? ", so their houses are joined more plainly" : ""}.`);
     if (k) continue;
     // What the map takes without any block tells how many corners there is room for.
     const bare = await load(folder, { ...scene, buildings: scene.buildings.slice(0, before + put.own) });
     if (bare > FULL - 0.02) { say(`This map takes ${Math.round(bare * 100)}% of its limits without any of them, so it has no room for these houses and stays as it is.`); return null; }
     most = corners() * (FULL - bare) / (full - bare);
   }
+  if (!fits) { say("Even the plainest blocks are too heavy, so this map stays as it is."); return null; }
   say(`${put.own} keep their own outline, and ${put.joined} are joined into ${put.blocks} blocks. ${counts.measured} heights come from the laser scan, ${counts.known} from the map, and ${counts.guessed} are estimated.${counts.gone ? ` ${counts.gone} are left out, because the scan saw no house there.` : ""}`);
   const file = join(folder, "trees.bin"), now = { ...place.counts, joined: put.joined, blocks: put.blocks };
   now.drawn += put.own - (place.counts?.ownHouses ?? 0);

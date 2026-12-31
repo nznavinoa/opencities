@@ -107,7 +107,6 @@ const fragmentShader = /* glsl */ `
   ${treeLight}
   uniform sampler2D uTwigs, uSlopes;
   uniform highp sampler2DArray uBark;
-  uniform float uLeafFar; // how bright the leaves are far from the camera, so they meet the simple crowns
   varying vec2 vTwig;
   varying vec4 vBough;
   flat varying vec2 vBand;
@@ -123,7 +122,7 @@ const fragmentShader = /* glsl */ `
     float all = 1.0 - smoothstep(-0.1, 0.1, away - 0.5 - 0.5 * noise(vec3(at * 4.0, own)));
     float shade = 0.86 + 0.24 * hash(key + 1.0), light = 0.72 + 0.28 * clamp(vBough.x, 0.0, 1.2);
     // A Kanzan's flower is full of petals, so its middle is hardly darker.
-    vec3 flower = mix(is(16.0) || is(22.0) ? vec3(0.88, 0.84, 0.88) : vec3(0.78, 0.42, 0.5), vec3(is(16.0) ? 1.12 : 1.0), smoothstep(0.05, 0.2, r)) * shade;
+    vec3 flower = mix(is(16.0) || is(22.0) || is(23.0) ? vec3(0.88, 0.84, 0.88) : vec3(0.78, 0.42, 0.5), vec3(is(16.0) ? 1.12 : 1.0), smoothstep(0.05, 0.2, r)) * shade;
     tint = mix(flower, vec3(0.93), small) * light;
     return mix(one, all, small);
   }
@@ -169,7 +168,6 @@ const fragmentShader = /* glsl */ `
       slope = texture(uBark, vec3(vTwig, vBough.w + 4.0)).rgb;
       tint *= 0.77 + 0.46 * slope.b;
     }
-    tint *= mix(1.0, uLeafFar, smoothstep(60.0, 240.0, vDist));
     float grain = treeGrain();
     if (grain < vBand.x || grain >= min(vBand.y, vTwigs)) discard;
     vec3 bent = along * (slope.r - 0.502) + up * (slope.g - 0.502);
@@ -320,33 +318,23 @@ function rings(limits: typeof DESKTOP) {
         }
       }
     },
-    /** Whether a ring still widens or narrows. */
-    moving: () => moving,
   };
 }
 
-/** The limits without the outer ring of sparse trees: leafy trees stop where the fuller ones do, and hand over to the simple crowns there. */
-export const withoutSparse = (limits: typeof DESKTOP) => ({ ...limits, few: limits.half, reach: limits.across });
-
-/**
- * `far` dims the leaves with distance from the camera, so that seen from above they meet the simple crowns beyond them. Walking keeps 1.
- * `sparse: false` leaves out the outer ring of thin trees, which from above looks scraggly beside the simple crowns. Walking keeps it.
- */
-export function leavesOf(city: City, renderer: THREE.WebGLRenderer, prepare: (what: THREE.Object3D) => Promise<unknown> = async () => {}, { far = 1, sparse = true, backed = 0 } = {}) {
-  const { grove, scene, skin } = city, { uWalker, uGrown } = grove, base = city.closeUp.small ? PHONE : DESKTOP, limits = sparse ? base : withoutSparse(base);
-  grove.uBacked.value = backed;
+export function leavesOf(city: City, renderer: THREE.WebGLRenderer, prepare: (what: THREE.Object3D) => Promise<unknown> = async () => {}) {
+  const { grove, scene, skin } = city, { uWalker, uGrown } = grove, limits = city.closeUp.small ? PHONE : DESKTOP;
   const still = matchMedia("(prefers-reduced-motion: reduce)"), uWind = { value: 0 }, bands = rings(limits);
   const meshes: (Batch | undefined)[] = new Array(KINDS * 3);
   let material: THREE.ShaderMaterial | undefined, reduced: THREE.ShaderMaterial | undefined, pictures: Awaited<ReturnType<typeof twigs>> | undefined;
   let growing: ReturnType<typeof grow> | undefined, key = 0, search: ReturnType<typeof closest> | undefined;
-  let gone = false, failed = false, change = -1, list = stand(limits.few), next = stand(limits.few), pending = false;
+  let gone = false, change = -1, list = stand(limits.few), next = stand(limits.few), pending = false;
   void twigs(city.closeUp.small).then(async (loaded) => {
     if (gone) return loaded.dispose();
     pictures = loaded;
     const cover = !!renderer.getContext().getContextAttributes()?.antialias;
     const settings = { vertexShader, fragmentShader, side: THREE.DoubleSide, alphaToCoverage: cover, alphaTest: 0.5,
       defines: { ...skin.defines, TWIGS: 1, ...(grove.usual === CONE && { CONIFERS: 1 }), ...(cover && { COVER: 1 }) },
-      uniforms: { ...skin.uniforms, uWalker, uGrown, uWind, uLeafFar: { value: far }, uTwigs: { value: loaded.sheet }, uSlopes: { value: loaded.bumps }, uBark: { value: loaded.bark } } };
+      uniforms: { ...skin.uniforms, uWalker, uGrown, uWind, uTwigs: { value: loaded.sheet }, uSlopes: { value: loaded.bumps }, uBark: { value: loaded.bark } } };
     const near = new THREE.ShaderMaterial(settings), middle = new THREE.ShaderMaterial({ ...settings, defines: { ...settings.defines, MIDDLE: 1 } });
     // The simple crowns stay until the graphics chip can draw the leafy ones, or a tree would be gone for a moment.
     const sample = new THREE.BufferGeometry();
@@ -355,7 +343,7 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer, prepare: (wh
     if (gone) { near.dispose(); middle.dispose(); return; }
     material = near;
     reduced = middle;
-  }, (error) => { failed = true; console.warn("Trees keep their plain crowns:", error); });
+  }, (error) => console.warn("Trees keep their plain crowns:", error));
   function needed() {
     for (let j = 0; j < list.count && j < limits.few; j++) {
       const row = list.rows[j], mid = 2 * KINDS + row.shape;
@@ -365,8 +353,7 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer, prepare: (wh
     return 0;
   }
   return {
-    /** `budget` is how many milliseconds of this frame the search and growing may take. */
-    follow(at: THREE.Vector3, dt: number, budget = 0.75) {
+    follow(at: THREE.Vector3, dt: number) {
       if (!material || !reduced || gone) return;
       uWind.value = still.matches ? 0 : uWind.value + dt;
       let changed = false;
@@ -375,7 +362,7 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer, prepare: (wh
         change = grove.change;
         search = closest(grove, at, next, limits.reach);
       }
-      const end = search || pending ? performance.now() + budget : 0;
+      const end = search || pending ? performance.now() + 0.75 : 0;
       if (search) {
         let step;
         do { step = search.next(); } while (!step.done && performance.now() < end);
@@ -414,20 +401,9 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer, prepare: (wh
       }
       bands.update(at, dt, list, meshes, changed, uWalker.value);
     },
-    /** Hides every leafy tree at once and stops sorting, for a camera too high for any to show. The shapes already grown stay for later. */
-    rest() {
-      if (!material || (!list.count && !search && !uWalker.value.w)) return;
-      search = undefined; pending = false; growing = undefined; change = -1;
-      list.count = 0;
-      bands.update(list.at, 1, list, meshes, true, uWalker.value);
-      bands.update(list.at, 1, list, meshes, true, uWalker.value);
-    },
-    /** Whether the leafy trees would still change if nobody moved: their pictures still load, the nearest trees are still sorted, a shape still grows or a ring still moves. */
-    busy: () => !failed && !gone && (!material || !!search || pending || bands.moving()),
     dispose() {
       gone = true;
       uWalker.value.w = 0;
-      grove.uBacked.value = 0;
       for (const m of meshes) if (m) { scene.remove(m); m.geometry.dispose(); }
       growing = undefined;
       search = undefined;

@@ -2,6 +2,7 @@
 // opencities new "Portland, Maine"       build a place
 // opencities measure [folder]             measure its heights with a public laser scan
 // opencities houses [folder]              add the houses that a finished map left out
+// opencities plainer [folder]            straighten tiny corners in a map that takes too much memory
 // opencities roads [folder]               read its roads again, with overpasses at their right heights
 // opencities road-facts [folder]         read what the map says about its streets again
 // opencities one-way [folder]            find which of its main roads are one-way, and change nothing else
@@ -36,6 +37,7 @@ const HELP = `OpenCities: build our cities in 3D, together.
   opencities measure places/us/portland  Measure its heights, ground and trees with a public laser scan (US and Turku)
       --extract city.osm.pbf              Read its roads from a downloaded map file instead of asking the free service
   opencities houses places/us/portland   Add the houses that a finished map left out, joined into blocks ("new" already does this)
+  opencities plainer places/us/portland  Straighten tiny corners in a map that takes too much graphics memory
   opencities beaches places/us/honolulu  Read its sandy beaches again
       --extract city.osm.pbf              Read them from a downloaded map file instead of asking the free service
   opencities sites places/gb/london      Read construction sites again, optionally with --extract city.osm.pbf
@@ -105,6 +107,7 @@ const say = (...m) => console.log(...m);
 
 async function create(query) {
   const { fameOf, FURTHEST, lookUp, namesOf, qualifies, reachOf, slug, spot } = await import("../src/builder/places.mjs");
+  const { styleFor } = await import("../src/builder/starting-style.mjs");
   const { buildScene, collegesIn, halfOf, hidePrivate, includeCompleted, leaveOut, mostFor, parksIn, readMap } = await import("../src/builder/scene.mjs");
   const { beyondFor, endsAtBorder, hillsFor, photoKey, photosAt, photosFor, stepFor } = await import("../src/builder/ground.mjs");
   const { elevationOf } = await import("../src/builder/elevation.mjs");
@@ -116,6 +119,7 @@ async function create(query) {
   const { isLevel, settles } = await import("../src/builder/records.mjs");
   const place = await lookUp(query, Boolean(values.approved));
   if (!place) throw new Error(`Nothing called "${query}" was found. Try adding the state or country.`);
+  if (place.whole) say(`The map's entry for ${place.name} (https://www.openstreetmap.org/${place.osm}) looks like a whole district, not a town, so its people and names would be the district's. Search for the town or municipality itself, such as "${place.name} Municipality".`);
   if (values.name) place.name = values.name;
   const id = `${place.code}/${slug(place.name)}`, folder = join("places", id);
   const old = existsSync(join(folder, "place.json")) ? JSON.parse(readFileSync(join(folder, "place.json"), "utf8")) : null;
@@ -212,7 +216,7 @@ async function create(query) {
   const about = {
     id, name: place.name, region: old?.region ?? place.region, country: place.country, ...(names && { names }), kind: place.kind, center, reach, ...(flat && { elevation: elevationOf(flat.up, flat, scene) }), ...(old?.completed && { completed: old.completed }),
     population: place.population, populationSource: place.populationSource, qualifies: rule.ok ? rule.why : `Approved in ${values.approved}`,
-    osm: place.osm, wikidata: place.wikidata ?? old?.wikidata ?? null, ...part, style: old?.style ?? (place.kind === "park" ? "park" : "city"), maintainers: old?.maintainers ?? [], photos, ...(photos && photo.year && { photoYear: photo.year }), ...(looked.length && { photoSpots: spots }), ...(most !== mostFor(reach) && { most }), counts, relief: Math.round(relief), built: today, added: old ? old.added : today, ...(old?.access && { access: old.access }), ...(old?.blossoms && { blossoms: old.blossoms }), ...(old?.famousTrees && { famousTrees: old.famousTrees }), ...(old?.view && { view: old.view }), ...(old?.walk && { walk: old.walk }), ...(old?.rock && { rock: old.rock }), ...(old?.woods && { woods: old.woods }), ...(old?.mappedSidewalks && { mappedSidewalks: old.mappedSidewalks }), ...(old?.landmarks && { landmarks: old.landmarks }), ...(old?.named && { named: old.named }), ...(old?.tallGrass && { tallGrass: old.tallGrass }), ...(old?.wildGrass && { wildGrass: old.wildGrass }), ...(old?.unfinished && { unfinished: old.unfinished }), ...(old?.private && { private: old.private }), ...(old?.ownHouses && { ownHouses: old.ownHouses }),
+    osm: place.osm, wikidata: place.wikidata ?? old?.wikidata ?? null, ...part, style: old?.style ?? (place.kind === "park" ? "park" : styleFor(place.code, old?.region ?? place.region)), maintainers: old?.maintainers ?? [], photos, ...(photos && photo.year && { photoYear: photo.year }), ...(looked.length && { photoSpots: spots }), ...(most !== mostFor(reach) && { most }), counts, relief: Math.round(relief), built: today, added: old ? old.added : today, ...(old?.access && { access: old.access }), ...(old?.blossoms && { blossoms: old.blossoms }), ...(old?.famousTrees && { famousTrees: old.famousTrees }), ...(old?.view && { view: old.view }), ...(old?.walk && { walk: old.walk }), ...(old?.rock && { rock: old.rock }), ...(old?.woods && { woods: old.woods }), ...(old?.mappedSidewalks && { mappedSidewalks: old.mappedSidewalks }), ...(old?.landmarks && { landmarks: old.landmarks }), ...(old?.named && { named: old.named }), ...(old?.tallGrass && { tallGrass: old.tallGrass }), ...(old?.wildGrass && { wildGrass: old.wildGrass }), ...(old?.unfinished && { unfinished: old.unfinished }), ...(old?.private && { private: old.private }), ...(old?.ownHouses && { ownHouses: old.ownHouses }),
     sources: [
       { name: "OpenStreetMap contributors", license: "ODbL-1.0", url: "https://www.openstreetmap.org/copyright", used: "Buildings, streets, water, parks" },
       // A city whose own ground covers the whole map uses none of these, unless mountains stand around it.
@@ -262,8 +266,8 @@ async function create(query) {
   await (await import("../src/builder/trains.mjs")).addTrains(folder, say, { extract: values.extract }).catch((e) => say(`The map is saved, but not its trains (${e.message}). To try again: npm run trains -- ${folder}`));
   if (place.kind === "city") await import("../src/builder/furniture.mjs").then((m) => m.addFurniture(folder, say, true)).catch((e) => say(`Street furniture couldn't be read (${String(e.message ?? e).replace(/\s+/g, " ")}). To try again: npm run furniture -- ${folder}`));
   if (place.kind === "city") await (await import("../src/builder/signs.mjs")).addSigns(folder, say, true);
-  await (await import("../src/builder/years.mjs")).addYears(folder, () => {}).catch((e) => say(`The map is saved, but not when its buildings were built (${e.message}). To try again: npm run years -- ${folder}`));
   await (await import("../src/builder/famous.mjs")).addFamousTrees(folder, say).catch((e) => say(`The trees it is known for couldn't be named (${e.message}). To try again: npm run famous-trees -- ${folder}`));
+  await (await import("../src/builder/years.mjs")).addYears(folder, () => {}).catch((e) => say(`The map is saved, but not when its buildings were built (${e.message}). To try again: npm run years -- ${folder}`));
   await (await import("../src/builder/about.mjs")).addAbout(folder, say, { extract: values.extract }).catch((e) => say(`The building panel still works, with less to say (${e.message}). To try again: npm run about -- ${folder}`));
   if (place.kind === "park") await (await import("../src/builder/sights.mjs")).addSights(folder, say).catch((e) => say(`Peaks and waterfalls have no page yet (${e.message}). To try again: npm run sights -- ${folder}`));
   if (!old?.landmarks) say(`Next, list its top five landmarks for the tour, as "landmarks" in ${folder}/place.json. AGENTS.md says how, under "List its five landmarks".`);
@@ -325,6 +329,7 @@ try {
   else if (command === "street" && target) await (await import("../src/builder/street.mjs")).addStreet(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "pools" && target) await (await import("../src/builder/pools.mjs")).addPools(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "houses" && target) await (await import("../src/builder/houses.mjs")).addHouses(target.replace(/\/$/, ""), say);
+  else if (command === "plainer" && target) await (await import("../src/builder/plainer.mjs")).makePlainer(target.replace(/\/$/, ""), say);
   else if (command === "gardens" && target) await (await import("../src/builder/gardens.mjs")).addGardens(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "solar" && target) await (await import("../src/builder/solar.mjs")).addSolar(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "stairs" && target) await (await import("../src/builder/stairs.mjs")).addStairs(target.replace(/\/$/, ""), say);

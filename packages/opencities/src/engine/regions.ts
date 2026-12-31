@@ -33,7 +33,7 @@ export function regions({ areas, first, holder, base, folder, avatar, car, optio
   let shown: Shown = first, over = false, swapping = false, tried = 0;
   let last: { at: [number, number]; time: number } | null = null, going: [north: number, east: number] = [0, 0];
   /** A spot on another map that someone picked, until they are there. */
-  let bound: { at: [number, number]; city?: string; done: (arrived: boolean) => void } | null = null;
+  let bound: { at: [number, number]; done: (arrived: boolean) => void } | null = null;
   const arrive = (ok: boolean) => { const b = bound; bound = null; b?.done(ok); };
   const drop = (s: Shown) => { s.remove(); s.node.remove(); };
 
@@ -97,7 +97,7 @@ export function regions({ areas, first, holder, base, folder, avatar, car, optio
       const to = bound;
       if (to) {
         next.value.view.rest(false);
-        if (!await visitDestination(next.value.view, to) || over || window.current()?.value !== next.value) { next.value.view.rest(true); return arrive(false); }
+        if (!await next.value.view.visit(to.at) || over || window.current()?.value !== next.value) { next.value.view.rest(true); return arrive(false); }
       }
       const from = shown;
       shown = next.value;
@@ -131,7 +131,7 @@ export function regions({ areas, first, holder, base, folder, avatar, car, optio
       const { pending, failed } = window.status();
       if (failed) { window.retry(); arrive(false); }
       // The map someone is in already holds the spot.
-      else if (!pending && !swapping && window.current()?.value === shown) void visitDestination(shown.view, bound).then(arrive);
+      else if (!pending && !swapping && window.current()?.value === shown) { const { at } = bound; void shown.view.visit(at).then(arrive); }
       return;
     }
     const [lat, lon] = now.at, wide = 111320 * Math.cos((lat * Math.PI) / 180);
@@ -156,7 +156,7 @@ export function regions({ areas, first, holder, base, folder, avatar, car, optio
       arrive(false);
       // A map that failed before may open now.
       window.retry();
-      return new Promise<boolean>((done) => { bound = { at: to, city, done }; });
+      return new Promise<boolean>((done) => { bound = { at: to, done }; });
     },
     /** Forgets where someone was going, so they stay here. */
     stay() { arrive(false); },
@@ -170,12 +170,6 @@ export function regions({ areas, first, holder, base, folder, avatar, car, optio
       for (const child of [...holder.children]) if (child !== shown.node && child instanceof HTMLElement && child.inert) child.remove();
     },
   };
-}
-
-/** Only a city choice uses its walking view. A pin on the map still goes to the nearest street. */
-function visitDestination(view: CityView, to: { at: [number, number]; city?: string }) {
-  const walk = to.city === view.place.id ? view.place.walk : undefined;
-  return view.visit(walk?.at ?? to.at, false, walk);
 }
 
 /** The nearest spot inside a map, a little away from its edge. */

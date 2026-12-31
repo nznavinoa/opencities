@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { recordsOf } from "../src/builder/years-file.mjs";
 import { DRAWN, houseFronts, MOST } from "../src/engine/house-fronts.ts";
 import { HOUSES, styleHouses } from "../src/engine/houses.ts";
 import { checkHouses } from "../src/houses.mjs";
@@ -23,6 +25,13 @@ test("each house of a row turns its front to the street, and only the ends have 
   // Side 0 is the south side. Side 2 is the garden, 1 and 3 are the neighbors.
   assert.ok(marks.every((m) => m[2] === 0));
   assert.deepEqual(marks.map((m) => m[3] & 0b1010), [0b1000, 0, 0, 0, 0, 0, 0, 0b0010]);
+});
+
+test("a corner in the middle of a straight wall doesn't end a row house's front", () => {
+  const long = (y) => ({ buildings: [["w1", 24, 0, 0, 12, y, 43, 0, 43, 24, 0, 24]], parts: [], roads: [[8, -100, -20, 200, -20]] }), sides = (style, y = 0) => marksOf(dress(style, long(y)), style).map((m) => m[2]).sort();
+  assert.deepEqual(sides("brownstone"), [0, 1]);
+  assert.equal(sides("brownstone", -6).length, 1, "a real corner does");
+  assert.equal(sides("machiya").length, 1, "other houses keep one door");
 });
 
 test("the same houses always get the same colors, and all of them come from the style", () => {
@@ -143,7 +152,7 @@ test("every place's houses.json follows the rules", () => {
   const places = new URL("../../../places/", import.meta.url);
   for (const country of readdirSync(places)) for (const place of readdirSync(new URL(`${country}/`, places))) {
     const file = new URL(`${country}/${place}/houses.json`, places);
-    if (existsSync(file)) assert.deepEqual(checkHouses(JSON.parse(readFileSync(file, "utf8")), JSON.parse(readFileSync(new URL("place.json", file), "utf8")).center, existsSync(new URL("road-facts.json", file)) ? JSON.parse(readFileSync(new URL("road-facts.json", file), "utf8")) : undefined, existsSync(new URL("years.json", file))), [], place);
+    if (existsSync(file)) assert.deepEqual(checkHouses(JSON.parse(readFileSync(file, "utf8")), JSON.parse(readFileSync(new URL("place.json", file), "utf8")).center, existsSync(new URL("road-facts.json", file)) ? JSON.parse(readFileSync(new URL("road-facts.json", file), "utf8")) : undefined, recordsOf(fileURLToPath(new URL(".", file))) !== undefined), [], place);
   }
 });
 
@@ -167,4 +176,51 @@ test("a front leaves the shop on its wall and the shop's sign free", () => {
     // A shop on the other side of the house changes nothing.
     assert.equal(spots(draw([{ ...window, z: -15, nz: -1 }]), behind(0.1)).length, spots(draw([]), behind(0.1)).length);
   }
+});
+
+test("a rule can name single houses, also ones that Wikidata knows", () => {
+  const known = { facts: { w101: { wikidata: "Q1" }, w102: { wikidata: "Q2" }, w103: { use: "church" } }, keep: new Set(["w104"]) };
+  const styled = dress("stepped-gable", row(), known, { buildings: ["w100", "w101", "w103", "w104"] });
+  assert.deepEqual([...styled.taken], [0, 1]);
+  // Beside such a rule, an ordinary one still leaves the houses that Wikidata knows alone.
+  const both = styleHouses(row(), CENTER, { rules: [{ style: "stepped-gable", ...SOURCE, buildings: ["w101"] }, { style: "brownstone", ...SOURCE }] }, row().buildings.map((_, i) => i), known);
+  assert.deepEqual([...both.taken].sort(), [0, 1, 5, 6, 7]);
+  assert.ok(checkHouses({ rules: [{ style: "stepped-gable", ...SOURCE, buildings: ["Main Street 1"] }] }, CENTER).some((m) => m.includes("buildings")));
+  assert.deepEqual(checkHouses({ rules: [{ style: "stepped-gable", ...SOURCE, buildings: ["w101", "r7"] }] }, CENTER), []);
+});
+
+test("an earlier skip also protects a house that Wikidata knows from a rule that names it", () => {
+  const known = { facts: { w101: { wikidata: "Q1" } } }, gable = { style: "stepped-gable", ...SOURCE, buildings: ["w100", "w101"] }, taken = (rules) => [...styleHouses(row(), CENTER, { rules }, row().buildings.map((_, i) => i), known).taken];
+  assert.deepEqual(taken([{ skip: true, height: [0, 50] }, gable]), []);
+  assert.deepEqual(taken([{ skip: true, buildings: ["w101"] }, gable]), [0]);
+  // One that doesn't fit, or comes later, changes nothing.
+  assert.deepEqual(taken([{ skip: true, height: [0, 5] }, gable]), [0, 1]);
+  assert.deepEqual(taken([gable, { skip: true, height: [0, 50] }]), [0, 1]);
+});
+
+test("a rule can say which street the front of a corner house looks at", () => {
+  // The first house of the row has a street on its west side too, along its longer wall.
+  const corner = () => ({ ...row(), roads: [...row().roads, [8, -20, -100, -20, 200]] }), first = (facing) => marksOf(dress("stepped-gable", corner(), {}, { buildings: ["w100"], ...(facing !== undefined && { facing: { w100: facing } }) }), "stepped-gable").map((m) => m[2]);
+  assert.equal(first()[0], 0);
+  assert.deepEqual(first(170), [0]);
+  assert.deepEqual(first(280), [3]);
+  // Nothing but a garden lies that way, so there is no front to draw.
+  assert.deepEqual(first(0), []);
+  const rule = (facing) => checkHouses({ rules: [{ style: "stepped-gable", ...SOURCE, buildings: ["w100"], facing }] }, CENTER);
+  assert.deepEqual(rule({ w100: 280 }), []);
+  for (const wrong of [{ w101: 280 }, { w100: 400 }, { w100: "west" }, [280]]) assert.ok(rule(wrong).some((m) => m.includes("facing")));
+});
+
+test("a front that faces uphill stands on its own sidewalk, and keeps its height", () => {
+  // The ground rises 3 m from the garden to the street.
+  const styled = dress("brownstone"), h = Object.fromEntries([...new Set([...styled.marks.values()].map(([n]) => n))].map((n) => [n, marksOf(styled, n)]));
+  const reach = (ground) => {
+    let low = Infinity, high = -Infinity;
+    for (const g of houseFronts([{ b: [], p: [...styled.whole, ...styled.split], t: [], h }], ground, 25, 0, true, false)) if (g) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { low = Math.min(low, p.getY(i)); high = Math.max(high, p.getY(i)); } }
+    return { low, high };
+  };
+  const flat = reach(() => 0), hill = reach((x, z) => 3 + z / 4);
+  assert.ok(Math.abs(hill.low - flat.low - 3) < 0.05, `the front starts at ${hill.low}`);
+  // The middle of the house stands 1.5 m above its lowest corner, and so does its roof.
+  assert.ok(Math.abs(hill.high - flat.high - 1.5) < 0.6, `it ends at ${hill.high}`);
 });

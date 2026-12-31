@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import type { Merry } from "./season.ts";
 import { fromTheSky } from "./mirror.ts";
 import { aside } from "./aside.ts";
 import type { Blossoms } from "./data.ts";
@@ -8,12 +7,12 @@ import { sender } from "./send.ts";
 import type { Ground } from "./hills.ts";
 import { sceneryStream, type Scenery } from "./scenery.ts";
 import { treeVariation } from "./scenery-format.mjs";
-import { BANYAN, BOTTLEBRUSH, CHERRY, EVERGREEN, JACARANDA, KANZAN, LAYERED, OLIVE, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, STRAWBERRY, UMBRELLA, USUAL, WEEPING } from "./tree-shapes.mjs";
+import { BANYAN, BOTTLEBRUSH, CHERRY, EVERGREEN, formOf, JACARANDA, KANZAN, LAYERED, OLIVE, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, STRAWBERRY, UMBRELLA, USUAL, WEEPING } from "./tree-shapes.mjs";
 import { treeFragment, treeShadowVertex, treeVertex } from "./shaders.ts";
 export type { Scenery } from "./scenery.ts";
 
 /** Where a place's photos and trees are, and half the width of each photo in meters. Null means the place has no photos. */
-export type Extras = { /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** The place's center, when it has a `christmas.json`. */ christmas?: [lat: number, lon: number]; /** When its Christmas lights are on. */ merry?: Merry; /** The place's center, when it has a `lights.json` for after dark. */ lights?: [lat: number, lon: number]; /** The days its trees flower, from place.json. */ blossoms?: Blossoms; /** The address of `hours.json`, where the opening hours of enough shops are known to light the streets with. */ hours?: string; /** Traffic drives on the left. */ left?: boolean; /** Tiny photos to show first, which opencities.dev makes for each place. */ first?: boolean; base: string; photos: [near: number, mid: number, far: number] | null; /** The middle of the near and the mid photo, in meters east and north of the center. */ spots?: { near?: [east: number, north: number]; mid?: [east: number, north: number] }; /** Where people look from on a map too wide for a phone to plant all of, as east and south. Without any, that is the center. */ focus?: [east: number, south: number][]; scenery?: Scenery };
+export type Extras = { /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** The place's center, when it has a `christmas.json`. */ christmas?: [lat: number, lon: number]; /** The place's center, when it has a `lights.json` for after dark. */ lights?: [lat: number, lon: number]; /** The days its trees flower, from place.json. */ blossoms?: Blossoms; /** The address of `hours.json`, where the opening hours of enough shops are known to light the streets with. */ hours?: string; /** Traffic drives on the left. */ left?: boolean; /** Tiny photos to show first, which opencities.dev makes for each place. */ first?: boolean; base: string; photos: [near: number, mid: number, far: number] | null; /** The middle of the near and the mid photo, in meters east and north of the center. */ spots?: { near?: [east: number, north: number]; mid?: [east: number, north: number] }; /** Where people look from on a map too wide for a phone to plant all of, as east and south. Without any, that is the center. */ focus?: [east: number, south: number][]; scenery?: Scenery };
 /** How far around the center shadows also fall on other buildings, in meters. */
 const SHADED = 1750;
 /** How far from the middle windows mirror the buildings across the street. */
@@ -60,7 +59,8 @@ export function cherryBoughs(shape: number, steps: number) {
 }
 
 /** Each part of a crown: middle, radius, half its height, seed and how finely to draw it. */
-export function crownOf(shape: number) {
+export function crownOf(kind: number) {
+  const shape = formOf(kind);
   if (shape === COLUMN) return [[0, 0.3, 0, 0.088, 0.23, 1], [0.012, 0.52, -0.01, 0.094, 0.26, 2], [-0.008, 0.76, 0.008, 0.066, 0.24, 3]];
   if (shape === SLENDER) return [[0, 0.83, 0, 0.11, 0.17, 1], [0.06, 0.68, 0.05, 0.14, 0.17, 2], [-0.08, 0.63, 0.04, 0.14, 0.17, 3], [0.01, 0.6, -0.09, 0.14, 0.17, 4], [0.09, 0.47, -0.02, 0.13, 0.14, 5], [-0.05, 0.45, 0.07, 0.14, 0.14, 6]];
   if (shape === SPREADING) return [[0, 0.8, 0, 0.25, 0.2, 1], [0.21, 0.66, 0.06, 0.19, 0.17, 2], [-0.17, 0.69, 0.14, 0.2, 0.17, 3], [0.03, 0.64, -0.22, 0.2, 0.17, 4], [-0.17, 0.57, -0.08, 0.17, 0.14, 5], [0.09, 0.56, 0.2, 0.17, 0.14, 6, 0]];
@@ -96,7 +96,8 @@ export function crownOf(shape: number) {
 }
 
 /** Height of the fork and radius of the trunk at its foot. */
-export function trunkOf(shape: number) {
+export function trunkOf(kind: number) {
+  const shape = formOf(kind);
   if (shape === CHERRY) return [0.25, 0.034];
   if (shape === KANZAN) return [0.29, 0.034];
   if (shape === EVERGREEN) return [0.23, 0.027];
@@ -136,7 +137,8 @@ function lump(detail: number, seed: number) {
 }
 
 /** A tree one meter tall. `aLeaf` is 1 on leaves and 0 on the trunk. Normals point out of the whole crown, which lights it softly. A simple tree ends with a plain trunk, which only a headset draws, because there it stands close by. */
-export function treeGeometry(fine: boolean, shape: number = ROUND, cushion = false) {
+export function treeGeometry(fine: boolean, kind: number = ROUND, cushion = false) {
+  const shape = formOf(kind);
   const position: number[] = [], normal: number[] = [], leaf: number[] = [], n = new THREE.Vector3();
   /** The middle of the crown, and how much its light changes from top to bottom. A narrow crown is lit from the side. */
   const [mid, tall] = shape === COLUMN ? [0.5, 0.2] : shape === PALM ? [0.7, 1.1] : [0.55, 1.1];
@@ -344,7 +346,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   const cells = new Set<Cell>();
   /** What the shadows are drawn with. It is kept, because making it again waits for everything the graphics chip still has to do. */
   const plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), sending = sender(plain), owned: { dispose: () => void }[] = [blank, plain, sending];
-  const grove = { cells, change: 0, usual: conifers ? CONE : ROUND, uWalker: { value: new THREE.Vector4(0, 0, 0, 0) }, uBacked: { value: 0 }, uGrown: trees };
+  const grove = { cells, change: 0, usual: conifers ? CONE : ROUND, uWalker: { value: new THREE.Vector4(0, 0, 0, 0) }, uGrown: trees };
   let loaded = false, grown = false, gone = false, planted: Int16Array | null = null;
 
   const maps = new Map<string, THREE.WebGLRenderTarget>();
@@ -417,7 +419,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   const treeStyle = conifers ? "#define CONIFERS\n" : "";
   /** How trees are drawn close by and far away. Made at the first use, when everything the photos need is there. */
   let bark: THREE.ShaderMaterial[] | undefined;
-  const barkOf = () => { if (!bark) owned.push(...(bark = [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uBacked: grove.uBacked, uSimple: { value: simple } } })))); return bark; };
+  const barkOf = () => { if (!bark) owned.push(...(bark = [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } } })))); return bark; };
   const brushOf = () => { const shapes = treeShapes(conifers, cushions); owned.push(shapes); return { shapes, materials: barkOf() }; };
   let brush: ReturnType<typeof brushOf> | undefined;
   /** Plants a list of trees in short steps, and says how to take them away again. */

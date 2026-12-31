@@ -15,14 +15,14 @@ export type Mosaic = { name: string; flights: string[]; colors: string[]; ribbon
 /** East and south, in meters. */
 type Spot = [x: number, z: number];
 type Rgb = [number, number, number];
-export type Flight = { id: string; kind: Kind; line: Spot[]; wide: number; /** How wide it is at each corner of its line, if the map's squares say so. */ wides?: number[]; /** The terraces that its first and last spot meet. */ on?: [first: Terrace | null, last: Terrace | null]; /** Whether nothing carries on from its first and last spot, as far as the map says. */ open: [first: boolean, last: boolean]; /** The landings, or on a landing the flights, that carry on from its first and last spot. */ joins: [first: Flight | null, last: Flight | null]; box: [x0: number, z0: number, x1: number, z1: number] };
+export type Flight = { id: string; kind: Kind; line: Spot[]; wide: number; /** How wide it is at each corner of its line, if the map's squares say so. */ wides?: number[]; /** The terraces that its first and last spot meet. */ on?: [first: Terrace | null, last: Terrace | null]; /** Whether nothing carries on from its first and last spot, as far as the map says. */ open: [first: boolean, last: boolean]; /** The landings, or on a landing the flights, that carry on from its first and last spot. */ joins: [first: Flight | null, last: Flight | null]; /** What stands close beside a wide one: other stairs, and terraces. */ around?: { flights: Flight[]; terraces: Terrace[] }; box: [x0: number, z0: number, x1: number, z1: number] };
 type Box = [x0: number, z0: number, x1: number, z1: number];
 /** A level place between wide stairs. */
 export type Terrace = { id: string; ring: Spot[]; box: Box };
 /** A step, or a piece of a landing: where it starts and ends along the line, and its height at both ends. */
 export type Tread = { from: number; to: number; low: number; high: number };
 /** One stretch of a flight that has room, with its steps from the start of the line to its end. `up` is 1 when they climb that way, -1 when they come down, and 0 on a landing. */
-export type Stretch = { line: Spot[]; half: number; /** Half its width at even distances along the line, where that changes. */ halves?: number[]; up: number; treads: Tread[]; /** Beside a street: which side of the line the houses are on, 1 for the right. */ beside: number };
+export type Stretch = { line: Spot[]; half: number; /** Half its width at even distances along the line, where that changes. */ halves?: number[]; /** How much further it goes on the right and on the left, at the same distances, so no gap stays between it and what stands beside it. */ more?: [right: number[], left: number[]]; up: number; treads: Tread[]; /** Beside a street: which side of the line the houses are on, 1 for the right. */ beside: number };
 
 /** How far stairs are drawn, and how many flights at most. */
 const DESKTOP = { reach: 150, most: 70 }, PHONE = { reach: 80, most: 30 };
@@ -32,8 +32,8 @@ const LIFT = 0.2, RISER = 0.165, DEEP = 0.27, EVERY = 0.25;
 const JOIN = 7;
 /** A long flight is drawn in pieces of at most this length, so none takes long to make. */
 const MOST_LONG = 40;
-/** A terrace on ground that rises more than `STEEP` isn't really level, one that streets run over is left to them, and people can't step up a wall higher than `WALL`. Stairs more than `GRAND` wide have no rails, because the map doesn't say where they stand. */
-const STEEP = 7, WALL = 0.9, GRAND = 4;
+/** A terrace on ground that rises more than `STEEP` isn't really level, one that streets run over is left to them, and people can't step up a wall higher than `WALL`. Stairs more than `GRAND` wide have no rails, because the map doesn't say where they stand. Beside those, a gap of up to `GAP` before a terrace or other stairs is filled with steps, or people would fall into it. One that is more than `WAY` wide everywhere is a way through, and stays. */
+const STEEP = 7, WALL = 0.9, GRAND = 4, GAP = 5, CORNER = 3, WAY = 2;
 /** The low wall around a terrace: how far it stands over the floor, and how thick it is. */
 const PARAPET = 0.85, THICK = 0.35;
 /** One straight piece of that wall. `a` and `b` are the ends of its outer face, and `out` points away from the terrace. */
@@ -96,6 +96,10 @@ export function flightsOf(file: StairFile, spot: (at: [number, number]) => reado
   });
   const terraces = terracesOf(file, spot);
   if (terraces.length) for (const f of all) { const on = [f.line[0], f.line[f.line.length - 1]].map((p) => terraces.find((t) => within(p, t.ring) || edgeOf(p, t.ring).off < 1.2) ?? null); if (on[0] || on[1]) f.on = on as [Terrace | null, Terrace | null]; }
+  for (const f of all) if (f.wides) {
+    const [a, b, c, d] = f.box, close = ({ box }: { box: Box }) => box[0] < c && box[2] > a && box[1] < d && box[3] > b;
+    f.around = { flights: all.filter((g) => g !== f && g.id !== f.id && close(g)), terraces: terraces.filter(close) };
+  }
   return all;
 }
 const awayFrom = ({ box: [a, b, c, d] }: { box: Box }, x: number, z: number) => Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d));
@@ -190,8 +194,8 @@ function levelOf(f: Flight, ground: Ground): number | null {
 }
 
 const between = (list: number[], t: number) => { const v = Math.max(0, Math.min(1, t)) * (list.length - 1), i = Math.min(list.length - 2, Math.floor(v)); return list[i] + (list[i + 1] - list[i]) * (v - i); };
-/** Half the width of a stretch at a distance along its line. */
-const halfAt = (s: Stretch, d: number, long: number) => (s.halves ? between(s.halves, d / long) : s.half);
+/** Half the width of a stretch at a distance along its line, on its right with a `side` of 1 and on its left with -1. */
+const halfAt = (s: Stretch, d: number, long: number, side = 0) => (s.halves ? between(s.halves, d / long) + (side && s.more?.[side > 0 ? 0 : 1].length ? between(s.more[side > 0 ? 0 : 1], d / long) : 0) : s.half);
 
 /** Where a flight has room, how wide it is there, and its steps. */
 export function stretchesOf(f: Flight, ground: Ground, room: Room, roads: Pick<Roads, "near" | "away">): Stretch[] {
@@ -223,6 +227,40 @@ export function stretchesOf(f: Flight, ground: Ground, room: Room, roads: Pick<R
   return out;
 }
 
+/** Whether a spot is on the line of a flight, as wide as the map draws it. */
+function onFlight([x, z]: Spot, { line, wide, wides }: Flight) {
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, t = ((x - a[0]) * dx + (z - a[1]) * dz) / l / l;
+    if (t >= 0 && t <= 1 && Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / l <= (wides ? wides[i - 1] + (wides[i] - wides[i - 1]) * t : wide) / 2) return true;
+  }
+  return false;
+}
+/** How much further wide stairs go on one side, `side`, at even distances along their line, to where a higher terrace or other stairs stand. Between two flights, the shorter one fills the gap. */
+function fillOf(f: Flight, s: Stretch, side: 1 | -1, room: Room, ground: Ground, roads: Pick<Roads, "near" | "away">): number[] {
+  const { spot, long } = track(s.line), n = s.halves!.length - 1, size = (o: Flight) => track(o.line).long, own = size(f), out = s.halves!.map(() => NaN);
+  const xs = s.line.map((p) => p[0]), zs = s.line.map((p) => p[1]), pad = s.half + GAP, close = ({ box: [a, b, c, d] }: { box: Box }) => a < Math.max(...xs) + pad && c > Math.min(...xs) - pad && b < Math.max(...zs) + pad && d > Math.min(...zs) - pad;
+  const higher = f.around!.terraces.filter(close).flatMap((t) => { const y = terraceLevel(t, ground, roads); return y === null ? [] : [{ t, y }]; });
+  const flights = f.around!.flights.filter(close).map((o) => ({ o, box: o.box, gives: Boolean(o.wides) && (size(o) > own || (size(o) === own && o.id > f.id)) }));
+  if (!flights.length && !higher.length) return [];
+  for (let k = 0; k <= n; k += k + 2 > n && k < n ? 1 : 2) {
+    const d = (long * k) / n, tread = s.treads.find((q) => d <= q.to) ?? s.treads[s.treads.length - 1];
+    for (let g = 0; g <= GAP; g += 0.25) {
+      const p = spot(d, side * (s.halves![k] + g)), over = ({ box: [a, b, c, e] }: { box: Box }) => p[0] >= a && p[0] <= c && p[1] >= b && p[1] <= e;
+      const wall = higher.some(({ t, y }) => y > tread.high - 0.05 && over(t) && within(p, t.ring)), other = wall ? undefined : flights.find((v) => over(v) && onFlight(p, v.o));
+      if (!wall && !other) continue;
+      // A house or a street in between keeps its place.
+      let free = wall || other!.gives;
+      for (let v = 0.5; free && v < g; v++) free = room(...spot(d, side * (s.halves![k] + v))) > 0.1;
+      if (free) out[k] = g && g + 0.2;
+      break;
+    }
+  }
+  if (!(Math.min(...out.filter((v) => v >= 0)) < WAY)) return [];
+  // Where a corner is a little too far away, the steps go on between what they reach before and after it.
+  for (let k = 0, last = -1; k <= n; k++) if (out[k] >= 0) { if (last >= 0 && k - last > 1 && k - last <= CORNER / EVERY) for (let i = last + 1; i < k; i++) out[i] = out[last] + ((out[k] - out[last]) * (i - last)) / (k - last); last = k; }
+  return out.map((v) => v || 0);
+}
+
 /** Stairs whose width changes along the way. Each spot is as wide as the room that it has there, so one narrow spot doesn't make all of it narrow. */
 function grandOf(f: Flight, ground: Ground, room: Room, roads: Pick<Roads, "near" | "away">): Stretch[] {
   const { line } = f, { long, spot } = track(line), out: Stretch[] = [];
@@ -249,8 +287,9 @@ function grandOf(f: Flight, ground: Ground, room: Room, roads: Pick<Roads, "near
       return LIFT + mean + (most - mean) * Math.min(1, free / 2.5);
     });
     const lift = [ends[0] !== null && !first ? ends[0] - over[0] : 0, ends[1] !== null && i === n ? ends[1] - over[m] : 0], h = over.map((y, k) => y + lift[0] * (1 - k / m) + lift[1] * (k / m)), half = Math.max(...halves);
-    if (Math.max(...h) - Math.min(...h) < 0.3) { const y = Math.max(...h); out.push({ line: piece, half, halves, up: 0, beside: 0, treads: [{ from: 0, to: t.long, low: y, high: y }] }); }
-    else out.push({ line: piece, half, halves, up: h[m] > h[0] ? 1 : -1, beside: 0, treads: treadsOf(h, t.long) });
+    const even = Math.max(...h) - Math.min(...h) < 0.3, y = Math.max(...h), s: Stretch = { line: piece, half, halves, up: even ? 0 : h[m] > h[0] ? 1 : -1, beside: 0, treads: even ? [{ from: 0, to: t.long, low: y, high: y }] : treadsOf(h, t.long) };
+    const more: [number[], number[]] = f.around && !even ? [fillOf(f, s, 1, room, ground, roads), fillOf(f, s, -1, room, ground, roads)] : [[], []];
+    out.push(more.some((l) => l.some(Boolean)) ? { ...s, more } : s);
   }
   return out;
 }
@@ -271,11 +310,11 @@ export function treadAt(s: Stretch, x: number, z: number) {
   let from = 0, best = -Infinity;
   const long = s.halves ? track(s.line).long : 1;
   for (let i = 1; i < s.line.length; i++) {
-    const [a, b] = [s.line[i - 1], s.line[i]], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, t = ((x - a[0]) * dx + (z - a[1]) * dz) / l, off = Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / l;
+    const [a, b] = [s.line[i - 1], s.line[i]], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, t = ((x - a[0]) * dx + (z - a[1]) * dz) / l, off = ((z - a[1]) * dx - (x - a[0]) * dz) / l;
     // Around a bend the next piece takes over, so the outer corner belongs to both.
     const slack = s.halves ? s.half * 0.35 : Math.min(s.half, 0.6), before = i > 1 ? slack : 0.05, after = i < s.line.length - 1 ? slack : 0.05;
     const p = from + Math.max(0, Math.min(l, t));
-    if (off <= halfAt(s, p, long) && t >= -before && t <= l + after) {
+    if (Math.abs(off) <= halfAt(s, p, long, off) && t >= -before && t <= l + after) {
       const tread = s.treads.find((q) => p <= q.to) ?? s.treads[s.treads.length - 1];
       best = Math.max(best, tread.low + ((tread.high - tread.low) * (p - tread.from)) / (tread.to - tread.from || 1));
     }
@@ -350,21 +389,21 @@ export function drawStretch(sheet: Sheet, s: Stretch, kind: Kind, ground: Ground
     const cuts = [t.from, ...bends(t.from, t.to), t.to], y = (d: number) => t.low + ((t.high - t.low) * (d - t.from)) / (t.to - t.from), shade = 0.94 + 0.1 * ((Math.abs(Math.sin((i + 1) * 12.9898 + s.line[0][0]) * 43758.5453)) % 1), paint = face.map((v) => v * shade) as Rgb;
     for (let k = 0; k + 1 < cuts.length; k++) {
       const [a, b] = [cuts[k], cuts[k + 1]];
-      const v = halfAt(s, a, long), w = halfAt(s, b, long);
-      quad(at(a, v, y(a)), at(b, w, y(b)), at(b, -w, y(b)), at(a, -v, y(a)), paint);
+      const v = halfAt(s, a, long, 1), w = halfAt(s, b, long, 1), p = halfAt(s, a, long, -1), q = halfAt(s, b, long, -1);
+      quad(at(a, v, y(a)), at(b, w, y(b)), at(b, -q, y(b)), at(a, -p, y(a)), paint);
       quad(at(a, v, low(a, v)), at(b, w, low(b, w)), at(b, w, y(b)), at(a, v, y(a)), soft ? WOOD : SIDE, blocks);
-      quad(at(b, -w, low(b, -w)), at(a, -v, low(a, -v)), at(a, -v, y(a)), at(b, -w, y(b)), soft ? WOOD : SIDE, blocks);
+      quad(at(b, -q, low(b, -q)), at(a, -p, low(a, -p)), at(a, -p, y(a)), at(b, -q, y(b)), soft ? WOOD : SIDE, blocks);
     }
     // The riser at its lower end, and at the open ends of the stretch a wall down to the ground.
     const front = (d: number, facing: number, to: number, y0: (u: number) => number, step: boolean) => {
-      const tiles = step && tint?.(Math.max(0, Math.min(1, (to - foot) / span))), e = facing * halfAt(s, d, long);
-      const [foot0, foot1, top1, top0] = [at(d, e, y0(e)), at(d, -e, y0(-e)), at(d, -e, to), at(d, e, to)];
+      const tiles = step && tint?.(Math.max(0, Math.min(1, (to - foot) / span))), e = facing * halfAt(s, d, long, facing), o = -facing * halfAt(s, d, long, -facing);
+      const [foot0, foot1, top1, top0] = [at(d, e, y0(e)), at(d, o, y0(o)), at(d, o, to), at(d, e, to)];
       const color = tiles ? tiles[0] : soft ? WOOD : SIDE.map((v) => v * 0.96) as Rgb;
-      quad(foot0, foot1, top1, top0, color, tiles ? (p) => [packed(tiles[1]), p === foot0 || p === top0 ? e : -e, 1] : null);
+      quad(foot0, foot1, top1, top0, color, tiles ? (p) => [packed(tiles[1]), p === foot0 || p === top0 ? e : o, 1] : null);
       // Across a wide staircase only the shade at the foot of each step shows from far away where one ends and the next begins.
       if (s.halves && step) for (const [k, v] of [0.66, 0.66, 1.12, 0.66, 1.12, 1.12].entries()) for (let c = 0; c < 3; c++) sheet.color[sheet.color.length - 18 + 3 * k + c] = color[c] * v;
       // A lighter edge on each step makes them easy to tell apart from above.
-      if (step && !soft) { const g = d - facing * 0.045; quad(at(d, e, to + 0.003), at(d, -e, to + 0.003), at(g, -e, to + 0.003), at(g, e, to + 0.003), tint ? LIP : EDGE); }
+      if (step && !soft) { const g = d - facing * 0.045; quad(at(d, e, to + 0.003), at(d, o, to + 0.003), at(g, o, to + 0.003), at(g, e, to + 0.003), tint ? LIP : EDGE); }
     };
     // `facing` is 1 for a wall that looks along the line, and -1 for one that looks back.
     const before = treads[i - 1], after = treads[i + 1];
@@ -557,7 +596,7 @@ export function stairsOf(scene: THREE.Scene, roads: Roads, world: World, uniform
   };
   const make = (f: Flight) => {
     const stretches = stretchesOf(f, world.ground, room, roads); stretches.push(...ontoOf(f, stretches, world.ground, roads));
-    const old = drawn.get(f), is = JSON.stringify(stretches.map((s) => [s.half, s.halves, s.line, s.treads.length]));
+    const old = drawn.get(f), is = JSON.stringify(stretches.map((s) => [s.half, s.halves, s.more, s.line, s.treads.length]));
     if (old?.is === is) { old.walls = walls; return; }
     let mesh: THREE.Mesh | null = null;
     if (stretches.length) {

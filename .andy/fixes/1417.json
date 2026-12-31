@@ -1,7 +1,0 @@
-[
-  {
-    "path": "packages/opencities/src/engine/explore/streets.ts",
-    "find": "    dispose() { cells.clear(); mirror.dispose();",
-    "put": "    dispose() { next = undefined; cells = []; mirror.dispose();"
-  }
-]

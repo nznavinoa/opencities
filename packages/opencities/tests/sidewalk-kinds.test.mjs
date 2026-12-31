@@ -37,7 +37,7 @@ test("only the kinds that a place needs are compiled, and plain slabs add nothin
 
 test("the sidewalks of wide streets are told apart, and only the sidewalks have the paving", () => {
   const scene = new THREE.Scene(), roads = [[12, -100, 0, 100, 0], [6, -100, 120, 100, 120]];
-  const streets = streetsOf(scene, roads, [], () => 0, { defines: {}, uniforms: {} }, false, [], undefined, false, undefined, undefined, undefined, undefined, false, ["granite", "blocks"]);
+  const streets = streetsOf(scene, roads, [], () => 0, { defines: {}, uniforms: {} }, false, [], undefined, false, undefined, undefined, undefined, undefined, false, undefined, ["granite", "blocks"]);
   try {
     streets.follow(0, 0, []);
     const [sides, asphalt] = scene.children, road = sides.geometry.getAttribute("aRoad"), wide = { yes: 0, no: 0 };

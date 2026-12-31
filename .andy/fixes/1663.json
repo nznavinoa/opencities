@@ -1,0 +1,12 @@
+[
+  {
+    "path": "packages/opencities/tests/sidewalk-kinds.test.mjs",
+    "find": "undefined, false, [\"granite\", \"blocks\"]);\n  try {\n    streets.follow",
+    "put": "undefined, false, undefined, [\"granite\", \"blocks\"]);\n  try {\n    streets.follow"
+  },
+  {
+    "path": "packages/opencities/tests/homes.test.mjs",
+    "find": "assert.ok(values.some((v) => v < 0), \"the junction itself is part of the strip\");",
+    "put": "// With a paving of its own, a sidewalk says only how wide it is.\n  assert.ok(values.some((v) => v > 0.9), \"the sidewalk of a main street is marked as wide\");"
+  }
+]

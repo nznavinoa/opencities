@@ -205,6 +205,19 @@ test("a wide staircase and its terrace are kept, drawn and climbed", () => {
   s.dispose();
   assert.equal(scene.children.length, 0);
 });
+test("no pit is left between a wide staircase and what stands beside it", () => {
+  // As on the Spanish Steps: the stairs lean toward a wall that they reach only at the top, and a longer flight runs along the other side of the corner.
+  const ring = (id, x0, z0, x1, z1) => ({ id, ring: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], box: [x0, z0, x1, z1] }), high = ring("w9", 10, -9, 30, 4.4), wide = (id, line, w) => ({ id, kind: "steps", line, wide: w, wides: line.map(() => w), open: [false, false], joins: [null, null], box: [-9, -20, 40, 20] });
+  const ground = (x, z) => (z <= 4.4 ? Math.min(5, Math.max(0, (x - 2) * 0.7)) : 0), roads = { near: () => [], away: () => 9 }, short = wide("w1", [[2, 0], [9, -5]], 6), long = wide("w2", [[0, 6], [25, 6]], 3);
+  short.on = [null, high];
+  const at = (x, z, around) => { short.around = around; return Math.max(...stretchesOf(short, ground, everywhere, roads).map((s) => treadAt(s, x, z))); };
+  assert.equal(at(8.5, 1, undefined), -Infinity, "the pit");
+  assert.ok(at(8.5, 1, { flights: [long], terraces: [high] }) > 2, "filled with steps");
+  assert.equal(at(1, -4, { flights: [long], terraces: [high] }), -Infinity, "the open side stays as it is");
+  // One that is wide everywhere is a way through.
+  const beside = wide("w3", [[-2.3, 12.9], [17.7, -1.4]], 3);
+  assert.equal(at(8.5, 1, { flights: [beside], terraces: [] }), -Infinity);
+});
 test("no low wall stands between two terraces that lie side by side", () => {
   // Two terraces side by side, both 3 m over the ground around them.
   const file = { flights: [], terraces: [["w1", stairsFrom([...three, on], place, [land(foot), land(terrace)]).terraces[0][1]], ["w2", stairsFrom([...three, on], place, [land(foot), land(terrace)]).terraces[0][1]]] };

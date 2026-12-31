@@ -127,6 +127,6 @@ test("the full check does what the checks on main do, under names that let no pu
   assert.deepEqual(runs(full), runs(check)); assert.deepEqual(limits(full), limits(check));
   assert.deepEqual(jobs(full), jobs(check).map((j) => `full-${j}`));
   assert.doesNotMatch(full, /secrets\.|cache:|: write|MAPS_URL|ONLY/);
-  for (const f of ["release.yml", "take-back.yml", "auto-merge.yml"]) assert.match(read(f), /workflows: \[Check, Full check/, f);
+  for (const f of ["release.yml", "take-back.yml", "auto-merge.yml", "fast-lane.yml", "slow-lane.yml"]) assert.match(read(f), /workflows: \[Check, Full check/, f);
   assert.match(read("release.yml"), /^  actions: write/m);
 });

@@ -2,6 +2,7 @@ name: Frames
 # Counts what a pull request draws, before and after, and says whether it needs a speed test on a real graphics chip, and where.
 # It only informs: it never blocks a merge. `site/scripts/speed-plan.mjs` has the rules.
 # It runs code from pull requests, so it gets no secrets and no shared cache, may only read, and uses only GitHub's throwaway machines.
+# Whoever reads its artifacts must treat them as untrusted: a pull request can fake them.
 on:
   pull_request:
 permissions:

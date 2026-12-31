@@ -1,0 +1,1 @@
+              if(layer<=2)into.road.push(at,u*half,w/2,lawns?.[k<=3?0:1]?-2-lawns[k<=3?0:1]/2:curb?(wideWalk?1:0):stone??(cobbled?.has(id)?free+COBBLED:free))

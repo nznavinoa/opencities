@@ -258,8 +258,25 @@
     }
   ],
   "famousTrees": [
-    {"listed": true, "streets": ["Dolores Street"], "source": "https://data.sf.gov/d/tkzw-k3nq", "checked": "2026-12-30"},
-    {"listed": true, "parks": [[37.7596, -122.4269]], "source": "https://data.sf.gov/d/tkzw-k3nq", "checked": "2026-12-30"}
+    {
+      "listed": true,
+      "streets": [
+        "Dolores Street"
+      ],
+      "source": "https://data.sf.gov/d/tkzw-k3nq",
+      "checked": "2026-12-30"
+    },
+    {
+      "listed": true,
+      "parks": [
+        [
+          37.7596,
+          -122.4269
+        ]
+      ],
+      "source": "https://data.sf.gov/d/tkzw-k3nq",
+      "checked": "2026-12-30"
+    }
   ],
   "tunnels": [
     {
@@ -366,13 +383,13 @@
       "used": "Where wild grass grows on the hills"
     },
     {
-      "name": "3D drawing of the Painted Ladies, from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
+      "name": "3D drawings from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/painted-ladies.mjs",
       "used": "Shape of Painted Ladies"
     },
     {
-      "name": "andyszy",
+      "name": "OpenCities contributors",
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/castro-rainbow-crosswalks.mjs",
       "used": "Rainbow crosswalks at Castro and 18th Street"
@@ -382,6 +399,30 @@
       "license": "MIT",
       "url": "https://github.com/asadbekdev/ride-around-sf",
       "used": "Shapes of 12 landmarks, listed in SOURCES.md"
+    },
+    {
+      "name": "3D drawings from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/four-seasons-houses.mjs",
+      "used": "Shape of Four Seasons Houses"
+    },
+    {
+      "name": "3D drawings from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/transamerica-pyramid.mjs",
+      "used": "Shape of Transamerica Pyramid"
+    },
+    {
+      "name": "3D drawings from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/castro-theatre.mjs",
+      "used": "Shape of Castro Theatre"
+    },
+    {
+      "name": "3D drawings from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/sutro-tower.mjs",
+      "used": "Shape of Sutro Tower"
     },
     {
       "name": "OpenCities contributors",
@@ -412,30 +453,6 @@
       "license": "ODbL-1.0",
       "url": "https://docs.overturemaps.org/attribution/",
       "used": "Outlines of a few hundred houses that OpenStreetMap doesn't have"
-    },
-    {
-      "name": "3D drawing of Four Seasons Houses, from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/four-seasons-houses.mjs",
-      "used": "Shape of Four Seasons Houses"
-    },
-    {
-      "name": "3D drawing of Transamerica Pyramid, from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/transamerica-pyramid.mjs",
-      "used": "Shape of Transamerica Pyramid"
-    },
-    {
-      "name": "3D drawing of Castro Theatre, from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/castro-theatre.mjs",
-      "used": "Shape of Castro Theatre"
-    },
-    {
-      "name": "3D drawing of Sutro Tower, from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/sutro-tower.mjs",
-      "used": "Shape of Sutro Tower"
     }
   ],
   "mosaics": [

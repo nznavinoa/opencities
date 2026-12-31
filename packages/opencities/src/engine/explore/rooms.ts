@@ -2,6 +2,9 @@
  * The rooms that a trade is known by: a convenience store's fridges, a baker's loaves, a row of washing machines. `fronts.ts` draws them behind the glass, with its own helpers.
  * They are typical, never a record of one shop. No people, brands or chain colors: only a shop's own name on its sign says whose it is.
  *
+ * Each trade is a shader of its own, with `KIND` for its number in `WARES`, and is only prepared once such a shop is near. All in one took the graphics chip so long that the page froze as someone started to walk.
+ * So keep what belongs to one trade between `#if KIND == ` and `#endif`. A pharmacy and a drugstore share one, 17.
+ *
  * Each trade has up to three parts: what stands behind the window (`trade_`, front), what stands further in (`trade_`, rear), and what covers the walls (`backs_`).
  */
 export const ROOMS = /* glsl */ `
@@ -79,6 +82,7 @@ export const ROOMS = /* glsl */ `
     float x = p.x - span * .5, halfW = span * .5 - .35, k, j, w, ax;
     if (counter) {
       if (abs(x) > halfW + s && y < 1.6) return o;
+      #if KIND == 13
       if (kind == 13.) {
         vec3 paint = a < .25 ? vec3(.5,.2,.06) : a < .5 ? vec3(.07,.27,.25) : a < .75 ? vec3(.55,.36,.08) : vec3(.3,.31,.32);
         if (y < 1.05) return vec4(y > .98 ? WHITE : y < .1 ? INK : paint * (.75 + .25 * step(.06,fract(x * 1.25))), 1.);
@@ -119,6 +123,8 @@ export const ROOMS = /* glsl */ `
         PUT(mix(WHITE,paint,step(.06,q.y) * step(q.y,.12)), slab_(vec2(n * .1,q.y - .09),vec2(.036,.09),s) * step(.2,q.x) * step(q.x,.5));
         return o;
       }
+    #endif
+      #if KIND == 14 || KIND == 15
       if (kind == 14. || kind == 15.) {
         bool sushi = kind == 14.;
         // Stools stand before the counter.
@@ -159,6 +165,8 @@ export const ROOMS = /* glsl */ `
         o = mix(o, vec4(vec3(1.05),1.), .3 * step(.45,f.y) * (1. - rise) * exp(-side * side));
         return o;
       }
+    #endif
+      #if KIND == 16
       if (kind == 16.) {
         if (y > 1.28 + s) {
           float lamp = (fract(x / 1.2) - .5) * 1.2, up = y - 2.3;
@@ -179,6 +187,8 @@ export const ROOMS = /* glsl */ `
         c = mix(c,mix(vec3(.75,.55,.33),cake,.3),far_(s));
         return vec4(f.y < 0. || y > 1.24 || abs(abs(x) - halfW) < .03 ? wood * 1.7 : c, 1.);
       }
+    #endif
+      #if KIND == 17
       if (kind == 17.) {
         // The green cross hangs over the counter. A plain drugstore, 24, has none.
         vec2 q = vec2(x,y - 2.32);
@@ -194,6 +204,8 @@ export const ROOMS = /* glsl */ `
         PUT(pack_(fract(floor(q.x / .09) * .37 + r)), slab_(vec2((fract(q.x / .09) - .5) * .09,q.y - .06),vec2(.036,.06),s) * step(.34,abs(q.x)) * step(abs(q.x),.6));
         return o;
       }
+    #endif
+      #if KIND == 19
       if (kind == 19.) {
         if (y < .98) return vec4(y > .88 ? vec3(.6,.4,.22) : WHITE * (.72 + .12 * step(.04,fract(x * 2.))), 1.);
         // Sausages and hams on a steel rail.
@@ -214,6 +226,8 @@ export const ROOMS = /* glsl */ `
         PUT(STEEL * 1.5, max(slab_(q - vec2(0.,.07),vec2(.18,.07),s),slab_(q - vec2(0.,.2),vec2(.2,.016),s)));
         return o;
       }
+    #endif
+      #if KIND == 23
       // The reception desk of a hotel, with a line of light under its top.
       vec3 stone = a < .5 ? vec3(.52,.47,.4) : vec3(.12,.105,.1);
       if (y < 1.12) {
@@ -229,7 +243,11 @@ export const ROOMS = /* glsl */ `
       PUT(WHITE, slab_(q - vec2(0.,.1),vec2(.05 + .12 * q.y,.1),s));
       vec4 f = bunch_(q - vec2(0.,.42),vec2(.24,.25),fract(r * 5.),s);
       return mix(o,f,f.a);
+      #else
+      return o;
+      #endif
     }
+    #if KIND == 14 || KIND == 15
     if (!rear && (kind == 14. || kind == 15.)) {
       if (y < 1.7 || abs(x) > halfW) return o;
       if (kind == 14.) {
@@ -252,6 +270,7 @@ export const ROOMS = /* glsl */ `
       }
       return o;
     }
+    #endif
     // The rest stand in rows on both sides of the way in.
     if (!rear && kind == 20. && b < .3) return o;
     float gap = rear ? .58 : .76, run = (p.x < aisle ? aisle : span - aisle) - gap, fromDoor = abs(p.x - aisle) - gap;
@@ -263,6 +282,7 @@ export const ROOMS = /* glsl */ `
     k = h21(vec2(floor(u) + (p.x < aisle && run < span ? 7. : 0.) + (rear ? 13. : 0.),r * 57.)); j = fract(k * 21.);
     x = (fract(u) - .5) * w; ax = abs(x); halfW = w * .5 - .04;
 
+    #if KIND == 12 || KIND == 17
     if (kind == 12. || kind == 17.) {
       float h = kind == 17. ? (rear ? 1.45 : 1.02) : (rear ? 1.52 : 1.12);
       if (ax > halfW || y > h + .05) return o;
@@ -270,6 +290,8 @@ export const ROOMS = /* glsl */ `
       if (kind == 17.) c = mix(c,WHITE,.2);
       return vec4(y < .1 || y > h || ax > halfW - .025 ? vec3(.74,.75,.74) : c, 1.);
     }
+    #endif
+    #if KIND == 13
     if (kind == 13.) {
       // Fixed seats with a small table between them.
       vec3 seat = a < .25 ? vec3(.62,.25,.07) : a < .5 ? vec3(.09,.36,.33) : a < .75 ? vec3(.7,.46,.1) : vec3(.5,.09,.05);
@@ -284,6 +306,8 @@ export const ROOMS = /* glsl */ `
       }
       return o;
     }
+    #endif
+    #if KIND == 16
     if (kind == 16.) {
       // Loaves on a table and on the step above it, or long ones upright in a basket.
       float top = .56;
@@ -304,6 +328,8 @@ export const ROOMS = /* glsl */ `
       }
       return o;
     }
+    #endif
+    #if KIND == 18
     if (kind == 18.) {
       // Buckets of flowers, the ones further in on a higher step.
       float base = rear ? .55 + .2 * step(.5,k) : .24 * step(.55,k), dy = y - base;
@@ -315,6 +341,8 @@ export const ROOMS = /* glsl */ `
       PUT(pot * (1.15 - 2.6 * abs(x + .04)), slab_(vec2(x,dy - .16),vec2(.125 + .15 * dy,.16),s));
       return o;
     }
+    #endif
+    #if KIND == 19
     if (kind == 19.) {
       // A chilled case: rows of cuts on steel trays, parsley between them and a price on each.
       if (ax > halfW || y > 1.26) return o;
@@ -330,6 +358,8 @@ export const ROOMS = /* glsl */ `
       c = mix(c,WHITE * 1.2,slab_(f - vec2(.03,.17),vec2(.032,.022),s));
       return vec4(mix(c,vec3(.72,.42,.37),far_(s)) + .1 * step(.8,fract(x * .7 + y * .5)),1.);
     }
+    #endif
+    #if KIND == 20
     if (kind == 20.) {
       if (rear) {
         // A table to fold on.
@@ -358,6 +388,8 @@ export const ROOMS = /* glsl */ `
       PUT(INK, oval_(vec2(ax - .27,y - .05),vec2(.045),s));
       return o;
     }
+    #endif
+    #if KIND == 21
     if (kind == 21.) {
       // Pale tables with a row of phones to try.
       if (ax > halfW) return o;
@@ -376,6 +408,8 @@ export const ROOMS = /* glsl */ `
       }
       return o;
     }
+    #endif
+    #if KIND == 22
     if (kind == 22.) {
       if (rear) {
         if (ax > halfW || y > 1.5) return o;
@@ -411,6 +445,8 @@ export const ROOMS = /* glsl */ `
       }
       return o;
     }
+    #endif
+    #if KIND == 23
     // Armchairs by a low table, or a plant in a tall pot.
     if (j < .3) {
       PUT(a < .5 ? WHITE * .8 : INK * 3., slab_(vec2(x,y - .27),vec2(.13 + .12 * y,.27),s));
@@ -429,6 +465,7 @@ export const ROOMS = /* glsl */ `
     PUT(wood * 1.7, max(slab_(vec2(dx,y - .47),vec2(.2,.018),s),slab_(vec2(dx,y - .24),vec2(.018,.24),s)));
     PUT(wood, slab_(vec2(dx,y - .58),vec2(.016,.1),s));
     PUT(vec3(2.7,1.9,1.05), slab_(vec2(dx,y - .77),vec2(.13 - .2 * (y - .77),.1),s));
+    #endif
     return o;
   }
   #undef PUT
@@ -437,7 +474,10 @@ export const ROOMS = /* glsl */ `
   vec3 backs_(vec2 p, float kind, float r, float s, vec3 wood) {
     float a = fract(r * 11.), y = p.y;
     if (kind == 24.) kind = 17.;
+    #if KIND == 12
     if (kind == 12.) return fridge_(p,r,s);
+    #endif
+    #if KIND == 20
     if (kind == 20.) {
       // Two rows of washing machines, each with a round door.
       float u = p.x / .74, row = floor(y / .97), k = h21(vec2(floor(u),row + r * 19.));
@@ -456,18 +496,24 @@ export const ROOMS = /* glsl */ `
       c = mix(c,drum + .13 * step(.1,turn.y - turn.x) * step(turn.y - turn.x,.2),1. - smoothstep(-s,s,d - .222));
       return c;
     }
+    #endif
+    #if KIND == 19
     if (kind == 19.) {
       vec2 t = abs(fract(p / vec2(.2,.1) + vec2(.5 * floor(mod(p.y / .1,2.)),0.)) - .5);
       vec3 tile = WHITE * .86;
       if (y < 2.3) tile *= mix(1. - .22 * max(step(.47,t.x),step(.44,t.y)), .95, far_(s));
       return y > 1.18 && y < 1.26 ? mix(vec3(.45,.06,.05),vec3(.08,.2,.32),step(.6,a)) : tile;
     }
+    #endif
+    #if KIND == 17
     if (kind == 17.) {
       if (y > 2.4) return WHITE * .9;
       if (y < .92) { vec2 t = abs(fract(p / vec2(.46,.23)) - .5); return WHITE * (max(t.x,t.y) > .465 ? .5 : .82) - .4 * step(abs(t.y),.05) * step(t.x,.1); }
       vec3 c = packs_(p,.248,.105,r,s,WHITE);
       return mix(c,WHITE,.2);
     }
+    #endif
+    #if KIND == 13
     if (kind == 13.) {
       // White tiles, and a steel pass with hot lamps to the kitchen.
       vec2 t = abs(fract(p / .15) - .5);
@@ -475,11 +521,15 @@ export const ROOMS = /* glsl */ `
       if (y > 1.05 && y < 1.95 && abs(fract(p.x / 2.4) - .5) < .4) return y > 1.86 || y < 1.12 ? STEEL * 1.8 : vec3(1.5,.86,.36) * (.32 + .8 * smoothstep(1.1,1.86,y)) * (.8 + .3 * step(.5,fract(p.x * 2.1)));
       return tile;
     }
+    #endif
+    #if KIND == 14
     if (kind == 14.) {
       vec3 slat = vec3(.66,.45,.25) * mix(.72 + .36 * step(.22,fract(p.x * 8.)),1.,far_(s));
       if (y > 1.45 && y < 1.95) return goods_(vec2(p.x,y - 1.45),r,s,false,true);
       return y > 1.39 && y < 2. ? wood : slat;
     }
+    #endif
+    #if KIND == 15
     if (kind == 15.) {
       vec3 wall = a < .5 ? vec3(.42,.07,.04) : vec3(.6,.44,.27);
       // Strips of paper with the dishes. The strokes aren't writing.
@@ -492,6 +542,8 @@ export const ROOMS = /* glsl */ `
       }
       return y < 1. ? wood * (.8 + .4 * step(.06,fract(p.x * 6.))) : wall;
     }
+    #endif
+    #if KIND == 16
     if (kind == 16.) {
       if (y < .8 || y > 2.35) return y > 2.35 ? vec3(.78,.62,.42) : wood * (.9 + .4 * step(.05,fract(p.x * 5.)));
       float row = floor((y - .8) / .388), n = p.x / .3 + row * .43, k = h21(vec2(floor(n),row + r * 31.));
@@ -501,6 +553,8 @@ export const ROOMS = /* glsl */ `
       if (k > .08) c = mix(c,loaf.rgb,loaf.a);
       return q.y < 0. ? wood * 1.7 : mix(c,vec3(.48,.27,.11),far_(s) * .7);
     }
+    #endif
+    #if KIND == 18
     if (kind == 18.) {
       vec3 wall = mix(vec3(.2,.3,.21),vec3(.72,.68,.58),step(.5,a));
       float row = floor(y / .62), n = p.x / .46 + row * .4, k = h21(vec2(floor(n),row + r * 31.));
@@ -513,6 +567,8 @@ export const ROOMS = /* glsl */ `
       c = mix(c,f.rgb,f.a);
       return mix(c,vec3(.55,.24,.12),slab_(q - vec2(0.,.1),vec2(.065 + .15 * (q.y - .1),.075),s));
     }
+    #endif
+    #if KIND == 21
     if (kind == 21.) {
       float u = p.x / 1.5, k = h21(vec2(floor(u),r * 19.));
       vec2 q = vec2((fract(u) - .5) * 1.5,y - 1.68);
@@ -526,10 +582,14 @@ export const ROOMS = /* glsl */ `
       vec2 t = fract(q / vec2(.155,.25)) - .5;
       return max(abs(t.x) - .3,abs(t.y) - .36) < 0. ? mix(pack_(h21(floor(q / vec2(.155,.25)) + k * 9.)),WHITE,.35) : wall * .82;
     }
+    #endif
+    #if KIND == 22
     if (kind == 22.) {
       vec3 wall = a < .34 ? vec3(.95,.66,.14) : a < .67 ? vec3(.16,.5,.72) : vec3(.72,.2,.24);
       return y > 2.3 || y < .3 ? wall : packs_(p,.4,.235,r,s,wall);
     }
+    #endif
+    #if KIND == 23
     // Hotel: wooden panels with slits of light between them, and a picture here and there.
     float u = p.x / 1.3, k = h21(vec2(floor(u),r * 19.));
     vec2 q = vec2((fract(u) - .5) * 1.3,y - 1.7);
@@ -540,5 +600,8 @@ export const ROOMS = /* glsl */ `
       if (max(e.x,e.y) < 0.) c = max(e.x,e.y) > -.03 ? vec3(.62,.42,.16) : mix(cloth_(fract(k * 7.)) * 1.6,vec3(.85,.75,.58),step(.0,sin(q.x * 6. + k * 9.) * .3 - q.y));
     }
     return c;
+    #else
+    return WHITE;
+    #endif
   }
 `;

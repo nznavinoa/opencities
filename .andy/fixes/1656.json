@@ -1,0 +1,12 @@
+[
+  {
+    "path": "packages/opencities/src/check.mjs",
+    "find": "const LATER = /^(",
+    "put": "const LATER = /^(years|"
+  },
+  {
+    "path": "packages/opencities/src/engine/houses.ts",
+    "find": "if (!facing.some((f) => f.i === i)) facing.push({ i, gap, len });",
+    "put": "if (!fronts.some((f) => f.i === i)) fronts.push({ i, gap, len });"
+  }
+]

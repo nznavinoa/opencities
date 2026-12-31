@@ -1,9 +1,10 @@
+import { REPO } from "./brand.ts";
 import type { Machine, Snapshot, Timing } from "./dashboard.ts";
 
 // The daily rounds of /dev/metrics. They are kept on the branch `measurements` of our repository, as `timings.json` and `realism.json` in the shape of the files in src/data,
 // so that a new round shows within an hour and needs no pull request and no release. The files in src/data hold the rounds from before that, and all there is when the branch can't be read.
 
-const BRANCH = "https://raw.githubusercontent.com/william-wei-zhu/opencities/measurements/";
+const BRANCH = `${REPO.replace("github.com", "raw.githubusercontent.com")}/measurements/`;
 const DAY = /^\d{4}-\d{2}-\d{2}$/, text = (x: unknown): x is string => typeof x === "string" && x.length > 0, count = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && x >= 0;
 const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 

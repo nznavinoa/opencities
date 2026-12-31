@@ -34,6 +34,8 @@ function data(base, ours, theirs, path, notes) {
   }
   const name = path.split(".").at(-1);
   if (Array.isArray(ours) && Array.isArray(theirs) && !COUNTED.has(name) && [...ours, ...theirs].every((r) => r && (typeof r === "object" || typeof r === "string"))) return rows(base ?? [], ours, theirs);
+  // The places of buildings that were taken out, as numbers in the list as it once was: both sides' count.
+  if (name === "gone" && Array.isArray(ours) && Array.isArray(theirs)) { const was = new Set(base ?? []), [o, t] = [new Set(ours), new Set(theirs)]; return [...new Set([...ours, ...theirs])].filter((n) => !was.has(n) || (o.has(n) && t.has(n))).sort((a, b) => a - b); }
   notes.push(`both changed ${path}, so the later one counts`);
   return theirs;
 }

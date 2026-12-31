@@ -4,13 +4,9 @@ import { join } from "node:path";
 import { roadHeights, shapeBridge } from "./bridges.mjs";
 import { clearRoads } from "./blocked.mjs";
 import { project } from "./geo.mjs";
+import { beside, floorOf, seatRails } from "./seat.mjs";
 import { fingerprint } from "../engine/road-facts.ts";
 
-/** How far along a bridge, and how far to one side of it, a point in half meters is, both in meters, and how long the bridge is. */
-const beside = (b, to) => {
-  const [p, q] = b.ends.map(([lat, lon]) => to({ lat, lon })), long = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, go = [(q[0] - p[0]) / long, (q[1] - p[1]) / long];
-  return ([x, y]) => [((x - p[0]) * go[0] + (y - p[1]) * go[1]) / 2, ((x - p[0]) * go[1] - (y - p[1]) * go[0]) / 2, long / 2];
-};
 const pairs = (f, step = 2) => Array.from({ length: Math.floor(f.length / step) }, (_, i) => [f[i * step], f[i * step + 1]]);
 
 /** Whether a point lies inside a ring. */
@@ -18,13 +14,6 @@ const holds = (ring, [x, y]) => ring.reduce((inside, [a, b], i) => { const [c, d
 
 /** A road that hangs this much lower than its bridge says, in meters, was only a guess. */
 const LOW = 8;
-/** Bridges count their heights from the map's lowest ground. After `npm run measure`, everything on a map counts from the sea, so this is how high its lowest ground is then, in meters. */
-export function floorOf(hills) {
-  if (hills?.low !== 0) return 0;
-  let up = 0, least = Infinity;
-  for (const step of hills.steps) { up += step; if (up < least) least = up; }
-  return Math.max(0, least / 10);
-}
 /** The steepest that a road comes down from a bridge that was raised. */
 const SLOPE = 0.04;
 /** Lifts the roads of a bridge that a map without heights drew too low, as over a deep valley or a wide river. They come down again beyond both ends. */
@@ -87,61 +76,6 @@ function carryOn(scene, old) {
   for (const q of scene.posts ?? []) { const z = before(q, 4), now = after(q, 4); if (z !== null && now > z && Math.abs(q[2] / 2 - z) < 2) q[2] = Math.round((q[2] + (now - z) * 2) * 10) / 10; }
 }
 
-/** The lines in `rails.json` are in whole decimeters, each spot counted from the one before it. */
-const unpacked = (list) => { let x = 0, y = 0, up = 0; return Array.from({ length: list.length / 3 }, (_, i) => ({ x: (x += list[i * 3]) / 10, y: (y += list[i * 3 + 1]) / 10, up: (up += list[i * 3 + 2]) / 10 })); };
-const packed = (line) => { let last = [0, 0, 0]; return line.flatMap((q) => { const now = [q.x, q.y, q.up].map((v) => Math.round(v * 10)), step = now.map((v, i) => v - last[i]); last = now; return step; }); };
-/** The steepest that rails come down from such a bridge, and how far apart in height two spots can be and still belong to one track. */
-const RAIL_SLOPE = 0.03, SAME = 3;
-/** Lifts the rails that run through a bridge to the height its file gives in `rails`, as on the lower level of the Ponte 25 de Abril. The tracks, the trains' ways and the posts of the wires go up together, and come down again beyond both ends. */
-export function liftRails(rails, b, center, floor = 0) {
-  const { to } = project(center), at = beside(b, to), high = b.rails + floor, name = (q) => `${Math.round(q.x * 5)},${Math.round(q.y * 5)},${Math.round(q.up / SAME)}`;
-  const tracks = rails.tracks.map((t) => unpacked(t.slice(1)).map((q) => ({ ...q, was: q.up }))), spots = new Map(), todo = [];
-  const on = (q) => { const [s, m, long] = at([q.x * 2, q.y * 2]); return s >= 0 && s <= long && m < b.width / 2; };
-  tracks.forEach((line, i) => { if (rails.tracks[i][0] < 2) return; line.forEach((q, k) => {
-    const key = name(q); if (!spots.has(key)) spots.set(key, []);
-    spots.get(key).push([i, k]);
-    if (on(q) && q.up < high - 0.05) { q.up = high; todo.push([i, k]); }
-  }); });
-  if (!todo.length) return rails;
-  // Beyond the bridge the rails go on down until they meet the height that they had.
-  for (const [i, k] of todo) {
-    const line = tracks[i], q = line[k], next = [k - 1, k + 1].filter((n) => line[n]).map((n) => [i, n, RAIL_SLOPE * Math.hypot(line[n].x - q.x, line[n].y - q.y)]);
-    const joined = spots.get(name({ ...q, up: q.was })).map(([j, n]) => [j, n, 0]);
-    for (const [j, n, down] of [...next, ...joined]) if (tracks[j][n].up < q.up - down - 0.05) { tracks[j][n].up = q.up - down; todo.push([j, n]); }
-  }
-  const mostly = (line) => { let here = 0, all = 0; line.slice(1).forEach((q, i) => { const long = Math.hypot(q.x - line[i].x, q.y - line[i].y); all += long; if (on({ x: (q.x + line[i].x) / 2, y: (q.y + line[i].y) / 2 })) here += long; }); return here > all / 2; };
-  const pieces = tracks.flatMap((line) => line.slice(1).flatMap((q, i) => (q.up > q.was || line[i].up > line[i].was ? [[line[i], q]] : [])));
-  /** How much the track at a spot has gone up. */
-  const by = (q, off) => {
-    let best = off, up = 0;
-    for (const [c, d] of pieces) {
-      const x = d.x - c.x, y = d.y - c.y, t = Math.max(0, Math.min(1, ((q.x - c.x) * x + (q.y - c.y) * y) / (x * x + y * y || 1))), far = Math.hypot(q.x - c.x - x * t, q.y - c.y - y * t);
-      if (far < best && Math.abs(c.was + (d.was - c.was) * t - q.up) < SAME) { best = far; up = c.up - c.was + (d.up - d.was - c.up + c.was) * t; }
-    }
-    return up;
-  };
-  // A way can leave out a spot that its track has, so it takes every spot where the slope of the lifted track changes.
-  const full = (line) => line.flatMap((q, i) => {
-    if (!i) return [q];
-    const c = line[i - 1], x = q.x - c.x, y = q.y - c.y, long = Math.hypot(x, y) || 1;
-    const more = pieces.flat().flatMap((p) => { const t = ((p.x - c.x) * x + (p.y - c.y) * y) / long ** 2, up = c.up + (q.up - c.up) * t; return t * long > 0.5 && (1 - t) * long > 0.5 && Math.hypot(c.x + x * t - p.x, c.y + y * t - p.y) < 0.5 && Math.abs(up - p.was) < SAME ? [[t, { x: c.x + x * t, y: c.y + y * t, up }]] : []; }).sort((a, d) => a[0] - d[0]);
-    return [...more.filter(([t], k) => !k || (t - more[k - 1][0]) * long > 0.5).map(([, p]) => p), q];
-  });
-  const posts = []; let last = [0, 0, 0], sum = [0, 0, 0];
-  for (let i = 0; i < (rails.masts?.length ?? 0); i += 4) {
-    sum = sum.map((v, k) => v + rails.masts[i + k]);
-    const now = [sum[0], sum[1], sum[2] + Math.round(by({ x: sum[0] / 10, y: sum[1] / 10, up: sum[2] / 10 }, SAME) * 10)];
-    posts.push(...now.map((v, k) => v - last[k]), rails.masts[i + 3]); last = now;
-  }
-  return {
-    ...rails,
-    // On the bridge itself no posts stand under the tracks, because it hangs from its cables.
-    tracks: rails.tracks.map((t, i) => (tracks[i].some((q) => q.up > q.was) ? [(t[0] === 2 || t[0] === 3) && mostly(tracks[i]) ? t[0] + 2 : t[0], ...packed(tracks[i])] : t)),
-    ...(rails.masts && { masts: posts }),
-    ...(rails.routes && { routes: rails.routes.map((r) => { const line = unpacked(r.line); if (!line.some((q) => by(q, 2) > 0)) return r; return { ...r, line: packed(full(line).map((q) => ({ ...q, up: q.up + by(q, 2) }))) }; }) }),
-  };
-}
-
 /** The scene with these bridges drawn on it. What stood there for them goes: their old cables and ropes, and the plain blocks of their towers. */
 export function hang(scene, bridges, center) {
   for (const b of bridges) liftRoads(scene, b, center);
@@ -200,9 +134,7 @@ export function hangBridges(folder, say = () => {}, only = []) {
     for (const k of ["name", "kind"]) { const old = about.decks[k].filter((_, i) => counts.kept[i]); about.decks[k] = scene.decks.map((_, i) => old[i] ?? 0); }
     writeFileSync(listed, `${JSON.stringify({ ...about, fits: fingerprint(scene) })}\n`);
   }
-  // Trains that share a bridge go up with it.
-  const lines = join(folder, "rails.json"), decked = bridges.filter((b) => b.rails !== undefined);
-  if (decked.length && existsSync(lines)) { const old = read(lines), now = decked.reduce((r, b) => liftRails(r, b, place.center, floorOf(scene.hills)), old); if (now !== old) writeFileSync(lines, `${JSON.stringify(now)}\n`); }
+  seatRails(folder, bridges);
   // Nothing on the map has these any more, so the search must not find them.
   const known = join(folder, "facts.json");
   if (counts.ids && existsSync(known)) { const facts = read(known); for (const id of counts.ids) delete facts[id]; writeFileSync(known, `{\n${Object.entries(facts).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`); }

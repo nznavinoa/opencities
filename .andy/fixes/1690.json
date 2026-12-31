@@ -1,1 +1,0 @@
-[{ "path": "packages/opencities/src/check.mjs", "find": "stairs|fences|piers|lights)\\.json$", "put": "stairs|fences|piers|lights|years|pools|windowless|footpaths|solar|ports)\\.json$" }]

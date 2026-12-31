@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { roadHeights, roadWidths, shapeBridge } from "../src/builder/bridges.mjs";
 import { project } from "../src/builder/geo.mjs";
-import { hang, hangBridges, liftRails, liftRoads } from "../src/builder/hang.mjs";
+import { hang, hangBridges, liftRoads } from "../src/builder/hang.mjs";
 import { hangFromMap, hungBridges, hungTowers, takeHung } from "../src/builder/hung.mjs";
 import { fingerprint } from "../src/engine/road-facts.ts";
 import { checkRopes } from "../src/changed.mjs";
@@ -113,23 +113,6 @@ test("a road drawn far below its bridge is lifted, and comes down beyond both en
   assert.deepEqual([low[3], low[6], low[9], low[12]], [60, 140, 140, 132]);
   assert.deepEqual(below, [10, 0, -400, 10, 0, 400, 10], "a road that passes below stays");
   assert.equal(liftRoads(scene, spec, center), 0, "the second time there is nothing to do");
-});
-
-test("trains that share a bridge go up with it, and come down again beyond it", () => {
-  const spec = { deck: 70, rails: 58, width: 20, towers: [], ends: [at(-500), at(500)].map((q) => [q.lat, q.lon]) };
-  // In decimeters, each spot from the one before: a track over the water, one that goes on from it, and one on the ground below.
-  const rails = {
-    tracks: [[2, -5000, 0, 60, 10000, 0, 0], [2, 5000, 0, 60, 10000, 0, 0, 20000, 0, 0], [0, 0, -9000, 60, 0, 18000, 0]],
-    masts: [0, 0, 60, 90, 0, 3000, 0, 0], routes: [{ name: "A", line: [-5000, 0, 60, 40000, 0, 0] }, { name: "B", line: [0, -9000, 60, 0, 18000, 0] }],
-  };
-  const up = liftRails(rails, spec, center);
-  assert.deepEqual(up.tracks[0], [4, -5000, 0, 580, 10000, 0, 0], "it lies level, and no posts stand under it");
-  assert.deepEqual(up.tracks[1], [2, 5000, 0, 580, 10000, 0, -300, 20000, 0, -220], "it comes down 3 m in every 100 m until it meets its old height");
-  assert.deepEqual(up.tracks[2], rails.tracks[2], "a track that passes below stays");
-  assert.deepEqual(up.masts, [0, 0, 580, 90, 0, 3000, -520, 0], "the post on the bridge goes up, and the one on the ground doesn't");
-  assert.deepEqual(up.routes[0].line, [-5000, 0, 580, 10000, 0, 0, 10000, 0, -300, 20000, 0, -220], "the trains follow the tracks");
-  assert.deepEqual(up.routes[1], rails.routes[1]);
-  assert.equal(liftRails(up, spec, center), up, "the second time there is nothing to do");
 });
 
 test("a large bridge that the map keeps as a relation is found by its outline", () => {

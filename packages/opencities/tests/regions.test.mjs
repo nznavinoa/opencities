@@ -1,20 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAreaWindow } from "../src/engine/area-window.ts";
-import { regions } from "../src/engine/regions.ts";
 
 const at = (x) => [0, x / 111320], map = (id, x, reach = 1200) => ({ id, center: at(x), reach });
-
-test("choosing a city restores its walking view, but a pin at the same spot follows the street", async () => {
-  const walk = { at: at(100), facing: 262, rise: -0.1 }, place = { ...map("a", 0), walk };
-  const visits = [], view = { place, pass: () => ({ at: at(0) }), visit: async (point, look, start) => { visits.push([point, start]); return true; } };
-  const trip = regions({ areas: [{ ...place, start: walk.at }], first: { id: place.id, view }, holder: { children: [] } });
-  try {
-    assert.ok(await trip.go(place.center, place.id));
-    assert.ok(await trip.go(walk.at));
-    assert.deepEqual(visits, [[walk.at, walk], [walk.at, undefined]]);
-  } finally { trip.dispose(); }
-});
 
 test("roaming starts from the map that is already open, and never loads it again", async () => {
   const loads = [], released = [];

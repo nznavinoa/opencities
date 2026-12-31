@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import { curvesOf } from "./bends.ts";
 import { pairs } from "../facades.ts";
 import type { Place } from "../data.ts";
 import type { Ground } from "../hills.ts";
-import { UNPAVED } from "../paved.ts";
+import { UNOPENED, UNPAVED } from "../paved.ts";
 import { inPit, type Pit } from "../pit.ts";
 import { drape } from "./drape.ts";
 import type { Solid } from "../pick.ts";
@@ -17,7 +18,7 @@ import { lieOf, mirrorOf, nearbyLights, nightSources, type NightSource } from ".
 import type { Lights } from "../neon.ts";
 import type { VehicleSpot } from "../lanes.ts";
 import { type Marks, markUniforms, PLAIN } from "../road-marks.ts";
-import { streetFragmentOf, streetVertex } from "../shaders.ts";
+import { streetFragmentOf, streetVertex, type StreetLook } from "../shaders.ts";
 import { sidewalkGlsl } from "../sidewalk-shaders.ts";
 import { darkens } from "../tunnel-light.ts";
 
@@ -73,14 +74,17 @@ export function throughAt(at: readonly [x: number, y: number], own: readonly [x:
 }
 
 /** Real streets around a person: asphalt or concrete, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are the usual ones of the place, from `road-marks.ts`. `single` holds the one-way roads. */
-export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads), small = false, junctions: (x: number, z: number) => Junctions = () => ({ boxes: new Map(), middles: [] }), marks: Marks = PLAIN, single: ReadonlySet<Road> = new Set(), walks: Walks = [], concrete = false, paving: readonly [main: string, side: string] = ["slabs", "slabs"]) {
+export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads), small = false, junctions: (x: number, z: number) => Junctions = () => ({ boxes: new Map(), middles: [] }), marks: Marks = PLAIN, single: ReadonlySet<Road> = new Set(), walks: Walks = [], concrete = false, style?: StreetLook, paving: readonly [main: string, side: string] = ["slabs", "slabs"]) {
   const cut = inPit(pits), mirror = mirrorOf(small), painted = markUniforms(marks);
   const parks = green.map((g) => { const ring = pairs(g); return { ring, box: new THREE.Box2().setFromPoints(ring) }; });
   const inPark = (p: THREE.Vector2) => parks.some(({ ring, box }) => { if (!box.containsPoint(p)) return false; let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; });
   // One look for every cobbled street of a place, walking streets included. Without a look of its own, a stone is 14 cm and gray.
   const stones = { uSett: { value: new THREE.Vector2(0.14, 0.14) }, uSettDark: { value: new THREE.Vector3(0.40, 0.40, 0.405) }, uSettLight: { value: new THREE.Vector3(0.62, 0.60, 0.57) } };
+  // A place's own curbs and medians. Without them, the program is the one that every place shares.
+  const tone = (hex?: string) => { const n = parseInt(hex?.slice(1) ?? "0", 16); return new THREE.Vector4((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, hex ? 1 : 0); };
+  const own = style?.curb || style?.median ? { uCurb: { value: tone(style.curb) }, uMedian: { value: tone(style.median) } } : null;
   const mesh = (order: number, walk: number) => {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: { ...skin.defines, ...darkens(skin.uniforms), ...(small && { SMALL: 1 }), ...(concrete && { CONCRETE: 1 }) }, vertexShader: streetVertex, fragmentShader: streetFragmentOf(walk === 1 ? sidewalkGlsl(paving) : ""), uniforms: { ...skin.uniforms, ...mirror.uniforms, ...painted, ...stones, uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8, ...(walk !== 1 && UNPAVED) }));
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: { ...skin.defines, ...darkens(skin.uniforms), ...(small && { SMALL: 1 }), ...(concrete && { CONCRETE: 1 }), ...(own && walk === 1 && { LOCAL_STREET: 1 }) }, vertexShader: streetVertex, fragmentShader: streetFragmentOf(walk === 1 ? sidewalkGlsl(paving) : ""), uniforms: { ...skin.uniforms, ...mirror.uniforms, ...painted, ...stones, ...(own && walk === 1 && own), uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8, ...(walk === 1 ? UNOPENED : UNPAVED) }));
     m.renderOrder = order; m.frustumCulled = false;
     scene.add(m);
     return m;
@@ -278,6 +282,15 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       for(const entry of entries){yield;if(!join(entry))plain.push(entry)}
       for(const {cuts} of plain)for(const {e,side,lo,hi} of cuts)addGap(e,side,lo,hi)
     }
+    // How wide the strip on this side of a main street is, when another roadway of the same street lies behind it, or 0.
+    const main = style?.median ? edges.filter((e) => e.h >= 4.5) : [];
+    const between = (id: Road, p: THREE.Vector2, out: THREE.Vector2) => main.reduce((least, e) => {
+      if (e.id === id || Math.abs(e.d.dot(out)) > .25) return least;
+      const x = p.x - e.o.x, y = p.y - e.o.y, along = x * e.d.x + y * e.d.y;
+      if (along < 0 || along > e.len) return least;
+      const gap = (e.o.x + e.d.x * along - p.x) * out.x + (e.o.y + e.d.y * along - p.y) * out.y - id[0] / 2 - e.h;
+      return gap > 1.5 && gap < (least || 24) ? gap : least;
+    }, 0);
     function* draw(lines: Road[], layer: number, stone?: number) {
       for (const [road, id] of lines.entries()) { if(layer!==1&&!close(id))continue; const [w,...flat]=id; const holes=layer===1?gaps.get(id):undefined;
         // Reject distant paths before allocating vectors for their bends.
@@ -292,16 +305,20 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         const line = pairs(flat);
         const meets: [at: number, half: number, stop: number][] = [], points: { p: THREE.Vector2; side: THREE.Vector2; s: number; lie?: ReturnType<typeof lieOf> }[] = [];
         let s = 0;
+        // A piece with an opening for a side street stays straight, because the rounded corners there are laid along it.
+        const curves = curvesOf(line, STEP, (from, to) => Boolean(holes?.some((h) => h.lo < to && h.hi > from)));
         line.forEach((p, i) => {
           const a = layer === 1 && arms.get(key(flat[i * 2], flat[i * 2 + 1]));
           if (a && a.n > 2 && a.half >= 3 && !country) meets.push([s, a.half, a.signals ? 2 : w / 2 < a.half ? 1 : 0]);
           const next = line[i + 1], prev = line[i - 1], j = next ? i + 1 : i - 1, on = layer === 1 && !(next && prev) && line.length > 1 ? throughAt([flat[i * 2], flat[i * 2 + 1]], [flat[j * 2], flat[j * 2 + 1]], a || undefined) : undefined, d = on ? (next ? on : on.negate()) : (next ?? p).clone().sub(prev ?? p), one = next ? next.clone().sub(p) : p.clone().sub(prev);
           // Corners are widened, so a bend keeps its width.
           const turn = Math.max(0.5, Math.abs(d.clone().normalize().dot(one.clone().normalize()))), side = new THREE.Vector2(-d.y, d.x).normalize().divideScalar(turn);
-          points.push({ p, side, s });
+          points.push({ p, side: curves[i - 1] && curves[i] ? curves[i]!(0).side : side, s });
           if (!next) return;
-          const long = one.length(), n = Math.floor(long / STEP), square = new THREE.Vector2(-one.y, one.x).normalize();
-          for (let k = 1; k <= n; k++) { const t = (k * STEP) / long; if (t < 0.98) points.push({ p: p.clone().lerp(next, t), side: square, s: s + k * STEP }); }
+          const long = one.length(), n = Math.floor(long / STEP), square = new THREE.Vector2(-one.y, one.x).normalize(), curve = curves[i];
+          // Along a bend, `s` still counts the straight way, because junctions and openings are measured that way.
+          if (curve) for (let k = 1; k < curve.pieces; k++) points.push({ ...curve(k / curve.pieces), s: s + (long * k) / curve.pieces });
+          else for (let k = 1; k <= n; k++) { const t = (k * STEP) / long; if (t < 0.98) points.push({ p: p.clone().lerp(next, t), side: square, s: s + k * STEP }); }
           s += long;
         });
         if(meets.length||holes){
@@ -341,6 +358,8 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
             const next = meets.reduce<(typeof meets)[number] | undefined>((m, j) => (!m || Math.abs(at - j[0]) - j[1] < Math.abs(at - m[0]) - m[1] ? j : m), undefined);
             const free = Math.min(inner?.reduce((m, [from, to]) => Math.min(m, Math.max(from - at, at - to)), 99) ?? 99, next ? Math.abs(at - next[0]) - next[1] : 99), start = into.position.length / 3;
             const [east, south, sunken] = (point.lie ??= lieOf(ground, p.x, -p.y)), turn = Math.hypot(side.x, side.y) || 1;
+            // Below -1 the curbs' strip is a median, so a junction, where `free` is negative too, stops there.
+            const lawns = curb && main.length && w >= 9 && free > 7 ? [-1, 1].map((k) => between(id, p, vec(side.x / turn * k, side.y / turn * k))) : null;
             if (nearby && widths) fit(road, p, side, widths);
             // A strip that falls a storey would run down the retaining wall.
             const level = mapped?.quay && w >= 9 ? ground(p.x, -p.y) : undefined;
@@ -364,7 +383,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
               into.lie.push(east, south, sunken);
               into.way.push(side.y / turn, side.x / turn, long);
               if (layer === 1 && !curb) into.mark.push(next?.[2] ?? 0, next && next[0] < at ? -1 : 1, Number(oneWay));
-              if(layer<=2)into.road.push(at,u*half,w/2,curb?(wideWalk?1:0):stone??(!cobbled?.has(id)?free:free+COBBLED))
+              if(layer<=2)into.road.push(at,u*half,w/2,lawns?.[k<=3?0:1]?-2-lawns[k<=3?0:1]/2:curb?(wideWalk?1:0):stone??(cobbled?.has(id)?free+COBBLED:free))
               else into.road.push(at,u*half,w/2)
              }
             // A street isn't draped down the walls of a pit, whose own floor is drawn.
@@ -501,11 +520,22 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       }
       return height;
     },
-    floor(x: number, base: number, z: number) {
+    /** Whether a sidewalk as drawn now covers a spot, or comes within `near` meters of it. */
+    paved(x: number, z: number, near = 0) {
+      for (const [u, v] of near ? [[0, 0], [near, 0], [-near, 0], [0, near], [0, -near]] : [[0, 0]]) {
+        if (!cells[0]?.has(cell(x + u) * 65536 + cell(z + v))) continue;
+        const base = ground(x + u, z + v);
+        if (this.floor(x + u, base, z + v, true) > base + 0.01) return true;
+      }
+      return false;
+    },
+    /** With `walks`, only sidewalks count, not asphalt or paving. */
+    floor(x: number, base: number, z: number, walks = false) {
       if (!cells.length || Math.abs(base - ground(x,z)) > 0.05) return base;
       const key = cell(x) * 65536 + cell(z);
       let top = base;
       for (const [n, own] of cells.entries()) {
+        if (walks && n) break;
         const list = own.get(key);
         if (!list) continue;
         const { geometry, position: at, scale } = layers[n], pos = geometry.getAttribute("position"), ids = geometry.index!.array;
