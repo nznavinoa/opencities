@@ -19,7 +19,9 @@ const open = async (size, path, extra = {}) => {
   return page;
 };
 /** The search box always holds an empty status line for screen readers, so only one with words counts. */
-const loaded = async (page) => { await page.getByRole("status").filter({ hasText: /\S/ }).first().waitFor({ state: "detached", timeout: 40_000 }); await page.waitForTimeout(4500); };
+const loaded = async (page) => { await page.getByRole("status").filter({ hasText: /\S/ }).first().waitFor({ state: "detached", timeout: 40_000 }); await page.waitForTimeout(4500); await grown(page); };
+/** Trees near the camera grow their leaves after the map is up. */
+const grown = (page) => page.waitForFunction(() => !document.querySelector("[data-growing]"), null, { timeout: 30_000 }).catch(() => console.warn("Leafy trees were still growing."));
 const big = { width: 1440, height: 900 }, phone = { width: 390, height: 844 };
 if (process.argv[3] === "home") {
   const page = await open(big, "/", { deviceScaleFactor: 2 });
@@ -37,6 +39,7 @@ if (process.argv[3] === "home") {
     await page.waitForTimeout(4000);
   }
   for (const side of [1, 2, 3, 4]) {
+    await grown(page);
     await page.screenshot({ path: `${out}/${night ? "night" : "side"}-${side}.png` });
     for (let i = 0; i < 10; i++) await map.press("Shift+ArrowRight");
     await page.waitForTimeout(1800);
