@@ -153,6 +153,7 @@ For now, the site also keeps its own copy of every map file, in case something g
 
 - **`site/scripts/slim.mjs` makes it** from git's lists, without downloading a map.
 - **A place that didn't change needs none of them.** R2 keeps its saved result and, under `sent/`, the address of its large files. `site/scripts/bring.mjs` gets the files of every other place from GitHub, where git checks each one.
+- **GitHub builds the live site, not Vercel,** while the repository variable `PREBUILT` is `on`. `.github/workflows/deploy-prebuilt.yml` has the steps. To let Vercel build it again, set `PREBUILT` to `off` and `"slim"` to `true` in `site/vercel.json`, both before the same release.
 - **To go back to `main`,** make it the production branch in Vercel again, take `"main": false` out of `site/vercel.json`, and set `SLIM` to `off`.
 - **If `slim` stands still,** the live site does too. Look at the runs of "Slim copy" on GitHub, or of "Release" when that makes the copy, and start it again there. It also looks twice an hour.
 - **`/api/version` names the version of `main`,** not the commit on `slim`.
