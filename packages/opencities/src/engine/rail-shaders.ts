@@ -1,4 +1,5 @@
 import { fog, photo, pitMask, sunlight } from "./shaders.ts";
+import { concrete } from "./concrete.ts";
 
 /** Tracks, their beds and slopes, platforms, bridges and posts. aAbout: 256ths of a meter across, and a hundred times what it is, as in rails.ts. aAlong: meters along. */
 export const railVertex = /* glsl */ `
@@ -54,6 +55,7 @@ export const railFragment = /* glsl */ `
   float cover(float x, float a, float b, float w) { w = max(w, 0.0001); return clamp((min(x + w * 0.5, b) - max(x - w * 0.5, a)) / w, 0.0, 1.0); }
   float upTo(float x, float a) { return floor(x) * a + min(fract(x), a); }
   #ifndef OVER
+  ${concrete}
   vec3 lots(vec2 p) { p = mod(p, 289.0); vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
   float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lots(i).x, lots(i + vec2(1.0, 0.0)).x, f.x), mix(lots(i + vec2(0.0, 1.0)).x, lots(i + vec2(1.0, 1.0)).x, f.x), f.y); }
   // Crushed stone: each piece has its own shade and catches the light on one side, with dark gaps between them. Where a pixel covers several pieces, only their mean is left.
@@ -117,6 +119,9 @@ export const railFragment = /* glsl */ `
     #else
     float kind = floor(vAbout.z + 0.5);
     float sloped = 1.0;
+    vec3 footprint = fwidth(vPos);
+    float pixel = max(footprint.x, max(footprint.y, footprint.z));
+    bool detail = uSurfacesReady && vDist < CAST_END;
     if (kind > 19.5) {
       float bed = uLooks[int(kind - 19.5) * 2 + 1].x;
       c = vec3(1.0); if (bed < 1.5) c = gravel(vPos.xz) * mix(vec3(1.0), vec3(0.86, 0.80, 0.75), 1.0 - smoothstep(0.4, 1.5, abs(vAbout.x)));
@@ -143,12 +148,30 @@ export const railFragment = /* glsl */ `
       c = bare > 0.99 ? land() : mix(gravel(vPos.xz), land(), bare); sloped = 0.6 * smoothstep(0.2, 2.5, vAbout.x);
     }
     else if (kind < 2.5) c = vec3(0.42, 0.45, 0.44);
-    else if (kind < 3.5) c = vec3(0.62, 0.60, 0.56);
+    else if (kind < 3.5) {
+      c = vec3(0.62, 0.60, 0.56);
+      if (detail) {
+        vec2 p = onFace(vPos, n);
+        c = castFace(c, p, p, pixel, castWeight(vDist), 10.0, vAbout.x, vAbout.y > -0.5);
+      }
+    }
     else if (kind > 6.5) {
       // Viaducts: gray paint on riveted iron, cut stone, brick, glass and zinc.
       vec2 at = vAbout.xy; vec2 fine = max(fwidth(at), vec2(0.0001));
       vec3 paint = vec3(0.545, 0.575, 0.585);
-      if (kind < 7.5) c = paint;
+      if (kind < 7.5) {
+        c = paint;
+        if (detail && abs(n.y) < 0.5 && pixel < 0.05) {
+          // Only iron explicitly drawn with paint, never the platform safety line.
+          vec2 face = onFace(vPos, n);
+          vec2 flakes = pores(face * 0.64, pixel * 0.64);
+          float worn = flakes.x + 0.7 * flakes.y;
+          #ifndef LIGHT_CAST
+          worn += pores(face * 0.092, pixel * 0.092).x;
+          #endif
+          c = mix(c, vec3(0.35, 0.25, 0.19), smoothstep(0.067, 0.10, worn) * (1.0 - smoothstep(0.012, 0.05, pixel)) * castWeight(vDist));
+        }
+      }
       else if (kind < 8.5) {
         // Rows of stone half a meter high, with deep joints between them.
         float row = at.y / 0.52, joint = (upTo(row + fine.y, 0.12) - upTo(row - fine.y, 0.12)) / (2.0 * fine.y);
@@ -172,7 +195,21 @@ export const railFragment = /* glsl */ `
       if (n.y < -0.5) c *= 0.62;
     }
     else if (kind > 5.5) c = n.y < -0.5 ? vec3(0.40, 0.40, 0.41) : vec3(0.72, 0.73, 0.74);
-    else c = vec3(0.70, 0.69, 0.66) * (1.0 + (grain(vPos.xz * 2.0) - 0.5) * 0.08 * close);
+    else {
+      c = vec3(0.70, 0.69, 0.66);
+      float show = detail && n.y > 0.5 ? castWeight(vDist) : 0.0;
+      if (show > 0.0) {
+        // A worn, smoother path between the edges. Leave wetness to the shared
+        // weather lighting: this pass cannot tell which slabs are under cover.
+        vec2 p = vAbout.xy, grit = pores(vPos.xz * 0.19, pixel * 0.19);
+        float walk = 1.0 - smoothstep(0.36, 1.22, abs(p.x + 3.0 * grit.x));
+        // Only along is metric across long triangles on the inside of a bend.
+        float seam = seamShade(abs(fract(p.y / 2.6 + 0.5) - 0.5) * 2.6, pixel);
+        float dust = 0.105 - 0.13 * walk + 0.24 * seam - (1.0 - 0.55 * walk) * (1.6 * grit.y + grit.x);
+        c *= 1.0 - show * dust;
+      }
+      if (show < 1.0) c *= 1.0 + (grain(vPos.xz * 2.0) - 0.5) * 0.08 * close * (1.0 - show);
+    }
     #endif
     #ifdef RAIL_LAMPS
     vec3 surface = c;
@@ -199,7 +236,7 @@ export const railFragment = /* glsl */ `
     float within = (vAbout.z - floor(vAbout.z + 0.5)) / 0.45;
     float along = mod(vLamp, uRailLamp.x) - 0.5 * uRailLamp.x;
     #ifdef RAIL_WALL
-    vec2 pixel = fwidth(vec2(vLamp, vRise));
+    vec2 lampPixel = fwidth(vec2(vLamp, vRise));
     #endif
     if (within > 0.02 && (within > 0.6 || dot(vN, cameraPosition - vPos) > 0.0)) {
       float shade = sqrt(min(within, 1.0)), power = 0.0, tube = 0.0;
@@ -211,17 +248,17 @@ export const railFragment = /* glsl */ `
         // Keep the rail, conduit and clamps continuous around bends, out of the station halls.
         float run = smoothstep(0.55, 0.95, within) * (1.0 - smoothstep(26.0, 60.0, vDist));
         float bay = mod(vLamp, 3.0);
-        float clampAt = cover(bay, 1.46, 1.54, pixel.x);
-        float wire = cover(vRise, 2.865, 2.905, pixel.y) + cover(vRise, 2.78, 2.81, pixel.y);
-        float bracket = clampAt * (cover(vRise, 2.75, 2.93, pixel.y) + cover(vRise, 1.40, 1.57, pixel.y));
-        surface *= 1.0 - run * (0.36 * cover(bay, 0.23, 0.25, pixel.x) + 0.67 * max(wire, bracket));
-        surface *= 1.0 - run * 0.62 * cover(vRise, 1.49, 1.55, pixel.y);
-        surface += run * vec3(0.47, 0.46, 0.43) * cover(vRise, 1.55, 1.58, pixel.y);
+        float clampAt = cover(bay, 1.46, 1.54, lampPixel.x);
+        float wire = cover(vRise, 2.865, 2.905, lampPixel.y) + cover(vRise, 2.78, 2.81, lampPixel.y);
+        float bracket = clampAt * (cover(vRise, 2.75, 2.93, lampPixel.y) + cover(vRise, 1.40, 1.57, lampPixel.y));
+        surface *= 1.0 - run * (0.36 * cover(bay, 0.23, 0.25, lampPixel.x) + 0.67 * max(wire, bracket));
+        surface *= 1.0 - run * 0.62 * cover(vRise, 1.49, 1.55, lampPixel.y);
+        surface += run * vec3(0.47, 0.46, 0.43) * cover(vRise, 1.55, 1.58, lampPixel.y);
         power += run * (0.014 + 0.09 / (1.0 + along * along * 0.7 + dy * dy));
         #endif
         // The diffuser and a narrow metal housing sit flush on the wall.
-        float rim = cover(along, -0.90, 0.90, pixel.x) * cover(dy, -0.105, 0.105, pixel.y);
-        tube = cover(along, -0.84, 0.84, pixel.x) * cover(dy, -0.065, 0.065, pixel.y);
+        float rim = cover(along, -0.90, 0.90, lampPixel.x) * cover(dy, -0.105, 0.105, lampPixel.y);
+        tube = cover(along, -0.84, 0.84, lampPixel.x) * cover(dy, -0.065, 0.065, lampPixel.y);
         surface *= 1.0 - 0.72 * rim;
         power += 0.055 * exp(-3.0 * length(vec2(max(abs(along) - 0.76, 0.0), dy)));
       } else if (n.y < -0.5) power = 0.035 / (1.0 + along * along * 0.25);
