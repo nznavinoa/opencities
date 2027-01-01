@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { AUCKLAND, AUCKLAND_PHOTO, aucklandPhoto } from "./auckland.mjs";
 import { bareGround, levelWater } from "./bare.mjs";
-import { BAVARIA_PHOTO } from "./bavaria.mjs";
+import { BAVARIA_PHOTO, ROSENHEIM } from "./bavaria.mjs";
 import { BERN_PHOTO } from "./bern.mjs";
 import { BERLIN_PHOTO } from "./berlin.mjs";
 import { BRUGES_PHOTO } from "./bruges.mjs";
@@ -23,6 +23,7 @@ import { FUJI, FUJI_PHOTO, fujiPhoto } from "./japan.mjs";
 import { KYOTO, KYOTO_PHOTO, kyotoPhoto, photoOn } from "./kyoto.mjs";
 import { HACHIJO, HACHIJO_PHOTO, hachijoPhoto } from "./hachijo.mjs";
 import { HAMILTON_PHOTO } from "./hamilton.mjs";
+import { WARKWORTH_PHOTO } from "./warkworth.mjs";
 import { SAINT_MARTIN, SAINT_MARTIN_PHOTO, saintMartinPhoto } from "./saintmartin.mjs";
 import { SACHSEN_PHOTO } from "./sachsen.mjs";
 import { paintLawns } from "./lawns.mjs";
@@ -298,6 +299,8 @@ export const PHOTOS = {
   },
   // Only around Hamilton, from the city council's own photos.
   hamilton: HAMILTON_PHOTO,
+  // Only around Warkworth, north of Auckland's own photos.
+  warkworth: WARKWORTH_PHOTO,
   // Around Milford Sound.
   nz: { box: MILFORD, leaves: true, read: milfordPhoto, source: PHOTO },
   // Only around Auckland.
@@ -341,6 +344,8 @@ export const PHOTOS = {
   bruges: BRUGES_PHOTO,
   // Only around Munich, from the same survey, one square of it at a time.
   munich: MUNICH_PHOTO,
+  // Only around Rosenheim, from the same survey.
+  rosenheim: { ...BAVARIA_PHOTO, country: "de", area: ROSENHEIM },
   // Only around Bern.
   bern: BERN_PHOTO,
   // Only around Berlin, whose own photos were taken in summer.
