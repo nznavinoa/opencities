@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Edge } from "./cuttings.ts";
+import { label, load, setFont } from "./explore/signs/fonts.js";
 import { drawStationBoard } from "./explore/signs/station-board.js";
 import { stationBoardFromTDK } from "./explore/signs/tdk.js";
 import type { Point } from "./rails.ts";
@@ -7,6 +8,7 @@ import type { Point } from "./rails.ts";
 // One repeating bay per texture. The two stations have different nameplates,
 // not two versions of a route/direction sign. See New York's SOURCES.md.
 const BAY = 24, HEIGHT = 2.7;
+const inscription = label("HUNTERS · PT · AVE.", "Cinzel", 35);
 type Panel = { a: Point; b: Point; from: number; to: number };
 
 function windscreen(ctx: CanvasRenderingContext2D) {
@@ -58,22 +60,28 @@ function mosaic(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = "#d2cec4";
     for (let y = 30; y < 240; y += 15) ctx.fillRect(x, y, 14.3, 14.3);
   }
-  ctx.translate(width / 2 - 600, 0);
+  tablet(ctx);
+}
+
+function tablet(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.translate(ctx.canvas.width / 2 - 600, 0);
   for (const [i, color] of ["#726049", "#b5a080", "#56443a", "#aa9372", "#665047"].entries()) {
     const d = i * 2;
     ctx.fillStyle = color;
     ctx.fillRect(420 + d, 45 + d, 360 - d * 2, 75 - d * 2);
   }
   ctx.fillStyle = "#f0e5c9";
-  ctx.font = "49px Georgia, serif";
+  setFont(ctx, inscription);
   ctx.textAlign = "center";
-  ctx.fillText("HUNTERS PT. AVE.", 600, 100, 332);
+  ctx.fillText(inscription.value, 600, 100, 332);
   ctx.fillStyle = "#32282142";
   for (let x = 420; x < 780; x += 3) ctx.fillRect(x, 45, 0.6, 75);
   for (let y = 45; y < 120; y += 3) ctx.fillRect(420, y, 360, 0.6);
+  ctx.restore();
 }
 
-function surface(panels: Panel[], paint: (ctx: CanvasRenderingContext2D) => void) {
+function surface(panels: Panel[], paint: (ctx: CanvasRenderingContext2D) => void, fonts?: string) {
   const sheet = document.createElement("canvas");
   const screen = paint === windscreen;
   sheet.width = screen ? 2400 : BAY * 100; sheet.height = screen ? 1080 : 270;
@@ -84,6 +92,15 @@ function surface(panels: Panel[], paint: (ctx: CanvasRenderingContext2D) => void
   const texture = new THREE.CanvasTexture(sheet);
   texture.wrapS = THREE.RepeatWrapping;
   texture.anisotropy = 4;
+  if (paint === mosaic && fonts) {
+    let disposed = false;
+    texture.addEventListener("dispose", () => { disposed = true; });
+    void load(inscription.fonts, { base: fonts }).then(() => {
+      if (disposed) return;
+      tablet(ctx);
+      texture.needsUpdate = true;
+    }).catch((error) => console.warn("Hunters Point mosaic font:", error));
+  }
   const xyz: number[] = [], uv: number[] = [], indices: number[] = [];
   for (const { a, b, from, to } of panels) {
     const i = xyz.length / 3;
@@ -137,10 +154,10 @@ export function flushingPanels(screens: [Point, Point][], tubes: number[][], alo
         tiles.push({ a, b, from: -direction * along(a) / BAY, to: -direction * along(b) / BAY });
       }
     },
-    platforms() {
+    platforms(fonts?: string) {
       const group = new THREE.Group(), meshes: ReturnType<typeof surface>[] = [];
       if (screens.length) meshes.push(surface(screens.map(([a, b]) => ({ a, b, from: 0, to: 11 })), windscreen));
-      if (tiles.length) meshes.push(surface(tiles, mosaic));
+      if (tiles.length) meshes.push(surface(tiles, mosaic, fonts));
       if (!meshes.length) return;
       group.add(...meshes);
       return { group, push: this.push, dispose() {

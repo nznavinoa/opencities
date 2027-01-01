@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Group } from "three";
 import { mappedPlatforms, platformMounts, POST } from "../src/engine/platform-signs.ts";
+import { flushingPanels } from "../src/engine/flushing-panels.ts";
 import { footingOf, platformOf } from "../src/engine/footing.ts";
 import { stationBoardRatio } from "../src/engine/explore/signs/station-board.js";
 import { stationBoardFromTDK } from "../src/engine/explore/signs/tdk.js";
@@ -26,6 +27,7 @@ function canvases(t, measure = (text) => text.length * 15, fonts) {
       assert.equal(tag, "canvas");
       const sheet = { fills: [], text: [], rects: [], getContext: () => pen };
       const pen = {
+        canvas: sheet, rotate() {},
         save() {}, translate() {}, beginPath() {}, rect(x, y, width, height) { sheet.rects.push({ width, height }); }, clip() {}, restore() {},
         fillRect() { sheet.fills.push(this.fillStyle); },
         measureText(name) { return { width: measure(name) }; },
@@ -220,7 +222,7 @@ test("taller branded boards spill into bounded atlas pages", (t) => {
     && rects.every(({ width, height }) => width === 384 && height === 192)));
 });
 
-test("branded fonts repaint fallback boards once without holding up mounting or reviving disposed signs", async (t) => {
+function pendingFont(t) {
   const fonts = new Set(), sheets = canvases(t, undefined, fonts), before = globalThis.FontFace;
   let started, finish;
   const loading = new Promise((resolve) => { started = resolve; });
@@ -234,6 +236,29 @@ test("branded fonts repaint fallback boards once without holding up mounting or 
     }
   };
   t.after(() => { if (before) globalThis.FontFace = before; else delete globalThis.FontFace; });
+  return { fonts, sheets, loading, finish: () => finish() };
+}
+
+test("Hunters Point repaints its mosaic in Cinzel when the font arrives, unless disposed", async (t) => {
+  const { sheets, loading, finish } = pendingFont(t);
+  const track = [], panels = flushingPanels([], [track], (p) => p.x);
+  const edge = { station: true, wide: 3 };
+  panels.wallSigns(track, [{ x: 0, y: 0, z: 0 }, { x: 24, y: 0, z: 0 }], [[0, 1], [0, 1]], [[edge, edge], [edge, edge]]);
+  const live = panels.platforms("https://example.org/viewer/"), removed = panels.platforms("https://example.org/viewer/");
+  t.after(live.dispose);
+  removed.dispose();
+  const texture = live.group.children[0].material.map, version = texture.version;
+  assert.equal(sheets[0].text[0].name, "HUNTERS · PT · AVE.");
+  assert.match((await loading).source, /viewer\/cinzel-latin-600-normal\.woff2/);
+  finish();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(texture.version, version + 1);
+  assert.match(sheets[0].text.at(-1).font, /SMS Cinzel/);
+  assert.equal(sheets[1].text.length, 1);
+});
+
+test("branded fonts repaint fallback boards once without holding up mounting or reviving disposed signs", async (t) => {
+  const { fonts, sheets, loading, finish } = pendingFont(t);
   const drawn = [], board = {
     stationBoardRatio: () => 4,
     stationBoardFonts: () => [{ family: "SMS Test Board", weight: 600, file: "test-board.woff2" }],

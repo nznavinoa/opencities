@@ -596,7 +596,7 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
   if (platforms) { group.add(platforms.group); disposable.push(platforms); await rest(); }
   let names: ReturnType<typeof import("./platform-signs.ts").mappedPlatforms> | undefined;
   if (typeof document !== "undefined" && data.platforms.length && !chicago) {
-    if (map?.id === "us/new-york") fixtures = flushing?.panels.platforms();
+    if (map?.id === "us/new-york") fixtures = flushing?.panels.platforms(map.fonts);
     else if (map?.id === "hk/hong-kong") {
       const { mtrPlatforms, mtrPiers } = await import("./mtr-stations.ts");
       names = mtrPlatforms(data, map.center, footing, map.fonts);
