@@ -28,6 +28,7 @@ import { paintLawns } from "./lawns.mjs";
 import { getBytes } from "./net.mjs";
 import { MILFORD, milfordPhoto, PHOTO } from "./newzealand.mjs";
 import { PUNALUR, PUNALUR_PHOTO, punalurPhoto } from "./punalur.mjs";
+import { VIRGINIA, virginiaPhoto } from "./virginia.mjs";
 import { MUNNAR, MUNNAR_PHOTO, munnarPhoto } from "./munnar.mjs";
 import { sentinelCredit, sentinelPhoto } from "./sentinel.mjs";
 import { NRW_PHOTO, nrwPaths } from "./nrw.mjs";
@@ -220,6 +221,8 @@ export const PHOTOS = {
   munnar: { country: "in", area: MUNNAR, snowy: true, fine: true, read: munnarPhoto, source: MUNNAR_PHOTO },
   // Only around Santorini, whose cliffs need a photo to be drawn as rock. June 15, 2026 had no cloud over the island, and the sun stood 70 degrees high, so the walls of the caldera have little shade.
   santorini: { country: "gr", area: [36.3, 25.28, 36.56, 25.56], snowy: true, fine: true, read: oneDay("S2C_35SLA_20260615_0_L2A", { deep: 2.6, saturation: 0.4, most: 0.74 }), source: sentinelCredit(2026) },
+  // Only around Arlington, Tysons and Alexandria, where a low autumn sun left long blue shade.
+  virginia: { country: "us", area: VIRGINIA, leaves: true, read: (box, size) => virginiaPhoto(box, size, PHOTOS.us.at), get source() { return PHOTOS.us.source; } },
   // Only around Dallas, where the photo above was taken in a drought.
   dallas: { country: "us", area: DALLAS, leaves: true, read: (box, size) => dallasPhoto(box, size, { space: satellite(DALLAS_DAY, { range: "1000,6000", gamma: 1, bands: ["B08", "B04", "B03"] }), air: PHOTOS.us.at }), source: DALLAS_PHOTO },
   // `year` picks an older photo, because the newest may show a building site or a passing event.
@@ -239,6 +242,12 @@ export const PHOTOS = {
     box: [36.9, -9.55, 42.16, -6.18], leaves: true, cast: [1.03, 1, 0.95],
     at: ([w, s, e, n], size, { infrared } = {}) => `https://geo.dgterritorio.gov.pt/wms/ortos2025?${new URLSearchParams({ SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap", LAYERS: `Ortos2025-${infrared ? "IRG" : "RGB"}`, STYLES: "", CRS: "EPSG:4326", BBOX: [s, w, n, e].join(","), WIDTH: size, HEIGHT: size, FORMAT: "image/png", TRANSPARENT: "TRUE" })}`,
     source: { name: "Direção-Geral do Território, Ortofotos 25 cm, Portugal Continental, 2025", license: "CC BY 4.0", url: "https://dados.gov.pt/pt/datasets/ortofotos-25-cm-portugal-continental-2025/" },
+  },
+  // Only around Calpe, from Spain's national photos. They end a few kilometers out to sea, and come back see-through there.
+  calpe: {
+    country: "es", area: [38.6, 0.01, 38.68, 0.11], box: [38.6, 0.01, 38.68, 0.11], cast: [1.03, 1, 0.95],
+    at: ([w, s, e, n], size) => `https://www.ign.es/wms-inspire/pnoa-ma?${new URLSearchParams({ SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap", LAYERS: "OI.OrthoimageCoverage", STYLES: "", CRS: "EPSG:4326", BBOX: [s, w, n, e].join(","), WIDTH: size, HEIGHT: size, FORMAT: "image/png", TRANSPARENT: "TRUE" })}`,
+    source: { name: "Instituto Geográfico Nacional, PNOA, CC BY 4.0 scne.es", license: "CC BY 4.0", url: "https://pnoa.ign.es/" },
   },
   // Only around Terrassa, from the summer of 2025.
   terrassa: {
@@ -394,6 +403,12 @@ export const PHOTOS = {
     country: "se", area: [68.2, 18.4, 68.5, 19.3], snowy: true, roads: { color: "#47494c", strength: 0.85 },
     at: satellite(["S2B_MSIL2A_20190727T104029_R008_T33WXS_20201106T033138", "S2B_MSIL2A_20190727T104029_R008_T33WXR_20201106T033134"], { range: "0,2900", gamma: 1.85 }),
     source: { name: "Contains modified Copernicus Sentinel data 2019", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Only around Torres del Paine, for the granite, the glaciers and the turquoise lakes. December 18, 2021 had no clouds over the map and short shadows. Pictures from before 2022 start at 0, not at 1000.
+  paine: {
+    country: "cl", area: [-51.13, -73.24, -50.91, -72.89], snowy: true,
+    at: satellite(["S2A_MSIL2A_20211218T141741_R010_T18FXJ_20211219T011607"], { range: "0,6500", gamma: 1.8 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2021", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
   // Only around Lagos, for the color of the ground. May 5, 2023 had almost no clouds here and none of the dust that the dry season brings.
   ng: {

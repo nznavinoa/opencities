@@ -51,7 +51,7 @@ export function withLifts(rails: Rails | null, file: Lifts | null, [lat, lon]: [
   const own = new Set(file?.lifts.map((l) => l.id)), wide = 111320 * Math.cos((lat * Math.PI) / 180);
   return { ...(rails ?? NONE), gondolas: [...(rails?.gondolas ?? []).filter((l) => !own.has(l.id)), ...(file?.lifts ?? []).map((l) => ({ ...l, points: l.points.map(([a, o, station, up]): [number, number, 0 | 1, number?] => [(o - lon) * wide, (a - lat) * 111320, station, up]) }))] };
 }
-type Skin = { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> };
+type Skin = { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform>; small?: boolean };
 export type Point = { x: number; y: number; z: number };
 
 const GAP = 0.6, SQUARE = 2400;
@@ -125,6 +125,40 @@ const TRACK = 20;
 /** Added to that number: only the rails, or only the ties. */
 const RAILS = 0.2, TIES = 0.4;
 const SLOPE = 1, STEEL = 2, STONE = 3, EDGE = 4, LINE = 5, ROOF = 6, PAINTED = 7, COVER = 16, CONTACT = 17;
+/** A platform fascia is STONE with the drop in aAbout.x and a negative aAlong.
+ * Leave fractions of the material number free for lighting. */
+const FASCIA: [number, number, number, number] = [-1, -1, -1, -1];
+
+/** Take the width at each corner so the polished path bends with the platform.
+ * Only the short coordinate needs to fit the packed field. */
+function paving(ring: Point[]) {
+  let dx = 1, dz = 0, longest = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], x = b.x - a.x, z = b.z - a.z, length = x * x + z * z;
+    if (length > longest) { dx = x; dz = z; longest = length; }
+  }
+  const length = Math.sqrt(longest) || 1;
+  dx /= length; dz /= length;
+  const frame = ring.map((p) => ({ across: p.z * dx - p.x * dz, along: p.x * dx + p.z * dz }));
+  // Straight slabs need only one center. Bound the cross-section search on
+  // exceptionally large station outlines too.
+  if (frame.length <= 4 || frame.length > 128) {
+    let left = Infinity, right = -Infinity;
+    for (const p of frame) { left = Math.min(left, p.across); right = Math.max(right, p.across); }
+    for (const p of frame) p.across -= (left + right) / 2;
+    return frame;
+  }
+  return frame.map(({ across, along }) => {
+    let left = across, right = across;
+    for (let i = 0; i < frame.length; i++) {
+      const a = frame[i], b = frame[(i + 1) % frame.length];
+      if (along < Math.min(a.along, b.along) || along > Math.max(a.along, b.along) || a.along === b.along) continue;
+      const x = a.across + (b.across - a.across) * ((along - a.along) / (b.along - a.along));
+      left = Math.min(left, x); right = Math.max(right, x);
+    }
+    return { across: across - (left + right) / 2, along };
+  });
+}
 
 /** The outline of a car from below one side, over the roof, to below the other: half its width, and meters above the rails. */
 const SHELL: [number, number][] = [[1.28, 0.35], [1.38, 0.7], [1.43, 1.3], [1.43, 2.7], [1.36, 3.15], [1.17, 3.53], [0.85, 3.78], [0.4, 3.9]];
@@ -410,17 +444,19 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
   for (const flat of data.platforms) {
     if (++count % 60 === 0) await rest();
     const { ring, faces } = platformOf(flat), { bed } = squareAt(ring[0]), k = THREE.ShapeUtils.area(ring.map((p) => new THREE.Vector2(p.x, p.z))) < 0 ? -1 : 1, down = (p: Point, by: number): Point => ({ ...p, y: p.y - by });
-    for (const t of faces) for (const i of t) bed.add(ring[i], [0, 1, 0], 0, 0, EDGE);
+    const pavingAt = paving(ring);
+    for (const t of faces) for (const i of t) bed.add(ring[i], [0, 1, 0], pavingAt[i].across, pavingAt[i].along, EDGE);
     let hollow = false;
     ring.forEach((a, i) => {
       const b = ring[(i + 1) % ring.length], long = Math.hypot(b.x - a.x, b.z - a.z) || 1, out: [number, number, number] = [((b.z - a.z) / long) * k, 0, (-(b.x - a.x) / long) * k], n = Math.ceil(long / 8);
       // The sides go down to the ground or the bank. Beside a bridge they are as thick as the bridge, and stand on posts of their own.
       const at = Array.from({ length: n + 1 }, (_, j): Point => ({ x: a.x + ((b.x - a.x) * j) / n, y: a.y + ((b.y - a.y) * j) / n, z: a.z + ((b.z - a.z) * j) / n })), deep = at.map((p) => Math.max(THICK, p.y - Math.max(ground(p.x, p.z), footing.bank(p.x, p.z)) + 0.3));
       const sides = at.slice(1).map((q, j) => { const p = at[j]; return footing.beside((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2) ?? 0; });
-      if (deep.every((d) => d === THICK)) bed.quad(a, b, down(b, THICK), down(a, THICK), out, [0, 0, 1, 1], [0, 0, 0, 0], STONE);
+      if (deep.every((d) => d === THICK)) bed.quad(a, b, down(b, THICK), down(a, THICK), out, [0, 0, THICK, THICK], FASCIA, STONE);
       else sides.forEach((kind, j) => {
         const [p, q] = [at[j], at[j + 1]], held = kind > 1;
-        bed.quad(p, q, down(q, held ? THICK : deep[j + 1]), down(p, held ? THICK : deep[j]), out, [0, 0, 1, 1], [0, 0, 0, 0], STONE);
+        const left = held ? THICK : deep[j], right = held ? THICK : deep[j + 1];
+        bed.quad(p, q, down(q, right), down(p, left), out, [0, 0, right, left], FASCIA, STONE);
         if (!held) return;
         hollow = true;
         const low = ground(p.x, p.z);
@@ -452,16 +488,21 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
   // Each look takes two rows of four numbers.
   const table = looks.length ? looks.flatMap((l) => [new THREE.Vector4(l.half, l.inner, l.tie, l.every), new THREE.Vector4(l.bed, l.middle, l.tires, 0)]) : [new THREE.Vector4(), new THREE.Vector4()];
   skin = { ...skin, defines: { ...skin.defines, LOOKS: table.length } };
-  const uniforms = { ...skin.uniforms, uLooks: { value: table }, uLand: { value: new THREE.Color(land.color) }, ...land.paint }, bedPaint = new THREE.ShaderMaterial({ defines: { ...skin.defines, ...(land.paint && { PAINTED: 1 }) }, vertexShader: railVertex, fragmentShader: railFragment, uniforms, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const uniforms = { ...skin.uniforms, uLooks: { value: table }, uLand: { value: new THREE.Color(land.color) }, ...land.paint }, bedPaint = new THREE.ShaderMaterial({ defines: { ...skin.defines, MANY: 1, ...(skin.small && { LIGHT_CAST: 1 }), ...(land.paint && { PAINTED: 1 }) }, vertexShader: railVertex, fragmentShader: railFragment, uniforms, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   // Rails and sleepers are painted over the stones. Where tracks cross, neither hides the other.
   const overPaint = new THREE.ShaderMaterial({ defines: { ...skin.defines, OVER: 1 }, vertexShader: railVertex, fragmentShader: railFragment, uniforms, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   disposable.push(bedPaint, overPaint);
+  /** What can come in later pictures than the beds, one group after another. */
+  const overs: THREE.Object3D[] = [], inTurn = [overs];
+  // A bed is drawn as posts are, though there is only one of each, so the graphics chip needs one program for both.
+  const once = (g: THREE.BufferGeometry, paint: THREE.Material) => { const mesh = new THREE.InstancedMesh(g, paint, 1); disposable.push(mesh); return mesh; };
   for (const [key, { bed, over }] of squares) {
     for (const [c, paint, order] of [[bed, bedPaint, 7], [over, overPaint, 8]] as const) {
       if (c.empty) continue;
       // Picking a train needs the opaque surfaces between it and the camera.
-      const g = chicago && c === bed ? c.done() : letGo(c.done()), mesh = new THREE.Mesh(g, paint);
+      const g = chicago && c === bed ? c.done() : letGo(c.done()), mesh = c === bed ? once(g, paint) : new THREE.Mesh(g, paint);
       mesh.renderOrder = order; disposable.push(g); group.add(mesh);
+      if (c === over) overs.push(mesh);
     }
     squares.delete(key);
     await rest();
@@ -477,7 +518,7 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
   // Along +x. The post stands to the right of the track, and its arm reaches back over it.
   box(mastShape, { ...origin, z: 3 }, 1, 0, 0.13, 0.13, -1.5, 7.4, STEEL);
   for (const [y, z, w] of [[6.9, 1.4, 1.6], [6.0, 1.7, 1.3]]) box(mastShape, { ...origin, z }, 1, 0, 0.05, w, y, y + 0.1, STEEL);
-  const list = standing(data.masts ?? [], overhead), posts = new THREE.InstancedMesh(mastShape.done(), new THREE.ShaderMaterial({ defines: { ...skin.defines, MANY: 1 }, vertexShader: railVertex, fragmentShader: railFragment, uniforms, side: THREE.DoubleSide }), list.length / 4);
+  const list = standing(data.masts ?? [], overhead), posts = new THREE.InstancedMesh(mastShape.done(), new THREE.ShaderMaterial({ defines: { ...bedPaint.defines }, vertexShader: railVertex, fragmentShader: railFragment, uniforms, side: THREE.DoubleSide }), list.length / 4);
   const seat = new THREE.Object3D();
   for (let i = 0, x = 0, y = 0, z = 0; i < list.length; i += 4) { seat.position.set((x += list[i]) / 10, (z += list[i + 2]) / 10, -(y += list[i + 1]) / 10); seat.rotation.set(0, (list[i + 3] * Math.PI) / 180, 0); seat.updateMatrix(); posts.setMatrixAt(i / 4, seat.matrix); }
   posts.frustumCulled = false; posts.renderOrder = 11;
@@ -490,6 +531,7 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
     bars = new THREE.InstancedMesh(shape.done(), posts.material, viaducts.bars.length); viaducts.bars.forEach((m, i) => bars!.setMatrixAt(i, m));
     bars.frustumCulled = false; bars.renderOrder = 11; disposable.push(bars.geometry, bars); group.add(bars);
   }
+  inTurn.push([wire, ...(list.length ? [posts] : []), ...(bars ? [bars] : [])]);
   await rest();
 
   // Trains. All cars of one kind are drawn together.
@@ -537,8 +579,10 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
   };
   const fore = new THREE.Vector3(), aft = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), z = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), matrix = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
   const lifts = data.gondolas?.length ? (await import("./gondolas.ts")).gondolas(data.gondolas, ground, skin) : null;
+  inTurn.push(Object.values(meshes));
+  if (chicago) inTurn.push([chicago.buffers.group], [chicago.signals.group], [chicago.platforms.group]);
   const pickable = chicago ? running.flatMap((r) => r.cars.map(({ kind, mover }) => ({ name: r.way.name, mover, shape: meshes[kind].geometry.attributes.position }))) : [];
-  if (lifts) { group.add(lifts.group); disposable.push(lifts); }
+  if (lifts) { group.add(lifts.group); disposable.push(lifts); inTurn.push([lifts.group]); }
   let clock = 0, liftClock = 0, crossings: Crossing[] = [];
   /** The stretch of each way that trains take up now, with the 90 m in front of them, in meters along its line. */
   const busy: [from: number, to: number][][] = ways.map(() => []);
@@ -577,6 +621,8 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
   await rest();
   return {
     group,
+    /** Everything but the beds, in the groups that can come one after another. Ask once the crossings are known, because their lights are one of them. */
+    get inTurn() { return [...inTurn, ...(lights ? [[lights.group]] : [])].filter((parts) => parts.length); },
     trains: seen,
     pickTrain: (ray: THREE.Ray) => chicago?.pickTrain(ray, pickable),
     /** What people can stand on. */
