@@ -1,8 +1,14 @@
-import { fog, photo, sunlight } from "./shaders.ts";
+import { fog, photo, pitMask, sunlight } from "./shaders.ts";
 
-/** Tracks, their beds and slopes, platforms, bridges and posts. aAbout: 256ths of a meter across, and ten times what it is, as in rails.ts. aAlong: meters along. */
+/** Tracks, their beds and slopes, platforms, bridges and posts. aAbout: 256ths of a meter across, and a hundred times what it is, as in rails.ts. aAlong: meters along. */
 export const railVertex = /* glsl */ `
   attribute vec2 aAbout; attribute float aAlong;
+  #ifdef PAIRED_LAMPS
+  attribute float aLamp; varying float vLamp;
+  #endif
+  #ifdef RAIL_WALL
+  attribute float aRise; varying float vRise;
+  #endif
   varying vec3 vPos; varying vec3 vN; varying vec3 vAbout; varying float vDist;
   void main() {
     #ifdef MANY
@@ -10,7 +16,13 @@ export const railVertex = /* glsl */ `
     #else
     vec4 at = vec4(position, 1.0); vN = normal;
     #endif
-    vPos = at.xyz; vAbout = vec3(aAbout.x / 256.0, aAlong, aAbout.y / 10.0);
+    vPos = at.xyz; vAbout = vec3(aAbout.x / 256.0, aAlong, aAbout.y / 100.0);
+    #ifdef PAIRED_LAMPS
+    vLamp = aLamp;
+    #endif
+    #ifdef RAIL_WALL
+    vRise = aRise;
+    #endif
     vec4 mv = modelViewMatrix * at;
     vDist = -mv.z;
     gl_Position = projectionMatrix * mv;
@@ -20,7 +32,19 @@ export const railFragment = /* glsl */ `
   ${fog}
   ${sunlight}
   ${photo}
+  ${pitMask}
   uniform float uStorm; uniform vec4 uLooks[LOOKS]; uniform vec3 uLand;
+  #ifdef RAIL_LAMPS
+  uniform vec3 uRailLamp, uRailTint;
+  #ifdef PAIRED_LAMPS
+  varying float vLamp;
+  #else
+  #define vLamp vAbout.y
+  #endif
+  #endif
+  #ifdef RAIL_WALL
+  varying float vRise;
+  #endif
   #ifdef PAINTED
   uniform sampler2D uPaint; uniform float uHalf;
   #endif
@@ -59,12 +83,15 @@ export const railFragment = /* glsl */ `
   #endif
   void main() {
     vec3 n = normalize(vN), c; float alpha = 1.0, close = 1.0 - smoothstep(60.0, 260.0, vDist);
+    #ifdef PITS
+    if (n.y < -0.5) cutPits(vPos.xz);
+    #endif
     #ifdef OVER
     float w = fwidth(vAbout.x), side = abs(vAbout.x);
     if (vAbout.z > 19.5) {
-      int own = int(vAbout.z - 19.5) * 2; vec4 size = uLooks[own], sort = uLooks[own + 1];
+      int all = int(vAbout.z - 19.5), only = all / 100, own = (all - only * 100) * 2; vec4 size = uLooks[own], sort = uLooks[own + 1];
       float every = size.w, l = fwidth(vAbout.y) / every, share = sort.x < 0.5 || sort.x > 3.5 ? 0.43 : 0.40, a = size.x - 0.01, b = size.x + 0.075;
-      float part = fract(vAbout.z + 0.02) - 0.02; bool ties = part < 0.1 || part > 0.3; float railed = (1.0 - step(1.5, sort.z)) * (part > 0.3 ? 0.0 : 1.0), rail = max(cover(side, a, b, w), size.y > 0.0 ? cover(vAbout.x, size.y - 0.01, size.y + 0.075, w) : 0.0) * railed;
+      bool ties = only == 2; float railed = ties ? 0.0 : 1.0 - step(1.5, sort.z), rail = max(cover(side, a, b, w), size.y > 0.0 ? cover(vAbout.x, size.y - 0.01, size.y + 0.075, w) : 0.0) * railed;
       float tie = (upTo(vAbout.y / every + l * 0.5, share) - upTo(vAbout.y / every - l * 0.5, share)) / max(l, 0.0001), far = smoothstep(0.35, 1.4, w);
       if (sort.x > 2.5 && sort.x < 3.5) {
         // In a street only the tops of the rails show, each with a groove for the wheels on its inner side.
@@ -75,20 +102,20 @@ export const railFragment = /* glsl */ `
         bool slab = sort.x > 1.5 && sort.x < 2.5; vec3 under = slab ? vec3(0.36, 0.36, 0.36) : sort.x < 0.5 || sort.x > 3.5 ? vec3(0.37, 0.31, 0.26) * (0.9 + 0.2 * grain(vec2(floor(vAbout.y / every), 7.0))) : vec3(0.63, 0.615, 0.58);
         // The stones lie a little over the ends of the ties.
         float loose = (grain(vPos.xz / 0.07) - 0.5) * 0.12 * (1.0 - smoothstep(15.0, 60.0, vDist));
-        tie *= !ties ? 0.0 : slab ? cover(side, a - 0.11, b + 0.11, w) * railed : part > 0.3 ? 1.0 : cover(side, 0.0, size.z - 0.03 + loose, w);
+        tie *= only == 1 ? 0.0 : slab ? cover(side, a - 0.11, b + 0.11, w) * railed : ties ? 1.0 : cover(side, 0.0, size.z - 0.03 + loose, w);
         // The foot of a rail is wide and rusty, and its top is worn bright.
         float foot = max(cover(side, a - 0.045, b + 0.045, w), size.y > 0.0 ? cover(vAbout.x, size.y - 0.055, size.y + 0.12, w) : 0.0) * railed;
         c = mix(under, vec3(0.27, 0.20, 0.17), foot); c = mix(c, vec3(0.80, 0.81, 0.82), rail); alpha = max(foot, tie * 0.94);
         // Ways for tires, then what lies between the rails: a rack, the plate of a linear motor, or a rail that takes the current back.
         float way = sort.z > 0.5 ? cover(side, sort.z > 1.5 ? 0.68 : 0.90, sort.z > 1.5 ? 0.96 : 1.18, w) : 0.0; c = mix(c, sort.z > 1.5 ? vec3(0.72, 0.71, 0.69) : vec3(0.50, 0.49, 0.48), way);
         float between = sort.y < 0.5 ? 0.0 : sort.y < 1.5 ? cover(side, 0.0, 0.07, w) : sort.y < 2.5 ? cover(side, 0.0, 0.18, w) : cover(side, 0.0, 0.055, w); c = mix(c, sort.y < 1.5 ? vec3(0.24, 0.22, 0.21) : sort.y < 2.5 ? vec3(0.70, 0.71, 0.72) : vec3(0.40, 0.33, 0.29), between);
-        if (part > 0.3) { way = 0.0; between = 0.0; } alpha = max(alpha, max(way, between));
+        if (ties) { way = 0.0; between = 0.0; } alpha = max(alpha, max(way, between));
         // From high above, two rails become one dark line.
-        c = mix(c, slab ? vec3(0.42, 0.41, 0.40) : vec3(0.33, 0.28, 0.25), far); alpha = mix(alpha, slab ? 0.5 : 0.62, far) * (part > 0.3 ? 1.0 - far : 1.0);
+        c = mix(c, slab ? vec3(0.42, 0.41, 0.40) : vec3(0.33, 0.28, 0.25), far); alpha = mix(alpha, slab ? 0.5 : 0.62, far) * (ties ? 1.0 - far : 1.0);
       }
     } else if (vAbout.z > 14.5) { c = vec3(0.10, 0.11, 0.14); alpha = 0.42 * (1.0 - smoothstep(0.45, 1.0, side)) * smoothstep(70.0, 180.0, vDist); } else { c = vec3(0.93, 0.74, 0.16); alpha = 1.0 - smoothstep(150.0, 500.0, vDist); }
     #else
-    float kind = vAbout.z;
+    float kind = floor(vAbout.z + 0.5);
     float sloped = 1.0;
     if (kind > 19.5) {
       float bed = uLooks[int(kind - 19.5) * 2 + 1].x;
@@ -97,10 +124,22 @@ export const railFragment = /* glsl */ `
       if (bed > 1.5 && bed < 2.5) { float w = fwidth(vAbout.y) / 5.0; c = vec3(0.66, 0.65, 0.62) * (1.0 + (grain(vPos.xz * 3.0) - 0.5) * 0.08 * close) * (1.0 - 0.10 * (1.0 - smoothstep(0.2, 0.7, abs(vAbout.x)))) * (1.0 - 0.45 * clamp((upTo(vAbout.y / 5.0 + w * 0.5, 0.012) - upTo(vAbout.y / 5.0 - w * 0.5, 0.012)) / max(w, 0.0001), 0.0, 1.0)); }
       else if (bed > 3.5) c = vec3(0.17, 0.17, 0.17);
     }
+    else if (kind > 18.5) c = land();
+    else if (kind > 17.5) {
+      // Concrete in tall panels, stained below its edge.
+      vec2 on = abs(n.y) > 0.5 ? vPos.xz : vec2(dot(vPos.xz, normalize(vec2(n.z + 0.0001, -n.x))), vPos.y * 0.35);
+      c = vec3(0.60, 0.59, 0.56) * (0.90 + 0.14 * soft(on / 1.9) + 0.06 * soft(on * 2.3)) * (1.0 + (soft(on * 19.0) - 0.5) * 0.10 * (1.0 - smoothstep(12.0, 60.0, vDist)));
+    }
+    else if (kind > 14.5 && kind < 15.5) {
+      // The wall that holds a bank beside a bridge: rows of pale stone under a coping, lit by the sky where the sun doesn't reach it.
+      float w = fwidth(vAbout.y) / 0.45, row = vAbout.y / 0.45, joint = (upTo(row + w * 0.5, 0.08) - upTo(row - w * 0.5, 0.08)) / max(w, 0.0001);
+      c = vec3(0.61, 0.575, 0.515) * (0.93 + 0.14 * mix(0.5, grain(vec2(floor(row) * 3.0, floor(vAbout.x / 0.9 + 0.5 * mod(floor(row), 2.0)))), close)) * (1.0 - 0.25 * clamp(joint, 0.0, 1.0));
+      c = mix(c, vec3(0.68, 0.65, 0.59), 1.0 - smoothstep(0.28, 0.32, vAbout.y)); n = normalize(n + vec3(0.0, 0.45, 0.0));
+    }
     else if (kind > 15.5) c = kind < 16.5 ? vec3(0.79, 0.76, 0.66) : vec3(0.37, 0.31, 0.27);
     else if (kind < 1.5) {
       // Stones slide down over the top of the bank, and thin out before they reach its foot.
-      float loose = 0.7 * soft(vPos.xz / 1.3) + 0.3 * soft(vPos.xz * mat2(0.8, -0.6, 0.6, 0.8) / 0.25) - 0.5, down = vAbout.x + 0.5 * loose, bare = max(smoothstep(0.4, 1.0, down), smoothstep(0.5, 0.95, vAbout.y + 0.3 * loose));
+      float loose = 0.35 * soft(vPos.xz / 1.3) + 0.65 * soft(vPos.xz * mat2(0.8, -0.6, 0.6, 0.8) / 0.25) - 0.5, down = vAbout.x + 0.35 * loose, bare = max(smoothstep(0.25, 1.05, down), smoothstep(0.45, 1.0, vAbout.y + 0.2 * loose));
       c = bare > 0.99 ? land() : mix(gravel(vPos.xz), land(), bare); sloped = 0.6 * smoothstep(0.2, 2.5, vAbout.x);
     }
     else if (kind < 2.5) c = vec3(0.42, 0.45, 0.44);
@@ -135,6 +174,9 @@ export const railFragment = /* glsl */ `
     else if (kind > 5.5) c = n.y < -0.5 ? vec3(0.40, 0.40, 0.41) : vec3(0.72, 0.73, 0.74);
     else c = vec3(0.70, 0.69, 0.66) * (1.0 + (grain(vPos.xz * 2.0) - 0.5) * 0.08 * close);
     #endif
+    #ifdef RAIL_LAMPS
+    vec3 surface = c;
+    #endif
     c = mix(c, vec3(0.90, 0.92, 0.95), frostAt(vPos.y) * 0.75 * max(n.y, 0.0));
     float sun = 1.0;
     #ifdef PHOTO
@@ -151,6 +193,45 @@ export const railFragment = /* glsl */ `
     // The halls glow through their glass, and lamps hang under the vaults.
     if (vAbout.z > 9.5 && vAbout.z < 10.5) c += uNight * vec3(0.46, 0.38, 0.25);
     if (vAbout.z > 11.5 && vAbout.z < 12.5) c += uNight * vec3(0.07, 0.05, 0.03);
+    #endif
+    #ifdef RAIL_LAMPS
+    // The same lamps as on roads, in track coordinates so the pools follow bends and grades.
+    float within = (vAbout.z - floor(vAbout.z + 0.5)) / 0.45;
+    float along = mod(vLamp, uRailLamp.x) - 0.5 * uRailLamp.x;
+    #ifdef RAIL_WALL
+    vec2 pixel = fwidth(vec2(vLamp, vRise));
+    #endif
+    if (within > 0.02 && (within > 0.6 || dot(vN, cameraPosition - vPos) > 0.0)) {
+      float shade = sqrt(min(within, 1.0)), power = 0.0, tube = 0.0;
+      #ifdef RAIL_WALL
+      if (abs(n.y) < 0.5 && abs(vAbout.x) > 1.0) {
+        float dy = uRailLamp.z - vRise;
+        power = lampAt(vec3(along, 0.55, dy), vec3(0.0, 1.0, 0.0));
+        #ifdef CTA_WALL
+        // Keep the rail, conduit and clamps continuous around bends, out of the station halls.
+        float run = smoothstep(0.55, 0.95, within) * (1.0 - smoothstep(26.0, 60.0, vDist));
+        float bay = mod(vLamp, 3.0);
+        float clampAt = cover(bay, 1.46, 1.54, pixel.x);
+        float wire = cover(vRise, 2.865, 2.905, pixel.y) + cover(vRise, 2.78, 2.81, pixel.y);
+        float bracket = clampAt * (cover(vRise, 2.75, 2.93, pixel.y) + cover(vRise, 1.40, 1.57, pixel.y));
+        surface *= 1.0 - run * (0.36 * cover(bay, 0.23, 0.25, pixel.x) + 0.67 * max(wire, bracket));
+        surface *= 1.0 - run * 0.62 * cover(vRise, 1.49, 1.55, pixel.y);
+        surface += run * vec3(0.47, 0.46, 0.43) * cover(vRise, 1.55, 1.58, pixel.y);
+        power += run * (0.014 + 0.09 / (1.0 + along * along * 0.7 + dy * dy));
+        #endif
+        // The diffuser and a narrow metal housing sit flush on the wall.
+        float rim = cover(along, -0.90, 0.90, pixel.x) * cover(dy, -0.105, 0.105, pixel.y);
+        tube = cover(along, -0.84, 0.84, pixel.x) * cover(dy, -0.065, 0.065, pixel.y);
+        surface *= 1.0 - 0.72 * rim;
+        power += 0.055 * exp(-3.0 * length(vec2(max(abs(along) - 0.76, 0.0), dy)));
+      } else if (n.y < -0.5) power = 0.035 / (1.0 + along * along * 0.25);
+      #else
+      float across = uRailLamp.y - abs(vAbout.x);
+      power = lampAt(vec3(along, across, uRailLamp.z), vec3(0.0, 0.0, 1.0));
+      #endif
+      c = c * (1.0 - 0.95 * shade) + surface * uRailTint * (0.15 + 7.5 * power) * shade;
+      c = mix(c, uRailTint * 1.2, tube);
+    }
     #endif
     gl_FragColor = vec4(haze(c, vDist, vPos), alpha);
   }
@@ -170,12 +251,22 @@ export const trainVertex = /* glsl */ `
   varying vec3 vAt; varying vec3 vOwn; varying vec3 vN; varying vec3 vPos; varying float vDist;
   #ifdef TRAIN_DOORS
   attribute vec2 aDoors; varying vec2 vDoors;
+  #ifdef DOOR_PAIRS
+  #if DOOR_PAIRS == 5
+  attribute vec3 aInnerDoors; varying vec3 vInnerDoors;
+  #else
+  attribute float aInnerDoors; varying float vInnerDoors;
+  #endif
+  #endif
   #endif
   void main() {
     vec4 at = instanceMatrix * vec4(position, 1.0);
     vAt = position; vOwn = normal; vN = mat3(instanceMatrix) * normal; vPos = at.xyz;
     #ifdef TRAIN_DOORS
     vDoors = aDoors;
+    #ifdef DOOR_PAIRS
+    vInnerDoors = aInnerDoors;
+    #endif
     #endif
     vec4 mv = modelViewMatrix * at;
     vDist = -mv.z;
@@ -192,6 +283,14 @@ export const trainFragment = /* glsl */ `
   varying vec3 vAt; varying vec3 vOwn; varying vec3 vN; varying vec3 vPos; varying float vDist;
   #ifdef TRAIN_DOORS
   varying vec2 vDoors;
+  #ifdef DOOR_PAIRS
+  #if DOOR_PAIRS == 5
+  varying vec3 vInnerDoors;
+  #else
+  varying float vInnerDoors;
+  #endif
+  uniform float uDoorStep;
+  #endif
   #endif
   float upTo(float x, float a) { return floor(x) * a + min(fract(x), a); }
   float part(float x, float a) { float w = max(fwidth(x), 0.0001); return (upTo(x + w * 0.5, a) - upTo(x - w * 0.5, a)) / w; }
@@ -201,6 +300,12 @@ export const trainFragment = /* glsl */ `
     if (dot(n, eye) < 0.0) n = -n;
     float tip = uCar.x - vAt.z, nose = uCar.y > 0.0 ? clamp(1.0 - tip / uCar.y, 0.0, 1.0) : 0.0, y = vAt.y, glass = 0.0, lamp = 0.0;
     bool wall = abs(own.x) > 0.6, long2 = uCar.y > 3.0;
+    #ifdef DOOR_PAIRS
+    float doorIndex = min(floor(abs(vAt.z) / uDoorStep + 0.5), float(DOOR_PAIRS / 2));
+    float edge = abs(abs(vAt.z) - doorIndex * uDoorStep);
+    #else
+    float edge = abs(abs(vAt.z) - uCar.x * 0.52);
+    #endif
     vec3 c = uPaints[0];
     #ifdef TRAIN_DOORS
     float opening = 0.0;
@@ -222,12 +327,22 @@ export const trainFragment = /* glsl */ `
       if (wall && y > 1.0) {
       #endif
         if (uCar.z < 0.5) {
-          float inside = step(1.2, uCar.x - abs(vAt.z)) * step(nose, 0.05), row = between(y, 1.72, 2.62), panes = part((vAt.z + uCar.x) / 2.2 + 0.15, 0.76), door = between(abs(abs(vAt.z) - uCar.x * 0.52), -1.0, 0.72);
+          float inside = step(1.2, uCar.x - abs(vAt.z)) * step(nose, 0.05), row = between(y, 1.72, 2.62), panes = part((vAt.z + uCar.x) / 2.2 + 0.15, 0.76);
+          float door = between(edge, -1.0, 0.72);
           glass = max(glass, row * inside * max(panes, 0.0) * (1.0 - door));
           #ifdef TRAIN_DOORS
           // Two leaves slide into pockets. Their panes and rubber seals move with them.
-          float slide = 0.69 * max(0.0, sign(vAt.x) * (vAt.z < 0.0 ? vDoors.x : vDoors.y));
-          float edge = abs(abs(vAt.z) - uCar.x * 0.52), leaf = edge - slide, frame = door * inside * between(y, 0.66, 2.90);
+          float doorOpening = vAt.z < 0.0 ? vDoors.x : vDoors.y;
+          #ifdef DOOR_PAIRS
+          #if DOOR_PAIRS == 5
+          if (doorIndex < 0.5) doorOpening = vInnerDoors.y;
+          else if (doorIndex < 1.5) doorOpening = vAt.z < 0.0 ? vInnerDoors.x : vInnerDoors.z;
+          #else
+          if (doorIndex < 0.5) doorOpening = vInnerDoors;
+          #endif
+          #endif
+          float slide = 0.69 * max(0.0, sign(vAt.x) * doorOpening);
+          float leaf = edge - slide, frame = door * inside * between(y, 0.66, 2.90);
           float seal = max(between(leaf, -0.025, 0.025), between(edge, 0.67, 0.73));
           c = mix(c, mix(uPaints[6] * 0.9, vec3(0.09, 0.10, 0.12), seal), frame);
           glass = max(glass, frame * between(leaf, 0.10, 0.60) * between(y, 1.65, 2.60) * 0.9);
@@ -245,6 +360,17 @@ export const trainFragment = /* glsl */ `
       // Two lamps in front.
       if (nose > (long2 ? 0.8 : 0.6) && own.z > 0.3 && abs(vAt.x) > 0.42 && abs(vAt.x) < 0.95 && y > (long2 ? 0.95 : 1.05) && y < (long2 ? 1.35 : 1.42)) lamp = 1.0;
     } else { c = uPaints[0] * (0.9 + 0.2 * part(vAt.z / 1.8, 0.88)); if (own.y > 0.7) c = vec3(0.13, 0.12, 0.12); }
+    #ifdef TRAIN_DOORS
+    // From inside the double-sided shell the panes and the actual gap between leaves look out on the city.
+    if (!gl_FrontFacing) {
+      if (opening > 0.5 || glass > 0.45) discard;
+      vec3 lining = mix(vec3(0.66, 0.66, 0.63), vec3(0.26, 0.28, 0.31), 1.0 - smoothstep(1.48, 1.54, y));
+      if (wall && edge < 0.73) lining = c * 0.85;
+      lining *= 1.0 - 0.8 * smoothstep(0.01, 0.42, glass);
+      gl_FragColor = vec4(lining, 1.0);
+      return;
+    }
+    #endif
     if (y < 0.5) c = vec3(0.13, 0.13, 0.14);
     vec3 dark = mix(vec3(0.09, 0.11, 0.14), uSky, 0.18 + 0.4 * pow(1.0 - max(dot(n, eye), 0.0), 3.0));
     float sun = max(dot(n, uSun), 0.0) * (1.0 - uStorm * 0.75);

@@ -13,6 +13,7 @@ const facing = (east, x = 0) => new Matrix4().makeRotationY(east ? Math.PI / 2 :
 function cars(platforms, count = 1) {
   const doors = trainDoors(platforms), shape = new BufferGeometry();
   doors.add("cab", shape, count, 18);
+  assert.equal(shape.hasAttribute("aInnerDoors"), false);
   return { doors, openings: shape.getAttribute("aDoors") };
 }
 
@@ -25,6 +26,44 @@ test("doors open smoothly after arrival, dwell and close before departure, not a
   assert.equal(at(39.8), 0);
   assert.equal(doorOpening(30), 0);
   assert.equal(doorOpening(30, { start: 29, end: 31 }), 0);
+});
+
+test("each pilot doorway can open alone, reversed or not, with the same signed slot and landing", () => {
+  for (const [pairs, long, step] of [[3, 15.101, 15.101 * 0.26], [5, 22.37, 22.37 * 0.18], [5, 21.2, 21.2 * 0.18]]) {
+    const half = (pairs - 1) / 2;
+    for (let slot = -half; slot <= half; slot++) {
+      const x = slot * step, shape = new BufferGeometry(), doors = trainDoors([platform(x - 0.8, x + 0.8)]);
+      doors.add("pilot", shape, 2, long, { pairs, step });
+      const { aDoors, aInnerDoors } = shape.attributes;
+      const amounts = (i) => [aDoors.getX(i), ...aInnerDoors.array.slice(i * (pairs - 2), (i + 1) * (pairs - 2)), aDoors.getY(i)];
+      for (const i of [0, 1]) {
+        const sign = i ? -1 : 1, pose = facing(!i);
+        const expected = Array(pairs).fill(0);
+        expected[half + sign * slot] = sign;
+        assert.equal(doors.set("pilot", i, pose, 21, wait), undefined);
+        assert.deepEqual(amounts(i), expected.map((v) => v * Math.fround(doorOpening(21, wait))));
+        const entries = doors.set("pilot", i, pose, 30, wait);
+        assert.deepEqual(amounts(i), expected);
+        assert.equal(entries.length, 1);
+        assert.ok(Math.abs(entries[0].ahead - sign * x) < 1e-6);
+        assert.equal(entries[0].side, sign);
+        assert.ok(Math.abs(entries[0].landing.x - x) < 1e-6);
+        doors.set("pilot", i, pose, 45);
+        assert.deepEqual(amounts(i), Array(pairs).fill(0));
+      }
+    }
+  }
+});
+
+test("a partial jamb, split platform or missing landing keeps the center leaves shut", () => {
+  const narrow = platform(-1, 1);
+  narrow[2].z = narrow[3].z = -2;
+  for (const stands of [[platform(-1, 0.6)], [platform(-1, -0.1), platform(0.1, 1)], [narrow]]) {
+    const shape = new BufferGeometry(), doors = trainDoors(stands);
+    doors.add("pilot", shape, 1, 21.2, { pairs: 5, step: 21.2 * 0.18 });
+    assert.deepEqual(doors.set("pilot", 0, facing(true), 30, wait), []);
+    assert.deepEqual([...shape.attributes.aInnerDoors.array], [0, 0, 0]);
+  }
 });
 
 test("a train starting at the platform stays still for its whole first stop", () => {

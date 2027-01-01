@@ -8,7 +8,8 @@ const road = (up, width = 12) => [width, 1000, -200, up * 2, 1000, 200, up * 2];
 const straight = (masts = []) => ({ period: 60, cars: {}, trains: {}, tracks: [[0, 0, 0, 0, 10000, 0, 0]], platforms: [], masts, routes: [], trips: [] });
 const wiresOf = async (decks) => {
   const made = await buildRails(straight(), () => 0, { defines: {}, uniforms: {} }, async () => {}, "", undefined, { center: [0, 0], roads: [], decks }), at = made.group.children.find((c) => c.isLineSegments).geometry.attributes.position, out = [];
-  for (let i = 0; i < at.count; i += 2) out.push([at.getX(i), at.getX(i + 1)]);
+  // Pieces that touch are one wire.
+  for (let i = 0; i < at.count; i += 2) if (out.at(-1)?.[1] === at.getX(i)) out.at(-1)[1] = at.getX(i + 1); else out.push([at.getX(i), at.getX(i + 1)]);
   return out;
 };
 

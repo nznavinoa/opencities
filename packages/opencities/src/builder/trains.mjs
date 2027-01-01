@@ -6,23 +6,27 @@ import { join } from "node:path";
 import { groundOf } from "../engine/hills.ts";
 import { systemOf } from "../engine/rail-kinds.mjs";
 import { timeline } from "../engine/timetable.ts";
+import { afloat, dig, sink, treesBeside } from "./cuttings.mjs";
 import { readExtract } from "./extract.mjs";
 import { inside, insideOf, METERS, project } from "./geo.mjs";
 import { carrierOf } from "./models.mjs";
+import { mtr } from "./mtr.mjs";
 import { overpass, RECENT } from "./net.mjs";
+import { nycSubway } from "./nyc-subway.mjs";
 import { ON_ROAD, seatRails, UNDER } from "./seat.mjs";
 import { viaductsIn } from "./records.mjs";
 import { level } from "./track-levels.mjs";
 import { clearBlocks, layViaducts, onMap } from "./viaducts.mjs";
 
 const { max, min, abs, round, hypot, floor, ceil } = Math;
-/** What is read from the map: tracks, lines, where trains stop, platforms, and the bridges of roads, to know which of two bridges is the upper one. */
+/** What is read from the map: tracks, lines, where trains stop, platforms, the bridges of roads, to know which of two bridges is the upper one, and where a street crosses the tracks at their height. */
 export const ASKED = [
   ['way["railway"~"^(rail|light_rail|subway|narrow_gauge)$"]'],
   ['relation["route"~"^(train|subway|light_rail)$"]'],
   ['node["railway"~"^(stop|station|halt)$"]', 'node["public_transport"="stop_position"]'],
   ['way["railway"="platform"]', 'relation["railway"="platform"]', 'way["public_transport"="platform"]["train"="yes"]', 'way["public_transport"="platform"]["subway"="yes"]'],
   ['way["highway"]["bridge"]'],
+  ['node["railway"="level_crossing"]'],
 ];
 /** Meters between two points of the net of tracks, and the side of a square in the lists of what is near. */
 const STEP = 12, CELL = 24;
@@ -98,7 +102,7 @@ export const packed = (line) => { let last = [0, 0, 0]; return line.flatMap((p) 
 /** The tracks as a net of points at most 12 m apart. Tracks meet at the points they share on the map, and end a little past the edge. */
 export function netOf(ways, flat, reach) {
   const nodes = [], links = [], byId = new Map(), parts = new Map();
-  const nodeAt = ([x, y], id) => { if (id !== undefined && byId.has(id)) return byId.get(id); const n = nodes.push({ x, y, links: [], edge: max(abs(x), abs(y)) > reach }) - 1; if (id !== undefined) byId.set(id, n); return n; };
+  const nodeAt = ([x, y], id) => { if (id !== undefined && byId.has(id)) return byId.get(id); const n = nodes.push({ x, y, links: [], edge: max(abs(x), abs(y)) > reach, id }) - 1; if (id !== undefined) byId.set(id, n); return n; };
   for (const w of ways) {
     const t = w.tags, layer = Number.parseInt(t.layer ?? "", 10) || 0, line = (w.geometry ?? []).map((p) => p && flat(p));
     const tunnel = (yes(t.tunnel) && t.tunnel !== "building_passage") || t.location === "underground" || (layer < 0 && yes(t.covered)), bridge = !tunnel && yes(t.bridge);
@@ -126,7 +130,7 @@ export function netOf(ways, flat, reach) {
     if (!l.tunnel || seen.has(l)) return;
     const group = [l]; let long = 0, open = 0; seen.add(l);
     for (const k of group) { long += k.long; for (const n of [k.a, k.b]) for (const i of nodes[n].links) { const o = links[i]; if (!o.tunnel) open++; else if (!seen.has(o)) { seen.add(o); group.push(o); } } }
-    if (long < 100 && open > 1) for (const k of group) k.tunnel = false;
+    if (long < 100 && open > 1) for (const k of group) { k.tunnel = false; k.passed = true; }
   });
   return { nodes, links, parts };
 }
@@ -355,9 +359,10 @@ const kindOf = (t, wired) => (t.route === "subway" ? "metro" : t.route === "ligh
 
 /** The net of a place's tracks, with how high everything is. */
 function groundwork(elements, { center, reach, id = "" }, scene, { measured, models = [] } = {}) {
-  const [ways, , , , roadBridges] = elements, half = min(scene.hills?.half ?? Infinity, reach * 1.03), KX = METERS * Math.cos((center[0] * Math.PI) / 180), flat = ({ lat, lon }) => [(lon - center[1]) * KX, (lat - center[0]) * METERS];
+  const [ways, , , , roadBridges, crossings = []] = elements, half = min(scene.hills?.half ?? Infinity, reach * 1.03), KX = METERS * Math.cos((center[0] * Math.PI) / 180), flat = ({ lat, lon }) => [(lon - center[1]) * KX, (lat - center[0]) * METERS];
   const net = netOf(ways.filter((w) => !/^(tourism|test|military)$/.test(w.tags.usage ?? "") || w.tags.usage === "tourism"), flat, half);
   systems(net, id.split("/")[0]);
+  const level = new Set(crossings.map((c) => c.id)); for (const n of net.nodes) n.crossing = level.has(n.id);
   const under = groundOf(scene.hills), ground = (x, y) => under(x, -y), roads = roadsOf(scene), bridges = new Squares();
   for (const w of roadBridges) { const layer = max(1, Number.parseInt(w.tags.layer ?? "", 10) || 0), line = (w.geometry ?? []).filter(Boolean).map(flat); for (let i = 0; i + 1 < line.length; i++) bridges.add(...line[i], ...line[i + 1], { a: line[i][0], b: line[i][1], c: line[i + 1][0], d: line[i + 1][1], layer }); }
   const ringsOf = (list) => (list ?? []).map((r) => { const ring = Array.from({ length: r.length / 2 }, (_, i) => [r[i * 2] / 2, r[i * 2 + 1] / 2]), xs = ring.map((q) => q[0]), ys = ring.map((q) => q[1]), low = (v) => v.reduce((a, b) => min(a, b)), top = (v) => v.reduce((a, b) => max(a, b)); return { box: [low(xs), low(ys), top(xs), top(ys)], in: insideOf(ring) }; });
@@ -554,7 +559,7 @@ function mastsOf(tracks, { links, nodes, tracksNear, shapes, roads }) {
 /** The meters from the start of a way to each of its points. */
 const metersTo = (nodes, list) => { const at = [0]; for (let i = 1; i < list.length; i++) at.push(at[i - 1] + hypot(nodes[list[i]].x - nodes[list[i - 1]].x, nodes[list[i]].y - nodes[list[i - 1]].y)); return at; };
 /** How long a train of a kind is, and one of its cars. */
-const lengthOf = (kind) => { const { cars, long: [end, mid] } = KINDS[kind]; return cars.reduce((s, c) => s + carLong(c, end, mid) + GAP, 0); };
+const lengthOf = ({ cars, long: [end, mid] }) => cars.reduce((s, c) => s + carLong(c, end, mid) + GAP, 0);
 const carLong = (c, end, mid) => { const k = c.replace(/^-/, ""); return k === "loco" ? 20 : k === "wagon" ? 14 : k === "cab" ? end : mid; };
 
 /** The ways that lines take, one for each direction, without those that hardly differ from another of the same line. */
@@ -566,11 +571,12 @@ function linesOf(relations, net, walk, { stops, stands, flat, half, wayAt }) {
   const onMap = ([x, y]) => max(abs(x), abs(y)) <= half;
   for (const r of relations) {
     const t = r.tags, ids = r.members.filter((m) => m.type === "way" && !/platform|stop/.test(m.role ?? "") && net.parts.has(m.ref)).map((m) => m.ref); if (!ids.length || yes(t.disused) || t.state === "proposed") continue;
+    const stock = nycSubway(t) ?? mtr(t), color = colorOf(t.colour), key = [t.route, t.ref ?? (t.name ?? "").split(/[:：(（]/)[0].trim(), color, ...(stock ? [stock.fleet] : [])].join("|");
     const calls = r.members.map((m) => (m.type === "node" ? stops.get(m.ref) && [1, flat(stops.get(m.ref))] : shapes.has(m.ref) && /platform/.test(m.role ?? "") ? [2, middleOf(shapes.get(m.ref))] : null)).filter((c) => c?.[1] && onMap(c[1])).sort((a, b) => a[0] - b[0]).map((c) => c[1]);
     for (const whole of chainsOf(ids, net, walk)) for (const list of offStreet(whole, between)) {
       const along = list.slice(1).map((n, i) => between(list[i], n)), open = along.reduce((s, l) => s + (l.tunnel ? 0 : l.long), 0); if (open < 500) continue;
       const wired = along.filter((l) => l.wired || /rail/.test(wayAt.get(l.way)?.tags.electrified ?? "")).length > along.length * 0.6 || !along.some((l) => l.known), kind = kindOf(t, wired);
-      out.push({ key: [t.route, t.ref ?? (t.name ?? "").split(/[:：(（]/)[0].trim(), colorOf(t.colour)].join("|"), name: (t.ref ?? t.name ?? "Train").slice(0, 40), color: colorOf(t.colour), kind, every: intervalOf(t), list, calls: calls.length ? calls : kind === "far" ? [] : [...stops.values()].filter((s) => /station|halt/.test(s.tags.railway ?? "")).map(flat).filter(onMap), open, set: new Set(along), way: along });
+      out.push({ key, name: (t.ref ?? t.name ?? "Train").slice(0, 40), color, kind, stock, every: intervalOf(t), list, calls: calls.length ? calls : kind === "far" ? [] : [...stops.values()].filter((s) => /station|halt/.test(s.tags.railway ?? "")).map(flat).filter(onMap), open, set: new Set(along), way: along });
     }
   }
   // The busiest kinds first, then the ones that people see most of.
@@ -614,7 +620,7 @@ function offStreet(list, between) {
 
 /** Where a way stops, how long it is and which of its stretches are underground. `cut` ends it at its last stop, or starts it at its first, where the map's line goes on to a siding. */
 function measured(l, { nodes }) {
-  const { wait, speed } = KINDS[l.kind], train = lengthOf(l.kind); let list = l.list, at = metersTo(nodes, list);
+  const { wait, speed } = KINDS[l.kind], train = lengthOf(l.stock ?? KINDS[l.kind]); let list = l.list, at = metersTo(nodes, list);
   const find = () => l.calls.map(([x, y]) => { let best = 45, s = -1; list.forEach((n, i) => { const d = hypot(nodes[n].x - x, nodes[n].y - y); if (d < best) { best = d; s = at[i]; } }); return s; }).filter((s) => s >= 0).reduce((all, s) => (all.some((o) => abs(o - s) < 220) ? all : [...all, s]), []).sort((a, b) => a - b);
   let stops = l.stops ?? find(); const starts = !nodes[list[0]].edge, ends = !nodes[list.at(-1)].edge;
   if (stops.length && !l.stops) {
@@ -654,7 +660,7 @@ function timetable(lines, net, walk, rails, say) {
   const marksOf = (w, train) => { const time = timeline(timed(w), train, w.speed), marks = []; let a = 0; for (let t = 0; t < time.total; t += TICK) { const head = time.at(t); while (a < w.at.length && w.at[a] < head - train - 25) a++; for (let i = a; i < w.at.length && w.at[i] < head + 60; i++) marks.push([t / TICK, w.list[i]]); } return { marks, total: time.total }; };
   /** When each part of a round starts, and which points it takes up when. Null when it would meet itself. */
   const planOf = (group) => {
-    const { kind, every } = group[0], train = lengthOf(kind), many = max(1, floor(rails.period / min(rails.period, max(120, every ?? KINDS[kind].every)))), slot = rails.period / many;
+    const { kind, stock, every } = group[0], consist = stock ?? KINDS[kind], train = lengthOf(consist), many = max(1, floor(rails.period / min(rails.period, max(120, every ?? KINDS[kind].every)))), slot = rails.period / many;
     for (let tries = 0; tries < 12; tries++) {
       const legs = group.map((w) => marksOf(w, train)), total = legs.reduce((s, l) => s + l.total, 0);
       // Trains that go back and forth between two stations leave again when the next one is due.
@@ -662,7 +668,7 @@ function timetable(lines, net, walk, rails, say) {
       let start = 0; const starts = [], marks = legs.flatMap(({ marks: m, total: t }) => { const from = round(start / TICK); starts.push(start); start += t; return m.map(([q, n]) => [q + from, n]); });
       // A long round can meet the train that left one period earlier.
       const own = new Map(), meets = marks.some(([q, n]) => { const k = (q % slots) * nodes.length + n, o = own.get(k); own.set(k, q); return o !== undefined && abs(o - q) > slots / 2; });
-      if (!meets) return { group, kind, many, marks, starts, size: KINDS[kind].cars.length * starts.reduce((s, _, j) => s + ceil(((starts[j + 1] ?? total) - starts[j]) / rails.period), 0) };
+      if (!meets) return { group, kind, many, marks, starts, size: consist.cars.length * starts.reduce((s, _, j) => s + ceil(((starts[j + 1] ?? total) - starts[j]) / rails.period), 0) };
       if (group.length < 2) return null;
       group[0].last += 40;
     }
@@ -683,8 +689,13 @@ function timetable(lines, net, walk, rails, say) {
     for (let i = 0; i < slots / many && found < 0; i++) { const phase = (((wanted + (i % 2 ? 1 : -1) * ceil(i / 2)) % slots) + slots) % slots; if (!marks.some(([t, n]) => taken[((t + phase) % slots) * nodes.length + n])) found = phase; }
     if (found < 0) return;
     for (const [t, n] of marks) taken[((t + found) % slots) * nodes.length + n] = 1;
-    // The last lines share the plain look of their kind, because every look is drawn on its own.
-    if (!p.look) { const own = `${kind} ${group[0].color ?? ""}`.trim(); p.look = looks.has(own) || looks.size < MOST_LOOKS ? own : kind; looks.add(p.look); addTrain(rails, p.look, kind, p.look === own ? group[0].color : null); }
+    if (!p.look) {
+      const { stock, color } = group[0], own = `${kind} ${color ?? ""}`.trim();
+      // The last lines without their own fleet share the plain look of their kind.
+      p.look = stock?.fleet ?? (looks.has(own) || looks.size < MOST_LOOKS ? own : kind);
+      if (!stock) looks.add(p.look);
+      addTrain(rails, p.look, kind, p.look === own ? color : null, stock);
+    }
     cars += size;
     p.ids ??= group.map((w) => rails.routes.push({ name: w.name, speed: round(w.speed * 10) / 10, ...(w.starts && { starts: true }), ...(w.ends && { ends: true }), long: round(w.long * 10) / 10, line: packed(thin(w.list.map((n) => nodes[n]), 0.08)), stops: timed(w).stops.map(([s, t]) => [round(s * 10) / 10, round(t)]), hidden: w.hidden.map((h) => h.map(round)) }) - 1);
     p.ids.forEach((id, j) => { rails.trips.push([id, j ? `${p.look} back` : p.look, (found * TICK + round(starts[j])) % rails.period]); trips++; });
@@ -694,11 +705,13 @@ function timetable(lines, net, walk, rails, say) {
 }
 
 /** The looks of a train: bare metal or white with the color of its line. */
-function addTrain(rails, look, kind, color) {
+function addTrain(rails, look, kind, color, stock) {
   if (rails.trains[look]) return;
-  const { cars, long: [end, mid], nose, speed } = KINDS[kind], own = color ?? { metro: "#3a6ea5", light: "#3a6ea5", local: "#2f6f8f", far: "#33475b", hauled: "#3d5a80", freight: "#8a4b2a" }[kind], body = kind === "metro" ? "#bfc4c7" : kind === "hauled" ? "#c3c7c9" : "#e9ebea", dark = "#3b4147";
+  const { speed } = KINDS[kind], { cars, long: [end, mid], nose } = stock ?? KINDS[kind], own = color ?? { metro: "#3a6ea5", light: "#3a6ea5", local: "#2f6f8f", far: "#33475b", hauled: "#3d5a80", freight: "#8a4b2a" }[kind], body = kind === "metro" ? "#bfc4c7" : kind === "hauled" ? "#c3c7c9" : "#e9ebea", dark = "#3b4147";
   const names = Object.fromEntries([...new Set(cars.map((c) => c.replace(/^-/, "")))].map((c) => [c, `${look} ${c}`]));
-  for (const [c, name] of Object.entries(names)) rails.cars[name] = c === "wagon" ? { long: 14, paint: ["#7a4a35", "#7a4a35", "#2c2d30", "#2c2d30"], look: "wagon" } : c === "loco" ? { long: 20, paint: [own, "#e6e8e8", dark, "#4a4f54"], nose: 0.9, look: "loco" } : { long: carLong(c, end, mid), paint: [body, kind === "far" ? dark : own, dark, "#9da3a7"], low: own, doors: kind === "metro" ? "#aab0b4" : own, ...(c === "cab" && { nose, ...(kind !== "metro" && kind !== "far" && { front: own }) }) };
+  for (const [c, name] of Object.entries(names)) rails.cars[name] = stock ? {
+    fleet: stock.fleet, long: carLong(c, end, mid), ...stock.coach, ...(c === "cab" && { nose, front: stock.front }),
+  } : c === "wagon" ? { long: 14, paint: ["#7a4a35", "#7a4a35", "#2c2d30", "#2c2d30"], look: "wagon" } : c === "loco" ? { long: 20, paint: [own, "#e6e8e8", dark, "#4a4f54"], nose: 0.9, look: "loco" } : { long: carLong(c, end, mid), paint: [body, kind === "far" ? dark : own, dark, "#9da3a7"], low: own, doors: kind === "metro" ? "#aab0b4" : own, ...(c === "cab" && { nose, ...(kind !== "metro" && kind !== "far" && { front: own }) }) };
   const list = cars.map((c) => (c.startsWith("-") ? `-${names[c.slice(1)]}` : names[c]));
   rails.trains[look] = { cars: list, speed };
   rails.trains[`${look} back`] = { cars: [...list].reverse().map((c) => (c.startsWith("-") ? c.slice(1) : `-${c}`)), speed };
@@ -712,6 +725,22 @@ async function mapOf({ center: [lat, lon], reach }, { extract, read }) {
 }
 /** The tracks clear of the ground, and level with each other where they share a bed. */
 export const leveled = (rails, scene) => { const ground = groundOf(scene.hills); return level(rails, (x, y) => ground(x, -y)); };
+/** Takes tracks down where the map has them under a street or in a tunnel. */
+export function dug(rails, elements, place, scene) {
+  const { net, roads } = groundwork(elements, place, scene), { nodes, links } = net, under = groundOf(scene.hills), ground = (x, y) => under(x, -y), near = new Squares();
+  inStreets(net, roads);
+  links.forEach((l, i) => { const A = nodes[l.a], B = nodes[l.b]; near.add(A.x, A.y, B.x, B.y, i); });
+  /** The link under a piece of track. A viaduct can end right over a ramp, so a track on a bridge takes a bridge where there is one, and a track on the ground doesn't. */
+  const linkAt = (p, a, b, tunnels = false, bridge = undefined) => { let best = 4, found = null; for (const i of near.near(p.x, p.y, p.x, p.y, 2)) { const l = links[i], A = nodes[l.a], B = nodes[l.b]; if ((l.tunnel && !tunnels) || !along(b.x - a.x, b.y - a.y, B.x - A.x, B.y - A.y)) continue; const [d] = toLine(p.x, p.y, A.x, A.y, B.x, B.y); const off = d + (bridge !== undefined && Boolean(l.bridge || l.shared) !== bridge ? 2 : 0); if (d < 2 && off < best) { best = off; found = l; } } return found; };
+  dig(net, ground, (A, B) => { for (const r of roads.near(A.x, A.y, B.x, B.y)) if (r.up === undefined && r.width >= 5 && !along(B.x - A.x, B.y - A.y, r.c - r.a, r.d - r.b) && cross(A.x, A.y, B.x, B.y, r.a, r.b, r.c, r.d)) return r; return null; });
+  return sink(rails, net, ground, linkAt);
+}
+/** Takes the trees off a place's tracks and out of their cuttings, in its `trees.bin`. */
+export function clearTrees(folder, rails, scene) {
+  const file = join(folder, "trees.bin"); if (!existsSync(file)) return 0;
+  const bytes = readFileSync(file), left = treesBeside(bytes, rails, groundOf(scene.hills)); if (left !== bytes) writeFileSync(file, left);
+  return (bytes.length - left.length) / 6;
+}
 /** Reads the railways around a place and writes its `rails.json`. `extract` is a downloaded map, which saves asking at all. */
 export async function addTrains(folder, say, { extract, read } = {}) {
   const [place, scene] = ["place.json", "scene.json"].map((f) => JSON.parse(readFileSync(join(folder, f), "utf8"))), file = join(folder, "rails.json");
@@ -727,7 +756,11 @@ export async function addTrains(folder, say, { extract, read } = {}) {
   const rails = layRails(elements, place, scene, (m) => say(`${folder}: ${m}`), { measured, models });
   if (!rails) return say(`${folder} has no railway above the ground.`);
   writeFileSync(file, `${JSON.stringify({ made: "npm run trains", ...leveled(rails, scene) })}\n`);
+  // Tracks lie on their bridges first, and then go down from there where a bridge ends at a tunnel.
   seatRails(folder);
+  const made = dug(JSON.parse(readFileSync(file, "utf8")), elements, place, scene);
+  writeFileSync(file, `${JSON.stringify(made)}\n`);
+  clearTrees(folder, made, scene);
   addViaducts(folder, say);
 }
 
@@ -738,6 +771,8 @@ export function refit(rails, elements, place, scene) {
   links.forEach((l, i) => { if (!l.tunnel) { const A = nodes[l.a], B = nodes[l.b]; near.add(A.x, A.y, B.x, B.y, i); } });
   /** The link that a piece of a track was drawn from. */
   const linkAt = (a, b) => { const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; let best = 2, found = null; for (const i of near.near(x, y, x, y, 2)) { const l = links[i], A = nodes[l.a], B = nodes[l.b]; if (!along(b.x - a.x, b.y - a.y, B.x - A.x, B.y - A.y)) continue; const [d] = toLine(x, y, A.x, A.y, B.x, B.y); if (d < best) { best = d; found = l; } } return found; };
+  // What an earlier run brought down into the ground goes back up first, so that a second run gives the same.
+  if (rails.made || rails.tracks.some((t) => t[0] > 7)) { const under = groundOf(scene.hills); rails = afloat(rails, (x, y) => under(x, -y), linkAt); }
   for (const [kind, ...line] of rails.tracks) {
     if (kind === PAVED) continue;
     // Long straight pieces are taken apart, because the map can change along them.
@@ -789,8 +824,9 @@ function surfaced(routes, linkAt) {
 export async function addTracks(folder, say, { extract, read } = {}) {
   const json = (f) => JSON.parse(readFileSync(join(folder, f), "utf8")), file = join(folder, "rails.json");
   if (!existsSync(file)) return say(`${folder} has no rails.json. Run npm run trains first.`);
-  const place = json("place.json"), scene = json("scene.json"), rails = leveled(refit(json("rails.json"), await mapOf(place, { extract, read }), place, scene), scene);
+  const place = json("place.json"), scene = json("scene.json"), elements = await mapOf(place, { extract, read }), rails = dug(leveled(refit(json("rails.json"), elements, place, scene), scene), elements, place, scene);
   writeFileSync(file, `${JSON.stringify(rails)}\n`);
+  clearTrees(folder, rails, scene);
   say(`${folder}: ${rails.tracks.length} tracks of ${rails.systems.length} kinds.`);
 }
 /** The points of a packed line, in meters. */

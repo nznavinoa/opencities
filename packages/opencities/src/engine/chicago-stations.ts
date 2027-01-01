@@ -2,6 +2,7 @@ import { Ray, Vector3 } from "three";
 import { flatten } from "./data.ts";
 import { platformOf } from "./footing.ts";
 import { lineOf, type Rails } from "./rails.ts";
+import { STATE_STREET } from "./chicago-subway.ts";
 
 // The middles of the mapped platforms, not the street entrances. OpenStreetMap
 // contributors (ODbL), places/us/chicago/rails.json and station names in signs.json.
@@ -19,6 +20,7 @@ const GREEN_IN = ["Green", ...INNER], GREEN_OUT = ["Green", ...OUTER];
 const NORTH = ["Brown", "Purple"], EXPRESS = ["Red", "Brown", "Purple"];
 // Where services differ by platform, the first list is for the north or west side.
 const STATIONS: [name: string, lat: number, lon: number, lines: string[], southOrEast?: string[]][] = [
+  ...STATE_STREET.map(([name, lat, lon]): [string, number, number, string[]] => [name, lat, lon, ["Red"]]),
   ["Damen", 41.88498, -87.67715, ["Green"]],
   ["Ashland", 41.88534, -87.66650, LAKE],
   ["Morgan", 41.88560, -87.65153, LAKE],

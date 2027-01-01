@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { sunkPlatforms, treesBeside } from "../src/builder/cuttings.mjs";
+import { dug, packed, unpacked } from "../src/builder/trains.mjs";
+import { cuttings } from "../src/engine/cuttings.ts";
+import { footingOf } from "../src/engine/footing.ts";
+import { Corners } from "../src/engine/rails.ts";
+
+const place = { center: [41, -87], reach: 1000 }, scene = { roads: [], decks: [] }, METERS = 111_320, flat = () => 0;
+const spot = (x, y) => ({ lat: 41 + y / METERS, lon: -87 + x / (METERS * Math.cos((41 * Math.PI) / 180)) });
+const way = (id, y, from, to, tags = {}) => ({ type: "way", id, tags: { railway: "subway", ...tags }, nodes: [id * 10, id * 10 + 1], geometry: [spot(from, y), spot(to, y)] });
+/** A track that comes out of a tunnel at x = 0, and another one beside it. */
+const map = (...ways) => [ways, [], [], [], []];
+const track = (y, from, to) => [1, ...packed([{ x: from, y, up: 0.3 }, { x: to, y, up: 0.3 }])];
+const rails = (...tracks) => ({ made: "npm run trains", tracks, platforms: [], routes: [], trips: [], systems: [{ kind: "subway" }], of: tracks.map(() => 0) });
+const upAt = (tracks, x, y) => { for (const t of tracks) { const l = unpacked(t.slice(1)); for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1].x < l[i].x ? [l[i - 1], l[i]] : [l[i], l[i - 1]]; if (Math.abs(a.y - y) < 0.5 && a.x <= x && b.x >= x && t[0] < 8) return a.up + (b.up - a.up) * ((x - a.x) / (b.x - a.x || 1)); } } };
+const mapped = map(way(1, 0, -400, 0, { tunnel: "yes", layer: "-1" }), { ...way(2, 0, 0, 600), nodes: [11, 21] });
+
+test("tracks go down into their tunnel, and are level again farther away", () => {
+  const out = dug(rails(track(0, 0, 600)), mapped, place, scene);
+  assert.ok(upAt(out.tracks, 1, 0) < -4.5, "deep enough for a train at the mouth");
+  assert.ok(Math.abs(upAt(out.tracks, 500, 0) - 0.3) < 0.1);
+  assert.ok(out.tracks.some((t) => t[0] >= 8), "a few meters of the tunnel are drawn");
+});
+test("the far edge follows the same stretch of track as the near edge", () => {
+  const data = rails(track(0, 0, 600));
+  data.platforms = [packed([[10, 8], [10, 3], [40, 3], [40, 6]].map(([x, y]) => ({ x, y, up: 1 })))];
+  const [a, b, , d] = unpacked(dug(data, mapped, place, scene).platforms[0]);
+  assert.ok(Math.abs(b.up - a.up) < 0.2 && a.up < d.up && d.up < 0);
+});
+
+test("both corners past a tunnel mouth follow the lead", () => {
+  const data = rails(track(0, 0, 600));
+  data.platforms = [packed([[-25, 2], [-25, 6], [25, 6], [25, 2]].map(([x, y]) => ({ x, y, up: 1.1 })))];
+  const [a, b, c, d] = unpacked(dug(data, mapped, place, scene).platforms[0]);
+  assert.ok(a.up < -4 && b.up === a.up && c.up === d.up && c.up < 0);
+});
+
+test("an upper platform stays on its viaduct above a lowered track", () => {
+  const data = rails(track(0, 0, 600), [3, ...packed([{ x: 0, y: 6, up: 8 }, { x: 600, y: 6, up: 8 }])]);
+  data.platforms = [packed([[5, 1], [5, 4], [45, 4], [45, 1]].map(([x, y]) => ({ x, y, up: 8.8 })))];
+  assert.deepEqual(dug(data, mapped, place, scene).platforms, data.platforms);
+});
+
+test("a cutting behind a platform does not pull its back edge off the boarding track", () => {
+  const data = rails(track(0, 0, 100), track(10, 0, 100));
+  data.platforms = [packed([[10, 1.7], [10, 6], [80, 6], [80, 1.7]].map(([x, y]) => ({ x, y, up: 1.1 })))];
+  const lowered = [1, ...packed([{ x: 0, y: 10, up: -6 }, { x: 100, y: 10, up: -6 }])];
+  assert.deepEqual(sunkPlatforms(data, [data.tracks[0], lowered]), data.platforms);
+});
+
+test("a ramp tip above the platform stays at street height", () => {
+  const data = rails(track(0, 0, 600));
+  data.platforms = [packed([[-5, 4, 4], [10, 2, 1], [45, 2, 1], [45, 6, 1], [10, 6, 1]].map(([x, y, up]) => ({ x, y, up })))];
+  const [tip, near, , , far] = unpacked(dug(data, mapped, place, scene).platforms[0]);
+  assert.equal(tip.up, 4);
+  assert.ok(near.up < 0 && far.up < 0);
+});
+
+test("a wide sunken platform opens the ground and supports walking to its outer edge", () => {
+  const data = rails([1, 0, 0, -60, 400, 0, 0], [9, 400, 0, -60, 400, 0, 0]);
+  data.platforms = [packed([[0, 2], [0, 8], [40, 8], [40, 2]].map(([x, y]) => ({ x, y, up: -5.2 })))];
+  const f = footingOf(data, flat), dig = cuttings(flat, () => new Corners());
+  const { ring, faces } = f.platform(0);
+  assert.ok(f.below(0));
+  for (const [a, b, c] of faces) dig.platform(ring[a], ring[b], ring[c]);
+  assert.equal(dig.lids.length, 18);
+  for (const x of [0, 20, 40]) {
+    assert.equal(f.cut(x, -8).y, -5.2);
+    assert.equal(f.ground(x, -8), -5.2);
+    assert.equal(f.cut(x, -8.1), null);
+  }
+});
+
+test("a bridge that ends at a tunnel comes down to its mouth without a step", () => {
+  const over = { ...way(2, 0, 0, 600, { bridge: "yes", layer: "1" }), nodes: [11, 21] }, bridge = [3, ...packed([{ x: 0, y: 0, up: 7 }, { x: 600, y: 0, up: 7 }])];
+  const { tracks } = dug(rails(bridge), map(way(1, 0, -400, 0, { tunnel: "yes", layer: "-1" }), over), place, scene), [deck, lead] = [tracks.find((t) => t[0] === 3), tracks.find((t) => t[0] >= 8)].map((t) => unpacked(t.slice(1)));
+  const at = (l) => l.reduce((p, q) => (Math.abs(p.x) < Math.abs(q.x) ? p : q)).up;
+  assert.ok(Math.abs(at(deck) - at(lead)) < 0.15, `${at(deck)} ${at(lead)}`);
+  for (let i = 1; i < deck.length; i++) assert.ok(Math.abs(deck[i].up - deck[i - 1].up) / Math.abs(deck[i].x - deck[i - 1].x) < 0.07);
+  assert.ok(Math.abs(deck.at(-1).up - 7) < 0.1, "far away it stays up");
+});
+test("a street that the map has at the height of the tracks keeps them up, also right before a tunnel", () => {
+  const street = { ...scene, roads: [[10, 120, -400, 120, 400]] }, line = [{ ...way(1, 0, -400, 0, { tunnel: "yes", layer: "-1" }) }, { type: "way", id: 2, tags: { railway: "subway" }, nodes: [11, 7, 21], geometry: [spot(0, 0), spot(60, 0), spot(600, 0)] }];
+  const lay = (crossings) => dug(rails(track(0, 0, 600)), [line, [], [], [], [], crossings], place, street).tracks;
+  assert.equal(upAt(lay([]), 60, 0), undefined, "without a crossing on the map, the street goes over them");
+  const tracks = lay([{ type: "node", id: 7, tags: { railway: "level_crossing" }, ...spot(60, 0) }]);
+  for (const x of [50, 60, 70, 300]) assert.ok(Math.abs(upAt(tracks, x, 0)) < 0.35, `at ${x} m they lie at ${upAt(tracks, x, 0)}`);
+  assert.ok(upAt(tracks, 2, 0) < -2, "and they go down from there");
+});
+test("trees on the tracks and in a cutting go, and those beside it stay", () => {
+  const out = dug(rails(track(0, 0, 600)), mapped, place, scene), trees = Buffer.from(new Int16Array([20, 0, 100, 1000, 0, 100, 20, 20, 100]).buffer), left = new Int16Array(new Uint8Array(treesBeside(trees, out, flat)).buffer);
+  assert.deepEqual([...left], [20, 20, 100]);
+});
+test("people walk on the floor of a cutting, and past a wall on the ground", () => {
+  const feet = footingOf(dug(rails(track(0, 0, 600)), mapped, place, scene), flat);
+  assert.ok(feet.cut(10, 0).deep > 3);
+  assert.equal(feet.cut(10, 8), null);
+});
+test("the openings in the ground face up, so from a cutting people see the sky", () => {
+  const p = (x) => ({ x, y: -5, z: 0 }), dig = cuttings(() => 0, () => ({ quad() {} })), edge = { wide: 2.3, up: 0, shared: false };
+  dig.add({ line: [p(0), p(20), p(40)], edges: [0, 1, 2].map(() => [edge, edge]), sides: [0, 1, 2].map(() => [0, 1]), dark: [] });
+  assert.ok(dig.lids.length > 0);
+  for (let i = 0; i < dig.lids.length; i += 9) { const [ax, , az, bx, , bz, cx, , cz] = dig.lids.slice(i, i + 9); assert.ok((bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0); }
+});
+test("a yard stays level where only its side tracks run under a building", () => {
+  const yard = (tags) => map(way(1, 0, -80, 0, { railway: "rail", service: "yard", tunnel: "yes", ...tags }), { ...way(2, 0, 0, 600, { railway: "rail", service: "yard" }), nodes: [11, 21] });
+  const { tracks } = dug(rails(track(0, 0, 600)), yard(), place, scene);
+  assert.ok(Math.abs(upAt(tracks, 1, 0) - 0.3) < 0.01);
+  assert.ok(tracks.every((t) => t[0] < 8), "nothing is dug");
+  assert.ok(upAt(dug(rails(track(0, 0, 600)), yard({ service: undefined }), place, scene).tracks, 1, 0) < -4.5, "a main line does go down");
+});
+test("no wall and no block of ground stands between two tracks in one cutting", async () => {
+  /** The spots across the cutting where walls stand, and whether the ground is open at a spot, for two tracks this far from each other. */
+  const between = async (apart, lower = 0) => {
+    const quads = [], dig = cuttings(() => 0, () => ({ quad: (a, b, c, d, normal) => quads.push({ z: a.z, tall: Math.max(a.y, b.y, c.y, d.y) - Math.min(a.y, b.y, c.y, d.y), normal }) })), edge = { wide: 2.3, up: 0, shared: false };
+    for (const [z, y] of [[0, -5], [apart, -5 - lower]]) dig.add({ line: [0, 20, 40].map((x) => ({ x, y, z })), edges: [0, 1, 2].map(() => [edge, edge]), sides: [0, 1, 2].map(() => [0, 1]), dark: [], gravel: 20 });
+    await dig.finish(async () => {});
+    const open = (x, z) => { for (let i = 0; i < dig.lids.length; i += 9) { const [ax, , az, bx, , bz, cx, , cz] = dig.lids.slice(i, i + 9), s = [[ax, az, bx, bz], [bx, bz, cx, cz], [cx, cz, ax, az]].map(([p, q, r, t]) => (r - p) * (z - q) - (t - q) * (x - p)); if (s.every((v) => v >= 0) || s.every((v) => v <= 0)) return true; } return false; };
+    return { inner: quads.filter((q) => Math.abs(q.normal[2]) === 1 && q.z > 1 && q.z < apart - 1), open: open(21, apart / 2) };
+  };
+  assert.deepEqual(await between(4), { inner: [], open: true });
+  assert.deepEqual(await between(9), { inner: [], open: true });
+  const far = await between(20); assert.ok(far.inner.length > 0 && !far.open, "wide ground stays, with its walls");
+  const step = await between(4, 2); assert.ok(step.inner.length > 0 && step.inner.every((q) => q.tall < 2.5), "a higher track has a wall under it, no higher than itself");
+});
