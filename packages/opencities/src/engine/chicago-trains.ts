@@ -6,9 +6,7 @@ import { chicagoPlatforms } from "./chicago-platforms.ts";
 import { chicagoSignals } from "./chicago-signals.ts";
 import { crossingLights } from "./crossing-lights.ts";
 import { pavedTracks } from "./embedded-rails.ts";
-import { lineOf, type Coach, type Rails } from "./rails.ts";
-import { trainDoors } from "./train-doors.ts";
-import { pickTrain } from "./train-follow.ts";
+import type { Coach, Railway } from "./rails.ts";
 
 type Fleet = "5000" | "3200" | "7000";
 
@@ -44,7 +42,7 @@ export function chicagoCoach(kind: string, coach: Coach): Coach {
 }
 
 /** Only the Chicago map loads the local survey and CTA rolling stock. */
-export async function chicagoRailway(data: Rails, ground: Ground, center: [number, number], roads: SceneData["roads"], rest: () => Promise<void>) {
+export async function chicagoRailway(data: Railway, ground: Ground, center: [number, number], roads: SceneData["roads"], rest: () => Promise<void>) {
   const buffers = chicagoBuffers(data, center);
   await rest();
   const platforms = chicagoPlatforms(data, center);
@@ -55,9 +53,8 @@ export async function chicagoRailway(data: Rails, ground: Ground, center: [numbe
   await rest();
   return {
     coach: chicagoCoach,
-    doors: trainDoors(data.platforms.map((flat) => lineOf(flat))),
     buffers, platforms, signals, paved,
     streets: crossingStreets(roads, chicagoCrossings(center)),
-    crossingLights, pickTrain,
+    crossingLights,
   };
 }

@@ -2,7 +2,7 @@ import type { SceneData } from "./build.ts";
 import { roadsOf, type Piece } from "./explore/roads.ts";
 import { FREEWAY } from "./freeways.ts";
 import type { Ground } from "./hills.ts";
-import { lineOf, PROUD, STREET, type Point, type Rails } from "./rails.ts";
+import { lineOf, PROUD, STREET, type Point, type Railway } from "./rails.ts";
 
 /** `embedded[i]` is true from line[i] to line[i + 1] where only grooves in the street show. */
 type RailLine = { line: Point[]; embedded: boolean[] };
@@ -173,7 +173,7 @@ function supportsOf(pieces: Support[]) {
 
 /** Use the same street track as a tram, so the drawing and walking surface agree.
  * Only the split pieces need new deltas. Keep their gauges and leave the train paths alone. */
-export function pavedTracks(data: Rails, roads: SceneData["roads"], ground: Ground, sites: readonly { x: number; z: number }[]) {
+export function pavedTracks(data: Railway, roads: SceneData["roads"], ground: Ground, sites: readonly { x: number; z: number }[]) {
   const split = embeddedRails(roads, ground, sites), tracks: number[][] = [], of: number[] = [];
   const pieces: Support[] = [];
   for (const [index, track] of data.tracks.entries()) {

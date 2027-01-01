@@ -1,5 +1,5 @@
 import { ShapeUtils, Vector2 } from "three";
-import { HALF, lineOf, type Point, type Rails } from "./rails.ts";
+import { HALF, lineOf, type Point, type Railway } from "./rails.ts";
 import { platformsOn } from "./viaducts.ts";
 
 const CELL = 48;
@@ -33,7 +33,7 @@ function topOf({ ring, faces, box }: Platform, x: number, z: number) {
 }
 
 /** What the railways of a place put under someone's feet: banks, bridges and platforms, just as they are drawn. A square of the map is sorted when someone first comes near it, so a big city costs nothing until then. */
-export function footingOf({ tracks, platforms, viaducts = [] }: Pick<Rails, "tracks" | "platforms" | "viaducts">) {
+export function footingOf({ tracks, platforms, viaducts = [] }: Pick<Railway, "tracks" | "platforms" | "viaducts">) {
   // Each piece of track is eight numbers: both ends, what kind it is, and whether its line begins (1) or ends (2) here.
   const pieces: number[] = [], stands = [...platforms.map(platformOf), ...viaducts.flatMap((v) => platformsOn(v, lineOf(v.line))).map(topped)], squares = new Map<string, { rails: number[]; stands: Platform[] }>();
   // Rails in a street are part of the street.
@@ -80,7 +80,7 @@ export function footingOf({ tracks, platforms, viaducts = [] }: Pick<Rails, "tra
   const solid = (x: number, y: number, z: number) => (beside(x, y, z) ?? 0) < 2;
 
   return {
-    beside, bank,
+    beside, bank, stands,
     /** The top of the banks and of the platforms that stand on the ground, or -Infinity. */
     ground(x: number, z: number) {
       let up = bank(x, z);

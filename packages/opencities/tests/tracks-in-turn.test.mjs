@@ -75,10 +75,12 @@ test("beds and posts share one program", async (t) => {
 
 test("a tap doesn't reach a train through the tracks above it, and a train in the open doesn't hide itself", async (t) => {
   const { buildRails } = await import("../src/engine/rails.ts");
-  const made = await buildRails(tracks(), () => 0, { defines: {}, uniforms: {} }, async () => {}, "", { color: "#b8ad9c" });
+  const elevated = tracks();
+  elevated.tracks[0][0] = 2;
+  const made = await buildRails(elevated, () => 0, { defines: {}, uniforms: {} }, async () => {}, "", { color: "#b8ad9c" });
   t.after(() => made.dispose());
   made.group.updateMatrixWorld(true);
-  const down = new THREE.Ray(new THREE.Vector3(500, 50, 0), new THREE.Vector3(0, -1, 0)), inView = (distance) => trainInView(down, distance, [], () => -100, made.group);
+  const down = new THREE.Ray(new THREE.Vector3(500, 50, 0), new THREE.Vector3(0, -1, 0)), inView = (distance) => trainInView(down, distance, [], () => -100, made.occluders);
   assert.equal(inView(60), false, "a train 10 m under the tracks");
   assert.equal(inView(45), true, "a train on them");
 });

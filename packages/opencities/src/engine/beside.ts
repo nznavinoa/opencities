@@ -76,6 +76,19 @@ export function refit(all: Spot[], drawn: Spot[], here: Spot[], size: number, ro
   const { now, used } = fitting(all, drawn, size, room, (s) => far(s) - (here.includes(s) ? STAY : 0));
   return { add: now.filter((s) => !here.includes(s)), drop: here.filter((s) => !now.includes(s)), used };
 }
+/** Match cutOut's linear sample for the main map, using only the neighbors drawn in the last frame. */
+export function masked(data: Uint8Array, cols: number, rows: number, u: number, v: number) {
+  if (u < 0 || u > cols || v < 0 || v > rows) return false;
+  const i = Math.floor(u - 0.5), j = Math.floor(v - 0.5), x = u - 0.5 - i, y = v - 0.5 - j;
+  const pixel = (a: number, b: number) => 4 * (Math.max(0, Math.min(rows - 1, b)) * cols + Math.max(0, Math.min(cols - 1, a)));
+  const a = pixel(i, j), b = pixel(i + 1, j), c = pixel(i, j + 1), d = pixel(i + 1, j + 1);
+  const sample = (k: number) => {
+    const top = (1 - x) * data[a + k] + x * data[b + k], bottom = (1 - x) * data[c + k] + x * data[d + k];
+    return (1 - y) * top + y * bottom;
+  };
+  const wide = (sample(3) - 128) / 127;
+  return Math.max(sample(0), sample(1), sample(2)) > (0.5 + overlapAt(wide)) * 255;
+}
 /** A tree stands on one map, the one that draws the ground at its foot, and that map draws all of it. Cut at the border like the ground, half of it would be missing, because the other map often doesn't have the same tree. */
 export const WHOLE = /* glsl */ `
   uniform sampler2D uCutMap; uniform vec4 uCutBox, uCutMine; uniform vec2 uCutFrom; uniform float uCutOn;
@@ -97,11 +110,11 @@ export const OVERLAP = 0.03;
 /** The same for the lower of two grounds that are more than APART meters from each other, as beside a railway, which keeps the ground it lies on. It goes on under the higher one, or people below would see a hole. The higher one ends at the line, or it would bury the street below. */
 export const WIDER = 0.175;
 const APART = 0.25;
+const overlapAt = (w: number) => OVERLAP + (WIDER - OVERLAP) * Math.max(0, Math.min(1, w));
 /** People stand on the highest ground that they see. `shares` says how much of a spot belongs to each neighbor, as the mask blends it, and `wide` whether this map goes on past the line (1) or its neighbor (-1). Has to match `cutOut`. */
 export function standing(own: number, shares: [share: number, height: () => number][], wide = 0) {
-  const past = (w: number) => OVERLAP + (WIDER - OVERLAP) * Math.max(0, Math.min(1, w));
-  let up = Math.max(0, ...shares.map(([share]) => share)) <= 0.5 + past(wide) ? own : -Infinity;
-  for (const [share, height] of shares) if (share > 0.5 - past(-wide)) up = Math.max(up, height());
+  let up = Math.max(0, ...shares.map(([share]) => share)) <= 0.5 + overlapAt(wide) ? own : -Infinity;
+  for (const [share, height] of shares) if (share > 0.5 - overlapAt(-wide)) up = Math.max(up, height());
   return Number.isFinite(up) ? up : own;
 }
 type Height = (x: number, z: number) => number;
@@ -154,7 +167,7 @@ export function besides({ place, low, ground, renderer, base, get, rest, gone, e
   const whose = new Uint8Array(cols * rows), /** Squares on a line where the two grounds don't meet: 1 where this map is the lower one, and -1 where a neighbor is. */ loose = new Int8Array(cols * rows);
   const owned = near.map(() => new THREE.Box3());
   const shared = {
-    uCutMap: { value: null as THREE.Texture | null }, uCutBox: { value: new THREE.Vector4(x0, z0, cols * dx, rows * dz) },
+    uCutMap: { value: null as THREE.DataTexture | null }, uCutBox: { value: new THREE.Vector4(x0, z0, cols * dx, rows * dz) },
     uCutView: { value: new THREE.Matrix4() }, uCutEye: { value: new THREE.Vector3() }, uCutSize: { value: new THREE.Vector2(1, 1) }, uCutOn: { value: 0 },
   };
   /** Its color on the mask, and how far its middle is from this map's. */
@@ -306,6 +319,10 @@ export function besides({ place, low, ground, renderer, base, get, rest, gone, e
     },
     /** The neighbor a spot belongs to, or null where it is this city's own. */
     owner(x: number, z: number) { const who = ownerOf(areas, latLon(x, z)); return who ? near[who - 1] : null; },
+    hides(x: number, z: number) {
+      const mask = shared.uCutMap.value;
+      return !!mask && open.some(Boolean) && masked(mask.image.data as Uint8Array, cols, rows, (x - x0) / dx, (z - z0) / dz);
+    },
     /** Whether someone who roams to a spot is still on this map there. */
     keeps: (x: number, z: number) => mapFor(areas, areas[0], latLon(x, z)) === place.id,
     /** How far a spot is inside what the neighbors cover, or null where this map ends. */
