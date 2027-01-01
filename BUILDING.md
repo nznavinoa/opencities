@@ -469,6 +469,7 @@ What we have learned so far about building cities, towns and national parks, and
 
 `npm run trains` writes `rails.json` (`builder/trains.mjs`). It reads a place's tracks, platforms and route relations from OpenStreetMap, and the ground and roads from `scene.json`, which it never changes. The map gives where everything is. It doesn't give heights, and rarely how often a train comes, so those are estimates.
 
+- **A line across several maps** can match the network and route instead of the city, as in `builder/caltrain.mjs`. Services with the same `fleet` share their cars but keep their own stops and names. `bilevel: true` draws two rows of windows and puts the doors downstairs.
 - **Heights come from what is crossed.** Rails are 6 m above a road or track under them and 5.6 m below a road over them. A bridge longer than 160 m is a viaduct, 7 m up. Tracks climb 3% to a bridge, light rail 5%, and a bank evens out ground that is steeper than any railway.
 - **The page keeps no copy of the tracks** once the graphics chip has them (`letGo` in `engine/corners.ts`). That saves 27 MB in London. When the chip loses its memory, the viewer reads `rails.json` and lays them again.
 - **A strip of track keeps each corner once.** Each piece takes the corners where the last one ended, and how far across and what it is take two bytes each (`Corners` in `engine/rails.ts`). The tracks went from 10.4 to 5.9 MB in Warsaw, a map near its limit, and from 36.5 to 27 MB in London.
