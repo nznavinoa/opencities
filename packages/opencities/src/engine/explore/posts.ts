@@ -55,7 +55,9 @@ const fragment = /* glsl */ `
   }`;
 
 /** How posts and postboxes are lit. `uRound` is the time that traffic lights follow. */
-export const paintOf = (uniforms: Record<string, THREE.IUniform>, round: THREE.IUniform<number> = { value: 0 }) => new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { ...uniforms, uRound: round } });
+export const paintOf = (uniforms: Record<string, THREE.IUniform>, round: THREE.IUniform<number> = { value: 0 }, crossing = false) => new THREE.ShaderMaterial({
+  vertexShader: vertex, fragmentShader: fragment, uniforms: { ...uniforms, uRound: round }, defines: crossing ? { CROSSING: 1 } : {},
+});
 
 /** Where traffic lights stand: before each crossing of two main streets, on the side people drive on. `turn` faces the drivers. */
 export function signalsNear(roads: Roads, x: number, z: number, far: number, left = false, inside: (x: number, z: number) => boolean = () => false) {

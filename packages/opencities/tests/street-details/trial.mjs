@@ -27,7 +27,7 @@ function fixture(test,next) {
   const uniforms={};
   for(const [name,v] of Object.entries({uSun:[-.53,.71,.46],uShade:[.84,.87,.95],uBeam:[.94,.85,.76],uDisc:[-.53,.71,.46],uGround:[.8,.79,.75],uFrost:[0,0,0],uAir:0,uHorizon:[.85,.84,.81],uGlare:[1,.9,.78],uSky:[.27,.5,.71],uMid:[.62,.74,.84],uNight:0,uRain:0,uStorm:0,uSnow:0,uFar:1200}))
     uniforms[name]={value:Array.isArray(v)?new T.Vector3(...v):v};
-  const paint=paintOf(uniforms,round);
+  const paint=paintOf(uniforms,round,id==='signals' && next);
   const scenery=[];
   function mesh(g,positions=[[0,0,0]],material=paint){
     const a=new T.InstancedBufferAttribute(new Float32Array(positions.length).fill(1),1);
@@ -101,7 +101,6 @@ function fixture(test,next) {
     relief(parts.tactile(country,false),.3,1.8,.76,true);
   }
   if(id==='signals'){
-    if(next)paint.defines={CROSSING:1};
     const g=next?parts.localSignal(test==='tokyo'?'jp':'kr'):parts.stockSignal();
     mesh(join(g),[[test==='tokyo'?1.85:-1.85,0,0]]);
   }
